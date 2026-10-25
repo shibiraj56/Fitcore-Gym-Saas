@@ -20,6 +20,7 @@ import {
 
 // Approved origins: local development + production FitCore domains
 const APPROVED_ORIGINS = new Set([
+  'https://fitcore-gym-saas.vercel.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'http://localhost:5173',
