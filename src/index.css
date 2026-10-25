@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  
+  body {
+    @apply bg-surface-bg text-navy-900 font-sans antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  /* Custom subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #CBD5E1;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8;
+  }
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* ==========================================================================
+   A4 Portrait Receipt Print Configuration
+   ========================================================================== */
+
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+/* Hidden during standard screen rendering */
+.fitcore-print-only {
+  display: none !important;
+}
+
+@media print {
+  /* Set root and body for clean, unclipped print flow */
+  html,
+  body.printing-receipt,
+  body:has(#fitcore-print-invoice) {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing an invoice, completely detach and hide the web application chrome */
+  body.printing-receipt #root,
+  body:has(#fitcore-print-invoice) #root {
+    display: none !important;
+  }
+
+  /* Reveal only the dedicated invoice container scaled to A4 printable width */
+  body.printing-receipt #fitcore-print-invoice,
+  body:has(#fitcore-print-invoice) #fitcore-print-invoice {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: 186mm !important; /* Printable A4 width: 210mm - (2 * 12mm) */
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-sizing: border-box !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+  }
+
+  /* Prevent individual receipt sections or table from breaking across pages */
+  .fitcore-print-section {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  table {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Cleanly strip web buttons, navigation chrome, and dialog controls */
+  .no-print,
+  button,
+  [role="dialog"] > div:first-child {
+    display: none !important;
+  }
+}

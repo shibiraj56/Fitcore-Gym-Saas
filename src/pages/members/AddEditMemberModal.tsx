@@ -1,0 +1,287 @@
+import React, { useState, useEffect } from 'react';
+import { Modal } from '../../components/common/Modal';
+import { Input } from '../../components/common/Input';
+import { Select } from '../../components/common/Select';
+import { Button } from '../../components/common/Button';
+import { Member, MemberStatus } from '../../types/member';
+import { MembershipPlan } from '../../types/membership';
+
+interface AddEditMemberModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: Partial<Member>) => Promise<void>;
+  member?: Member | null;
+  plans: MembershipPlan[];
+}
+
+export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+  member,
+  plans,
+}) => {
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
+  const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
+  const [dob, setDob] = useState('');
+  const [bloodGroup, setBloodGroup] = useState('B+');
+  const [address, setAddress] = useState('');
+  const [emergencyName, setEmergencyName] = useState('');
+  const [emergencyPhone, setEmergencyPhone] = useState('');
+  const [emergencyRelation, setEmergencyRelation] = useState('');
+  const [status, setStatus] = useState<MemberStatus>('active');
+  const [activePlanId, setActivePlanId] = useState('');
+  const [notes, setNotes] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (member) {
+      setFullName(member.fullName);
+      setPhone(member.phone);
+      setEmail(member.email || '');
+      setGender(member.gender);
+      setDob(member.dob || '');
+      setBloodGroup(member.bloodGroup || 'B+');
+      setAddress(member.address || '');
+      setEmergencyName(member.emergencyContact?.name || '');
+      setEmergencyPhone(member.emergencyContact?.phone || '');
+      setEmergencyRelation(member.emergencyContact?.relationship || '');
+      setStatus(member.status);
+      setActivePlanId(member.activePlanId || '');
+      setNotes(member.notes || '');
+    } else {
+      setFullName('');
+      setPhone('');
+      setEmail('');
+      setGender('male');
+      setDob('');
+      setBloodGroup('B+');
+      setAddress('');
+      setEmergencyName('');
+      setEmergencyPhone('');
+      setEmergencyRelation('');
+      setStatus('active');
+      setActivePlanId(plans[0]?.id || '');
+      setNotes('');
+    }
+    setErrors({});
+  }, [member, plans, isOpen]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const newErrors: Record<string, string> = {};
+
+    if (!fullName.trim()) newErrors.fullName = 'Full name is required';
+    if (!phone.trim()) {
+      newErrors.phone = 'Phone number is required';
+    } else if (phone.replace(/\D/g, '').length < 10) {
+      newErrors.phone = 'Valid 10-digit phone number is required';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const selectedPlan = plans.find((p) => p.id === activePlanId);
+      let expiryDate: string | undefined = member?.planExpiryDate;
+
+      // Calculate expiry date if a new plan is selected for new member
+      if (!member && selectedPlan) {
+        const exp = new Date();
+        exp.setDate(exp.getDate() + selectedPlan.durationDays);
+        expiryDate = exp.toISOString().split('T')[0];
+      }
+
+      await onSave({
+        fullName: fullName.trim(),
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        gender,
+        dob: dob || undefined,
+        bloodGroup,
+        address: address.trim() || undefined,
+        emergencyContact: emergencyName
+          ? {
+              name: emergencyName.trim(),
+              phone: emergencyPhone.trim(),
+              relationship: emergencyRelation.trim() || 'Contact',
+            }
+          : undefined,
+        status,
+        activePlanId: selectedPlan?.id,
+        activePlanName: selectedPlan?.name,
+        planExpiryDate: expiryDate,
+        notes: notes.trim() || undefined,
+        joinDate: member?.joinDate || new Date().toISOString().split('T')[0],
+      });
+      onClose();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const planOptions = [
+    { label: 'None / Trial', value: '' },
+    ...plans.map((p) => ({ label: `${p.name} (${p.durationDays} days - ₹${p.price})`, value: p.id })),
+  ];
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={member ? 'Edit Member Profile' : 'Register New Member'}
+      description="Enter customer registration details. Personal data is securely partitioned."
+      size="lg"
+      footer={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} isLoading={loading}>
+            {member ? 'Save Changes' : 'Complete Registration'}
+          </Button>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Full Name"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="e.g. Rahul Sharma"
+            error={errors.fullName}
+            required
+          />
+
+          <Input
+            label="Phone Number"
+            type="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="9876543210"
+            error={errors.phone}
+            required
+          />
+
+          <Input
+            label="Email Address"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="rahul@example.com"
+          />
+
+          <Select
+            label="Gender"
+            value={gender}
+            onChange={(e) => setGender(e.target.value as any)}
+            options={[
+              { label: 'Male', value: 'male' },
+              { label: 'Female', value: 'female' },
+              { label: 'Other', value: 'other' },
+            ]}
+          />
+
+          <Input
+            label="Date of Birth"
+            type="date"
+            value={dob}
+            onChange={(e) => setDob(e.target.value)}
+          />
+
+          <Select
+            label="Blood Group"
+            value={bloodGroup}
+            onChange={(e) => setBloodGroup(e.target.value)}
+            options={[
+              { label: 'B+', value: 'B+' },
+              { label: 'A+', value: 'A+' },
+              { label: 'O+', value: 'O+' },
+              { label: 'AB+', value: 'AB+' },
+              { label: 'B-', value: 'B-' },
+              { label: 'A-', value: 'A-' },
+              { label: 'O-', value: 'O-' },
+              { label: 'AB-', value: 'AB-' },
+            ]}
+          />
+        </div>
+
+        {/* Membership Details */}
+        <div className="pt-2 border-t border-surface-border">
+          <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wide mb-3">
+            Membership Assignment
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Select
+              label="Assigned Plan"
+              value={activePlanId}
+              onChange={(e) => setActivePlanId(e.target.value)}
+              options={planOptions}
+            />
+
+            <Select
+              label="Membership Status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value as MemberStatus)}
+              options={[
+                { label: 'Active', value: 'active' },
+                { label: 'Expiring Soon', value: 'expiring' },
+                { label: 'Expired', value: 'expired' },
+                { label: 'Inactive / Suspended', value: 'inactive' },
+              ]}
+            />
+          </div>
+        </div>
+
+        {/* Emergency Contact */}
+        <div className="pt-2 border-t border-surface-border">
+          <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wide mb-3">
+            Emergency Contact
+          </h4>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <Input
+              label="Contact Name"
+              value={emergencyName}
+              onChange={(e) => setEmergencyName(e.target.value)}
+              placeholder="e.g. Sunita Sharma"
+            />
+            <Input
+              label="Relationship"
+              value={emergencyRelation}
+              onChange={(e) => setEmergencyRelation(e.target.value)}
+              placeholder="Spouse / Parent"
+            />
+            <Input
+              label="Emergency Phone"
+              value={emergencyPhone}
+              onChange={(e) => setEmergencyPhone(e.target.value)}
+              placeholder="9876543212"
+            />
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-surface-border">
+          <label className="block text-xs font-semibold text-navy-700 mb-1">
+            Notes & Health Considerations
+          </label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            rows={2}
+            placeholder="Training goals, previous injuries, medical conditions..."
+            className="w-full rounded-lg border border-surface-border p-3 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+          />
+        </div>
+      </form>
+    </Modal>
+  );
+};

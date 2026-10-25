@@ -1,0 +1,184 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // HELPER FUNCTIONS FOR MULTI-TENANT SECURITY
+    // ==========================================
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Fetches the authenticated user's trusted profile from users/{uid}
+    function getUserProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isUserActive() {
+      return isSignedIn() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+             (
+               getUserProfile().get('isActive', false) == true ||
+               getUserProfile().get('status', '') == 'active'
+             );
+    }
+
+    // Enforces tenant isolation: checks if user belongs to the requested gym
+    function isAssignedGym(gymId) {
+      return isUserActive() && getUserProfile().gymId == gymId;
+    }
+
+    // Role-based privilege checks
+    function isGymOwner(gymId) {
+      return isAssignedGym(gymId) && getUserProfile().role == 'owner';
+    }
+
+    function isGymManager(gymId) {
+      return isAssignedGym(gymId) && (getUserProfile().role == 'owner' || getUserProfile().role == 'manager');
+    }
+
+    function isGymStaff(gymId) {
+      return isAssignedGym(gymId) && (
+        getUserProfile().role == 'owner' || 
+        getUserProfile().role == 'manager' || 
+        getUserProfile().role == 'staff' ||
+        getUserProfile().role == 'trainer'
+      );
+    }
+
+    // ==========================================
+    // USER PROFILES: /users/{userId}
+    // ==========================================
+    match /users/{userId} {
+      // Users can only read their own profile
+      allow read: if isSignedIn() && request.auth.uid == userId;
+
+      // Sensitive authorization fields (role, gymId, isActive, email) cannot be self-assigned from frontend
+      allow create: if false; // Must be provisioned by backend / administrative script
+      allow update: if isSignedIn() && request.auth.uid == userId &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gymId', 'isActive', 'status', 'email', 'createdAt']);
+      allow delete: if false;
+    }
+
+    // ==========================================
+    // GYM DOCUMENTS & SUB-COLLECTIONS: /gyms/{gymId}
+    // ==========================================
+    match /gyms/{gymId} {
+      // Gym metadata can only be read by authorized personnel of this gym
+      allow read: if isAssignedGym(gymId);
+
+      // Only the gym owner can update facility details, and cannot alter gym ID or creation metadata
+      allow update: if isGymOwner(gymId) && 
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'code', 'createdAt']);
+      allow create, delete: if false;
+
+      // 1. Members
+      match /members/{memberId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymStaff(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.fullName is string &&
+          request.resource.data.fullName.size() >= 2 &&
+          request.resource.data.phone is string &&
+          request.resource.data.phone.size() >= 10 &&
+          request.resource.data.status in ['active', 'expiring', 'expired', 'inactive'];
+        allow update: if isGymStaff(gymId) &&
+          request.resource.data.gymId == resource.data.gymId &&
+          request.resource.data.memberNumber == resource.data.memberNumber &&
+          request.resource.data.status in ['active', 'expiring', 'expired', 'inactive'];
+        allow delete: if isGymOwner(gymId); // Only owner can delete members
+      }
+
+      // 2. Membership Plans
+      match /plans/{planId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymManager(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.name is string &&
+          request.resource.data.price is number &&
+          request.resource.data.price >= 0 &&
+          request.resource.data.durationDays is number &&
+          request.resource.data.durationDays > 0;
+        allow update: if isGymManager(gymId) &&
+          request.resource.data.gymId == resource.data.gymId &&
+          request.resource.data.price is number &&
+          request.resource.data.price >= 0;
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 3. Subscriptions / Memberships
+      match /memberships/{membershipId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymStaff(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.memberId is string &&
+          request.resource.data.planId is string &&
+          request.resource.data.startDate is string &&
+          request.resource.data.endDate is string &&
+          request.resource.data.price is number &&
+          request.resource.data.status in ['active', 'expiring', 'expired', 'cancelled'];
+        allow update: if isGymStaff(gymId) &&
+          request.resource.data.gymId == resource.data.gymId &&
+          request.resource.data.memberId == resource.data.memberId &&
+          request.resource.data.status in ['active', 'expiring', 'expired', 'cancelled'];
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 4. Attendance (Append-only check-in logs)
+      match /attendance/{attendanceId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymStaff(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.memberId is string &&
+          request.resource.data.date is string &&
+          request.resource.data.checkInTime is string;
+        allow update: if false; // Attendance entry timestamps are immutable
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 5. Payments (Immutable Financial Records)
+      match /payments/{paymentId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymStaff(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.receiptNumber is string &&
+          request.resource.data.memberId is string &&
+          request.resource.data.amount is number &&
+          request.resource.data.amount > 0 &&
+          request.resource.data.paymentMethod in ['cash', 'upi', 'card', 'bank_transfer'] &&
+          request.resource.data.status in ['paid', 'pending', 'refunded'] &&
+          request.resource.data.date is string;
+        // Financial records cannot be altered or purged from the frontend
+        allow update, delete: if false;
+      }
+
+      // 6. Expenses
+      match /expenses/{expenseId} {
+        allow read: if isAssignedGym(gymId);
+        allow create: if isGymManager(gymId) &&
+          request.resource.data.gymId == gymId &&
+          request.resource.data.title is string &&
+          request.resource.data.amount is number &&
+          request.resource.data.amount > 0 &&
+          request.resource.data.category in [
+            'rent', 'utilities', 'equipment', 'maintenance', 
+            'salary', 'marketing', 'supplements', 'cleaning', 'other'
+          ];
+        allow update: if isGymOwner(gymId) &&
+          request.resource.data.gymId == resource.data.gymId &&
+          request.resource.data.amount is number &&
+          request.resource.data.amount > 0;
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 7. Staff
+      match /staff/{staffId} {
+        allow read: if isAssignedGym(gymId);
+        // Only owner can add or edit staff members to prevent privilege escalation
+        allow create, update, delete: if isGymOwner(gymId) &&
+          request.resource.data.gymId == gymId;
+      }
+    }
+  }
+}

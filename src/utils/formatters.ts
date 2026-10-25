@@ -1,0 +1,81 @@
+/**
+ * Formats a numeric value into INR currency representation (₹)
+ */
+export function formatCurrency(amount: number): string {
+  if (isNaN(amount) || amount === null || amount === undefined) {
+    return '₹0';
+  }
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+/**
+ * Formats an ISO or YYYY-MM-DD date string into human readable 'DD MMM YYYY'
+ */
+export function formatDate(dateString?: string): string {
+  if (!dateString) return '—';
+  try {
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return dateString;
+    return new Intl.DateTimeFormat('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    return dateString;
+  }
+}
+
+/**
+ * Formats a time string or timestamp into 'hh:mm a'
+ */
+export function formatTime(timeString?: string): string {
+  if (!timeString) return '—';
+  try {
+    const date = new Date(timeString);
+    if (isNaN(date.getTime())) {
+      // Check if it's already hh:mm
+      return timeString;
+    }
+    return new Intl.DateTimeFormat('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    }).format(date);
+  } catch {
+    return timeString;
+  }
+}
+
+/**
+ * Formats a phone number for Indian gym customer profiles
+ */
+export function formatPhone(phone?: string): string {
+  if (!phone) return '—';
+  const cleaned = phone.replace(/\D/g, '');
+  if (cleaned.length === 10) {
+    return `+91 ${cleaned.slice(0, 5)} ${cleaned.slice(5)}`;
+  }
+  if (cleaned.length === 12 && cleaned.startsWith('91')) {
+    return `+91 ${cleaned.slice(2, 7)} ${cleaned.slice(7)}`;
+  }
+  return phone;
+}
+
+/**
+ * Calculates remaining days until expiry
+ */
+export function getDaysUntilExpiry(expiryDateString?: string): number | null {
+  if (!expiryDateString) return null;
+  const expiry = new Date(expiryDateString);
+  const now = new Date();
+  // Clear time part for accurate date difference
+  expiry.setHours(0, 0, 0, 0);
+  now.setHours(0, 0, 0, 0);
+  const diffTime = expiry.getTime() - now.getTime();
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+}
