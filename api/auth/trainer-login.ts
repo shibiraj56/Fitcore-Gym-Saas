@@ -35,7 +35,7 @@ if (process.env.APP_URL) {
   } catch {}
 }
 if (process.env.ALLOWED_ORIGINS) {
-  process.env.ALLOWED_ORIGINS.split(',').forEach((o) => {
+  process.env.ALLOWED_ORIGINS.split(',').forEach((o: string) => {
     const trimmed = o.trim();
     if (trimmed) APPROVED_ORIGINS.add(trimmed);
   });
