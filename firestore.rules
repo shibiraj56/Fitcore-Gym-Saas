@@ -38,6 +38,10 @@ service cloud.firestore {
       return isAssignedGym(gymId) && (getUserProfile().role == 'owner' || getUserProfile().role == 'manager');
     }
 
+    function isGymTrainer(gymId) {
+      return isAssignedGym(gymId) && (getUserProfile().role == 'owner' || getUserProfile().role == 'trainer');
+    }
+
     function isGymStaff(gymId) {
       return isAssignedGym(gymId) && (
         getUserProfile().role == 'owner' || 
@@ -48,13 +52,31 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // SYSTEM AUTH CREDENTIALS: /system_auth_credentials/{credentialId}
+    // ==========================================
+    // Stores salted password hashes and username-to-uid mappings for Trainer login
+    // Strictly prohibited from client SDK read/write; accessible ONLY by Firebase Admin SDK
+    match /system_auth_credentials/{credentialId} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
+    // SYSTEM RATE LIMITS: /system_rate_limits/{limitKey}
+    // ==========================================
+    // Server-side rate limiter for authentication endpoints
+    // Strictly prohibited from client SDK read/write; accessible ONLY by Firebase Admin SDK
+    match /system_rate_limits/{limitKey} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
     // USER PROFILES: /users/{userId}
     // ==========================================
     match /users/{userId} {
       // Users can only read their own profile
       allow read: if isSignedIn() && request.auth.uid == userId;
 
-      // Sensitive authorization fields (role, gymId, isActive, email) cannot be self-assigned from frontend
+      // Sensitive authorization fields (role, gymId, isActive, status, email) cannot be self-assigned from frontend
       allow create: if false; // Must be provisioned by backend / administrative script
       allow update: if isSignedIn() && request.auth.uid == userId &&
         !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'gymId', 'isActive', 'status', 'email', 'createdAt']);
@@ -68,9 +90,14 @@ service cloud.firestore {
       // Gym metadata can only be read by authorized personnel of this gym
       allow read: if isAssignedGym(gymId);
 
-      // Only the gym owner can update facility details, and cannot alter gym ID or creation metadata
-      allow update: if isGymOwner(gymId) && 
-        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'code', 'createdAt']);
+      // Gym Owner and Trainer can update facility and gym settings
+      // Neither Owner nor Trainer may alter platform subscription, tenant IDs, ownerUid, or suspension flags
+      allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) && 
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'id', 'code', 'createdAt', 'subscriptionStatus', 'subscriptionPlan', 
+          'subscriptionExpiresAt', 'ownerUid', 'ownerEmail', 'isPlatformSuspended'
+        ]);
+
       allow create, delete: if false;
 
       // 1. Members
@@ -86,28 +113,30 @@ service cloud.firestore {
         allow update: if isGymStaff(gymId) &&
           request.resource.data.gymId == resource.data.gymId &&
           request.resource.data.memberNumber == resource.data.memberNumber &&
-          request.resource.data.status in ['active', 'expiring', 'expired', 'inactive'];
-        allow delete: if isGymOwner(gymId); // Only owner can delete members
+          request.resource.data.status in ['active', 'expiring', 'expired', 'inactive'] &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt']);
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
-      // 2. Membership Plans
+      // 2. Workout / Membership Plans
       match /plans/{planId} {
         allow read: if isAssignedGym(gymId);
-        allow create: if isGymManager(gymId) &&
+        allow create: if (isGymManager(gymId) || isGymTrainer(gymId)) &&
           request.resource.data.gymId == gymId &&
           request.resource.data.name is string &&
           request.resource.data.price is number &&
           request.resource.data.price >= 0 &&
           request.resource.data.durationDays is number &&
           request.resource.data.durationDays > 0;
-        allow update: if isGymManager(gymId) &&
+        allow update: if (isGymManager(gymId) || isGymTrainer(gymId)) &&
           request.resource.data.gymId == resource.data.gymId &&
           request.resource.data.price is number &&
-          request.resource.data.price >= 0;
-        allow delete: if isGymOwner(gymId);
+          request.resource.data.price >= 0 &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt']);
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
-      // 3. Subscriptions / Memberships
+      // 3. Subscriptions / Memberships / Billing
       match /memberships/{membershipId} {
         allow read: if isAssignedGym(gymId);
         allow create: if isGymStaff(gymId) &&
@@ -121,8 +150,9 @@ service cloud.firestore {
         allow update: if isGymStaff(gymId) &&
           request.resource.data.gymId == resource.data.gymId &&
           request.resource.data.memberId == resource.data.memberId &&
-          request.resource.data.status in ['active', 'expiring', 'expired', 'cancelled'];
-        allow delete: if isGymOwner(gymId);
+          request.resource.data.status in ['active', 'expiring', 'expired', 'cancelled'] &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'createdAt']);
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
       // 4. Attendance (Append-only check-in logs)
@@ -134,7 +164,7 @@ service cloud.firestore {
           request.resource.data.date is string &&
           request.resource.data.checkInTime is string;
         allow update: if false; // Attendance entry timestamps are immutable
-        allow delete: if isGymOwner(gymId);
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
       // 5. Payments (Immutable Financial Records)
@@ -149,14 +179,14 @@ service cloud.firestore {
           request.resource.data.paymentMethod in ['cash', 'upi', 'card', 'bank_transfer'] &&
           request.resource.data.status in ['paid', 'pending', 'refunded'] &&
           request.resource.data.date is string;
-        // Financial records cannot be altered or purged from the frontend
+        // Financial records cannot be altered or purged from the frontend by any role
         allow update, delete: if false;
       }
 
       // 6. Expenses
       match /expenses/{expenseId} {
-        allow read: if isAssignedGym(gymId);
-        allow create: if isGymManager(gymId) &&
+        allow read: if isGymOwner(gymId) || isGymTrainer(gymId) || isGymManager(gymId);
+        allow create: if (isGymOwner(gymId) || isGymTrainer(gymId) || isGymManager(gymId)) &&
           request.resource.data.gymId == gymId &&
           request.resource.data.title is string &&
           request.resource.data.amount is number &&
@@ -165,19 +195,21 @@ service cloud.firestore {
             'rent', 'utilities', 'equipment', 'maintenance', 
             'salary', 'marketing', 'supplements', 'cleaning', 'other'
           ];
-        allow update: if isGymOwner(gymId) &&
+        allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
           request.resource.data.gymId == resource.data.gymId &&
           request.resource.data.amount is number &&
           request.resource.data.amount > 0;
-        allow delete: if isGymOwner(gymId);
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
-      // 7. Staff
+      // 7. Staff & Trainer Management
       match /staff/{staffId} {
         allow read: if isAssignedGym(gymId);
-        // Only owner can add or edit staff members to prevent privilege escalation
-        allow create, update, delete: if isGymOwner(gymId) &&
+        allow create: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
           request.resource.data.gymId == gymId;
+        allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
+          request.resource.data.gymId == resource.data.gymId;
+        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
     }
   }

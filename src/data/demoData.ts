@@ -80,6 +80,30 @@ export const DEMO_USERS: Record<string, UserProfile> = {
     isActive: true,
     createdAt: '2025-02-10T10:00:00Z',
   },
+  'user-yf-trainer': {
+    id: 'user-yf-trainer',
+    email: 'trainer@youngfitness.in',
+    displayName: 'Karan Mehra',
+    role: 'trainer',
+    trainerId: 'YF-TR-001',
+    gymId: 'young-fitness',
+    gymName: 'Young Fitness',
+    phone: '+91 98765 22334',
+    isActive: true,
+    createdAt: '2025-02-15T10:00:00Z',
+  },
+  'user-yz-trainer': {
+    id: 'user-yz-trainer',
+    email: 'trainer@youngzone.in',
+    displayName: 'Aarav Singhania',
+    role: 'trainer',
+    trainerId: 'YZ-TR-001',
+    gymId: 'young-zone-fitness',
+    gymName: 'Young Zone Fitness',
+    phone: '+91 98765 33445',
+    isActive: true,
+    createdAt: '2025-03-05T10:00:00Z',
+  },
 };
 
 export const INITIAL_PLANS: MembershipPlan[] = [

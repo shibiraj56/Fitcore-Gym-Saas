@@ -41,9 +41,9 @@ export const TopNav: React.FC<TopNavProps> = ({
       case '/members':
         return { title: 'Members Directory', subtitle: 'Manage gym registrations, profiles & contact details' };
       case '/plans':
-        return { title: 'Membership Plans', subtitle: 'Configure packages, durations, pricing & features' };
+        return { title: 'Workout Plans', subtitle: 'Configure workout packages, durations, pricing & features' };
       case '/memberships':
-        return { title: 'Active Subscriptions', subtitle: 'Track member plans, validity, renewals & dues' };
+        return { title: 'Billing & Subscriptions', subtitle: 'Track member plans, validity, renewals & dues' };
       case '/attendance':
         return { title: 'Attendance & Check-in', subtitle: 'Real-time front desk attendance verification' };
       case '/payments':
@@ -55,7 +55,7 @@ export const TopNav: React.FC<TopNavProps> = ({
       case '/reports':
         return { title: 'Business Reports', subtitle: 'Revenue, attendance, and membership audits' };
       case '/settings':
-        return { title: 'Gym Settings', subtitle: 'Facility profile, tax settings & branding' };
+        return { title: 'Subscription Settings', subtitle: 'Facility profile, tax settings & branding' };
       case '/profile':
         return { title: 'My Account', subtitle: 'User credentials and security profile' };
       default:
@@ -252,16 +252,18 @@ export const TopNav: React.FC<TopNavProps> = ({
                     <User className="w-4 h-4 text-navy-400" />
                     <span>My Profile</span>
                   </button>
-                  <button
-                    onClick={() => {
-                      setUserDropdownOpen(false);
-                      navigate('/settings');
-                    }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-700 hover:bg-surface-hover rounded-lg transition-colors"
-                  >
-                    <Settings className="w-4 h-4 text-navy-400" />
-                    <span>Gym Settings</span>
-                  </button>
+                  {['owner', 'manager', 'trainer'].includes(userProfile?.role || 'owner') && (
+                    <button
+                      onClick={() => {
+                        setUserDropdownOpen(false);
+                        navigate('/settings');
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-700 hover:bg-surface-hover rounded-lg transition-colors"
+                    >
+                      <Settings className="w-4 h-4 text-navy-400" />
+                      <span>Subscription Settings</span>
+                    </button>
+                  )}
                 </div>
                 <div className="pt-1 border-t border-surface-border">
                   <button

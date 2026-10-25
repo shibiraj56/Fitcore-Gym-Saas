@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import { AppLayout } from './components/layout/AppLayout';
+import { UserRole } from './types/gym';
 
 import { Login } from './pages/auth/Login';
 import { AccessDenied } from './pages/auth/AccessDenied';
@@ -43,6 +44,28 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RoleRoute({
+  allowedRoles,
+  children,
+}: {
+  allowedRoles: UserRole[];
+  children: React.ReactNode;
+}) {
+  const { userProfile, isDemoMode, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
+
+  const role = (userProfile?.role || 'staff') as UserRole;
+
+  if (!isDemoMode && !allowedRoles.includes(role)) {
+    return <Navigate to="/access-denied" replace />;
+  }
+
+  return <>{children}</>;
+}
+
 export function App() {
   return (
     <BrowserRouter>
@@ -64,14 +87,49 @@ export function App() {
             >
               <Route index element={<Dashboard />} />
               <Route path="members" element={<MemberList />} />
-              <Route path="plans" element={<PlansList />} />
+              <Route
+                path="plans"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                    <PlansList />
+                  </RoleRoute>
+                }
+              />
               <Route path="memberships" element={<MembershipList />} />
               <Route path="attendance" element={<AttendancePage />} />
               <Route path="payments" element={<PaymentsList />} />
-              <Route path="expenses" element={<ExpensesList />} />
-              <Route path="staff" element={<StaffList />} />
-              <Route path="reports" element={<ReportsPage />} />
-              <Route path="settings" element={<GymSettings />} />
+              <Route
+                path="expenses"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                    <ExpensesList />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="staff"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'trainer']}>
+                    <StaffList />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="reports"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                    <ReportsPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="settings"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                    <GymSettings />
+                  </RoleRoute>
+                }
+              />
               <Route path="profile" element={<UserProfilePage />} />
             </Route>
 

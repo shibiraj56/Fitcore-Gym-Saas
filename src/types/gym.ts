@@ -1,4 +1,4 @@
-export type UserRole = 'owner' | 'manager' | 'staff';
+export type UserRole = 'owner' | 'manager' | 'staff' | 'trainer';
 
 export interface Gym {
   id: string;
@@ -30,6 +30,7 @@ export interface UserProfile {
   gymName?: string;
   phone?: string;
   avatarUrl?: string;
+  trainerId?: string;
   isActive?: boolean;
   status?: string;
   createdAt?: string;

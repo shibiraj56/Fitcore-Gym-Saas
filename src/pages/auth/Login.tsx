@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, ShieldCheck, Dumbbell, Sparkles } from 'lucide-react';
+import { Lock, Mail, ArrowRight, ShieldCheck, Dumbbell, Sparkles, UserCheck, KeyRound } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured, auth } from '../../config/firebase';
 import { sendPasswordResetEmail } from 'firebase/auth';
@@ -8,12 +8,16 @@ import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { useToast } from '../../context/ToastContext';
 
+type LoginTab = 'owner' | 'trainer';
+
 export const Login: React.FC = () => {
-  const { signIn, enterDemoMode, userProfile, currentGym } = useAuth();
+  const { signIn, signInWithTrainerId, enterDemoMode, userProfile, currentGym } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
 
+  const [activeTab, setActiveTab] = useState<LoginTab>('owner');
   const [email, setEmail] = useState('');
+  const [trainerId, setTrainerId] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -25,7 +29,7 @@ export const Login: React.FC = () => {
     }
   }, [userProfile, currentGym, navigate]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleOwnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       error('Missing credentials', 'Please enter both your email address and password.');
@@ -42,6 +46,29 @@ export const Login: React.FC = () => {
         err instanceof Error
           ? err.message
           : 'Invalid credentials. Please verify your email and password.';
+      error('Authentication Failed', msg);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleTrainerSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!trainerId || !password) {
+      error('Missing credentials', 'Please enter your Trainer User ID and password.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      await signInWithTrainerId(trainerId, password);
+      success('Welcome Trainer', 'Successfully authenticated via secure staff credentials.');
+      navigate('/');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Invalid credentials. Please verify your Trainer ID and password.';
       error('Authentication Failed', msg);
     } finally {
       setIsLoading(false);
@@ -108,66 +135,148 @@ export const Login: React.FC = () => {
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
         <div className="bg-white py-8 px-6 shadow-dropdown rounded-2xl border border-surface-border sm:px-10">
-          <div className="mb-6">
+          
+          {/* Header Title */}
+          <div className="mb-5">
             <h2 className="text-lg font-bold text-navy-900">Sign in to your account</h2>
             <p className="text-xs text-navy-500 mt-1">
-              Enter your credentials to access your gym workspace.
+              Select your role and enter credentials to access your gym workspace.
             </p>
           </div>
 
-          {/* Real Firebase Authentication Form */}
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <Input
-              label="Email Address"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="operator@yourgym.com"
-              leftIcon={<Mail className="w-4 h-4 text-navy-400" />}
-              autoComplete="email"
-              required
-            />
-
-            <Input
-              label="Password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              leftIcon={<Lock className="w-4 h-4 text-navy-400" />}
-              autoComplete="current-password"
-              required
-            />
-
-            <div className="flex items-center justify-between text-xs pt-1">
-              <label className="flex items-center gap-2 cursor-pointer text-navy-600 select-none">
-                <input
-                  type="checkbox"
-                  defaultChecked
-                  className="rounded border-surface-border text-brand-500 focus:ring-brand-500/30"
-                />
-                <span>Remember session</span>
-              </label>
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                disabled={isResetting}
-                className="text-brand-600 font-semibold hover:text-brand-700 hover:underline transition-colors focus:outline-none"
-              >
-                {isResetting ? 'Sending...' : 'Forgot password?'}
-              </button>
-            </div>
-
-            <Button
-              type="submit"
-              className="w-full mt-2"
-              size="lg"
-              isLoading={isLoading}
-              rightIcon={<ArrowRight className="w-4 h-4" />}
+          {/* Role Mode Selector Tabs */}
+          <div className="grid grid-cols-2 p-1 bg-surface-bg rounded-xl border border-surface-border mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('owner');
+                setPassword('');
+              }}
+              className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                activeTab === 'owner'
+                  ? 'bg-white text-navy-900 shadow-sm border border-surface-border'
+                  : 'text-navy-500 hover:text-navy-800'
+              }`}
             >
-              Sign In to Dashboard
-            </Button>
-          </form>
+              <Mail className="w-3.5 h-3.5 text-brand-600" />
+              <span>Owner (Email)</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('trainer');
+                setPassword('');
+              }}
+              className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+                activeTab === 'trainer'
+                  ? 'bg-white text-navy-900 shadow-sm border border-surface-border'
+                  : 'text-navy-500 hover:text-navy-800'
+              }`}
+            >
+              <KeyRound className="w-3.5 h-3.5 text-brand-600" />
+              <span>Trainer (User ID)</span>
+            </button>
+          </div>
+
+          {/* 1. Owner Login Form (Email + Password via Firebase Auth) */}
+          {activeTab === 'owner' && (
+            <form className="space-y-4" onSubmit={handleOwnerSubmit}>
+              <Input
+                label="Owner Email Address"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="owner@youngfitness.in"
+                leftIcon={<Mail className="w-4 h-4 text-navy-400" />}
+                autoComplete="email"
+                required
+              />
+
+              <Input
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                leftIcon={<Lock className="w-4 h-4 text-navy-400" />}
+                autoComplete="current-password"
+                required
+              />
+
+              <div className="flex items-center justify-between text-xs pt-1">
+                <label className="flex items-center gap-2 cursor-pointer text-navy-600 select-none">
+                  <input
+                    type="checkbox"
+                    defaultChecked
+                    className="rounded border-surface-border text-brand-500 focus:ring-brand-500/30"
+                  />
+                  <span>Remember session</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={handleForgotPassword}
+                  disabled={isResetting}
+                  className="text-brand-600 font-semibold hover:text-brand-700 hover:underline transition-colors focus:outline-none"
+                >
+                  {isResetting ? 'Sending...' : 'Forgot password?'}
+                </button>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full mt-2"
+                size="lg"
+                isLoading={isLoading}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                Sign In as Owner
+              </Button>
+            </form>
+          )}
+
+          {/* 2. Trainer Login Form (User ID + Password via Trusted Backend & Custom Token) */}
+          {activeTab === 'trainer' && (
+            <form className="space-y-4" onSubmit={handleTrainerSubmit}>
+              <Input
+                label="Trainer User ID"
+                type="text"
+                value={trainerId}
+                onChange={(e) => setTrainerId(e.target.value.toUpperCase())}
+                placeholder="e.g. YF-TR-001 or YZ-TR-001"
+                leftIcon={<UserCheck className="w-4 h-4 text-navy-400" />}
+                autoComplete="username"
+                required
+              />
+
+              <Input
+                label="Password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                leftIcon={<Lock className="w-4 h-4 text-navy-400" />}
+                autoComplete="current-password"
+                required
+              />
+
+              <div className="p-2.5 rounded-lg bg-surface-bg border border-surface-border text-[11px] text-navy-600 flex items-start gap-2">
+                <KeyRound className="w-3.5 h-3.5 text-brand-600 flex-shrink-0 mt-0.5" />
+                <span>
+                  Trainer IDs are issued by gym management. Passwords are salted & encrypted via trusted backend.
+                </span>
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full mt-2"
+                size="lg"
+                isLoading={isLoading}
+                rightIcon={<ArrowRight className="w-4 h-4" />}
+              >
+                Sign In as Trainer
+              </Button>
+            </form>
+          )}
 
           {/* Divider */}
           <div className="relative my-6">
@@ -197,7 +306,7 @@ export const Login: React.FC = () => {
                     Explore Interactive Demo
                   </span>
                   <p className="text-xs text-navy-500 mt-1 leading-relaxed">
-                    Explore FitCore with a sample gym and sample records. No account required.
+                    Explore FitCore with sample gyms and records. No account required.
                   </p>
                 </div>
               </div>

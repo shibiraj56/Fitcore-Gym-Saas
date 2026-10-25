@@ -29,7 +29,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen }) => {
-  const { currentGym, switchDemoTenant, isDemoMode, exitDemoMode } = useAuth();
+  const { currentGym, switchDemoTenant, isDemoMode, exitDemoMode, userProfile } = useAuth();
   const navigate = useNavigate();
   const [gymDropdownOpen, setGymDropdownOpen] = useState(false);
 
@@ -38,18 +38,22 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
     navigate('/login');
   };
 
-  const navItems = [
-    { label: 'Overview', to: '/', icon: LayoutDashboard },
-    { label: 'Members', to: '/members', icon: Users },
-    { label: 'Membership Plans', to: '/plans', icon: Tags },
-    { label: 'Memberships', to: '/memberships', icon: CreditCard },
-    { label: 'Attendance', to: '/attendance', icon: UserCheck },
-    { label: 'Payments', to: '/payments', icon: Receipt },
-    { label: 'Expenses', to: '/expenses', icon: TrendingDown },
-    { label: 'Staff', to: '/staff', icon: UserCog },
-    { label: 'Reports', to: '/reports', icon: BarChart3 },
-    { label: 'Settings', to: '/settings', icon: Settings },
+  const currentRole = userProfile?.role || 'owner';
+
+  const allNavItems = [
+    { label: 'Overview', to: '/', icon: LayoutDashboard, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Members', to: '/members', icon: Users, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Workout Plans', to: '/plans', icon: Tags, roles: ['owner', 'manager', 'trainer'] },
+    { label: 'Billing', to: '/memberships', icon: CreditCard, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Attendance', to: '/attendance', icon: UserCheck, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Payments', to: '/payments', icon: Receipt, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Subscription Settings', to: '/settings', icon: Settings, roles: ['owner', 'manager', 'trainer'] },
+    { label: 'Expenses', to: '/expenses', icon: TrendingDown, roles: ['owner', 'manager', 'trainer'] },
+    { label: 'Staff', to: '/staff', icon: UserCog, roles: ['owner', 'trainer'] },
+    { label: 'Reports', to: '/reports', icon: BarChart3, roles: ['owner', 'manager', 'trainer'] },
   ];
+
+  const navItems = allNavItems.filter((item) => item.roles.includes(currentRole));
 
   const handleTenantSwitch = (gymId: string) => {
     switchDemoTenant(gymId);

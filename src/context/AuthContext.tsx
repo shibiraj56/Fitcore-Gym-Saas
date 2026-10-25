@@ -20,6 +20,7 @@ interface AuthContextType {
   error: string | null;
   isDemoMode: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithTrainerId: (trainerId: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   enterDemoMode: () => void;
   exitDemoMode: () => void;
@@ -226,6 +227,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const signInWithTrainerId = async (trainerIdRaw: string, pass: string) => {
+    setLoading(true);
+    setError(null);
+    setDemoSessionActive(false);
+
+    try {
+      const normalizedId = trainerIdRaw.trim().toUpperCase();
+      if (!normalizedId || !pass) {
+        throw new Error('Please enter both your Trainer User ID and password.');
+      }
+
+      // Offline preview mode when Firebase is explicitly not configured
+      if (!isFirebaseConfigured || !auth) {
+        const demoTrainer = Object.values(DEMO_USERS).find(
+          (u) => u.role === 'trainer' && (u.trainerId === normalizedId || u.id === normalizedId)
+        );
+        if (!demoTrainer) {
+          throw new Error('Invalid credentials. Please verify your Trainer ID and password.');
+        }
+        if (pass.length < 6) {
+          throw new Error('Password must be at least 6 characters.');
+        }
+        loadDemoUserAndGym(demoTrainer.gymId);
+        setLoading(false);
+        return;
+      }
+
+      // Live mode: Call trusted server-side authentication endpoint
+      const res = await fetch('/api/auth/trainer-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: normalizedId,
+          password: pass,
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || 'Invalid credentials. Please verify your Trainer ID and password.');
+      }
+
+      const backendResponse = await res.json();
+      if (!backendResponse || !backendResponse.customToken || typeof backendResponse.customToken !== 'string') {
+        throw new Error('Authentication service did not issue a valid token.');
+      }
+
+      // Exchange custom token with Firebase Authentication client SDK
+      const { signInWithCustomToken } = await import('firebase/auth');
+      const userCredential = await signInWithCustomToken(auth, backendResponse.customToken);
+
+      // Verify that the authenticated UID matches the server-validated UID
+      if (backendResponse.user?.uid && userCredential.user.uid !== backendResponse.user.uid) {
+        await fbSignOut(auth);
+        throw new Error('Authentication integrity check failed. UIDs do not match.');
+      }
+
+      // Successful sign-in triggers onAuthStateChanged which verifies the trusted Firestore profile
+    } catch (err: unknown) {
+      console.error('Trainer sign-in error:', err);
+      const message = err instanceof Error ? err.message : 'Invalid credentials. Please verify your Trainer ID and password.';
+      setError(message);
+      setLoading(false);
+      throw err;
+    }
+  };
+
   const signOut = async () => {
     if (isDemoMode) {
       exitDemoMode();
@@ -273,6 +341,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         error,
         isDemoMode,
         signIn,
+        signInWithTrainerId,
         signOut,
         enterDemoMode,
         exitDemoMode,
