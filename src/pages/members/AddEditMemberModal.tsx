@@ -116,29 +116,52 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         expiryDate = exp.toISOString().split('T')[0];
       }
 
-      await onSave({
+      const memberPayload: Partial<Member> = {
         ...(member ? {} : { memberNumber: memberNumber.trim() }),
         fullName: fullName.trim(),
         phone: phone.trim(),
-        email: email.trim() || undefined,
         gender,
-        dob: dob || undefined,
         bloodGroup,
-        address: address.trim() || undefined,
-        emergencyContact: emergencyName
-          ? {
-              name: emergencyName.trim(),
-              phone: emergencyPhone.trim(),
-              relationship: emergencyRelation.trim() || 'Contact',
-            }
-          : undefined,
         status,
-        activePlanId: selectedPlan?.id,
-        activePlanName: selectedPlan?.name,
-        planExpiryDate: expiryDate,
-        notes: notes.trim() || undefined,
         joinDate: member?.joinDate || new Date().toISOString().split('T')[0],
-      });
+      };
+
+      const trimmedEmail = email.trim();
+      if (trimmedEmail) {
+        memberPayload.email = trimmedEmail;
+      }
+
+      if (dob) {
+        memberPayload.dob = dob;
+      }
+
+      const trimmedAddress = address.trim();
+      if (trimmedAddress) {
+        memberPayload.address = trimmedAddress;
+      }
+
+      const trimmedNotes = notes.trim();
+      if (trimmedNotes) {
+        memberPayload.notes = trimmedNotes;
+      }
+
+      if (selectedPlan) {
+        memberPayload.activePlanId = selectedPlan.id;
+        memberPayload.activePlanName = selectedPlan.name;
+        if (expiryDate) {
+          memberPayload.planExpiryDate = expiryDate;
+        }
+      }
+
+      if (emergencyName.trim()) {
+        memberPayload.emergencyContact = {
+          name: emergencyName.trim(),
+          phone: emergencyPhone.trim(),
+          relationship: emergencyRelation.trim() || 'Contact',
+        };
+      }
+
+      await onSave(memberPayload);
       onClose();
     } catch (err: any) {
       const msg = err?.message || 'Could not save member details.';

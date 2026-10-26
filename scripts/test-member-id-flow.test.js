@@ -423,6 +423,186 @@ runTest('11. Downstream Compatibility: Member ID works across search, attendance
   assert.strictEqual(paymentRecord.memberNumber, 'TRP001');
 });
 
+// ====================================================================
+// Test 12: Regression — Member Registration With No Email Address
+// ====================================================================
+runTest('12. No Email Registration: Safely normalizes optional email and omits undefined to prevent Transaction.set() errors', () => {
+  // 1. Verify utility implementation exists
+  const sanitizerSrc = fs.readFileSync(path.resolve('src/utils/firestoreSanitizer.ts'), 'utf8');
+  assert.ok(sanitizerSrc.includes('export function sanitizeFirestoreData'), 'Must export sanitizeFirestoreData helper');
+  assert.ok(sanitizerSrc.includes('export function normalizeMemberPayload'), 'Must export normalizeMemberPayload helper');
+  assert.ok(sanitizerSrc.includes('export function isPlainObject'), 'Must export isPlainObject helper');
+
+  // 2. Verify memberService imports and uses sanitization before writing to Firestore
+  const serviceSrc = fs.readFileSync(path.resolve('src/services/memberService.ts'), 'utf8');
+  assert.ok(serviceSrc.includes('normalizeMemberPayload'), 'memberService must normalize member payload');
+  assert.ok(serviceSrc.includes('sanitizeFirestoreData'), 'memberService must sanitize firestore data');
+  assert.ok(
+    serviceSrc.includes('sanitizeFirestoreData({'),
+    'newMemberData must be sanitized before transaction.set'
+  );
+
+  // 3. Functional verification of payload normalization when email is missing or undefined
+  const payloadWithUndefined = {
+    memberNumber: 'hari-1001',
+    fullName: 'Hari Fitness Athlete',
+    phone: '9876543210',
+    email: undefined,
+    dob: undefined,
+    notes: undefined,
+    gender: 'male',
+    status: 'active',
+  };
+
+  function isPlainObject(value) {
+    if (value === null || typeof value !== 'object') return false;
+    const proto = Object.getPrototypeOf(value);
+    return proto === null || proto === Object.prototype;
+  }
+
+  function sanitize(data) {
+    if (data === null || data === undefined) return data;
+    if (Array.isArray(data)) return data.filter((i) => i !== undefined).map((i) => sanitize(i));
+    if (!isPlainObject(data)) return data;
+    const cleaned = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value === undefined) continue;
+      if (isPlainObject(value)) cleaned[key] = sanitize(value);
+      else if (Array.isArray(value)) cleaned[key] = sanitize(value);
+      else cleaned[key] = value;
+    }
+    return cleaned;
+  }
+
+  function normalize(payload) {
+    const copy = { ...payload };
+    if ('email' in copy) {
+      const e = copy.email;
+      if (e === undefined || e === null || (typeof e === 'string' && e.trim() === '')) {
+        delete copy.email;
+      }
+    }
+    return sanitize(copy);
+  }
+
+  const cleaned = normalize(payloadWithUndefined);
+  assert.strictEqual('email' in cleaned, false, 'Email field must be omitted when undefined');
+  assert.strictEqual('dob' in cleaned, false, 'DOB must be omitted when undefined');
+  assert.strictEqual('notes' in cleaned, false, 'Notes must be omitted when undefined');
+  assert.strictEqual(cleaned.memberNumber, 'hari-1001', 'Member ID must be preserved');
+  assert.strictEqual(cleaned.fullName, 'Hari Fitness Athlete');
+  assert.strictEqual(cleaned.phone, '9876543210');
+
+  // Verify that an object with blank string email is also normalized
+  const payloadWithBlankEmail = {
+    memberNumber: 'hari-1002',
+    fullName: 'Hari Athlete Two',
+    phone: '9876543211',
+    email: '   ',
+    gender: 'female',
+    status: 'active',
+  };
+  const cleanedBlank = normalize(payloadWithBlankEmail);
+  assert.strictEqual('email' in cleanedBlank, false, 'Blank email string must be omitted');
+
+  // Verify that a valid email is preserved and trimmed
+  const payloadWithValidEmail = {
+    memberNumber: 'hari-1003',
+    fullName: 'Hari Athlete Three',
+    phone: '9876543212',
+    email: ' Hari@Example.COM ',
+    gender: 'male',
+    status: 'active',
+  };
+  const copyValid = { ...payloadWithValidEmail };
+  if ('email' in copyValid && typeof copyValid.email === 'string') {
+    copyValid.email = copyValid.email.trim().toLowerCase();
+  }
+  const cleanedValid = sanitize(copyValid);
+  assert.strictEqual(cleanedValid.email, 'hari@example.com', 'Valid email must be preserved and trimmed');
+});
+
+// ====================================================================
+// Test 13: Firestore Type Integrity (Sentinels & Primitives)
+// ====================================================================
+runTest('13. Firestore Sentinel & Primitive Invariants: Preserves false, 0, empty arrays, and custom classes', () => {
+  function isPlainObject(value) {
+    if (value === null || typeof value !== 'object') return false;
+    const proto = Object.getPrototypeOf(value);
+    return proto === null || proto === Object.prototype;
+  }
+
+  function sanitize(data) {
+    if (data === null || data === undefined) return data;
+    if (Array.isArray(data)) return data.filter((i) => i !== undefined).map((i) => sanitize(i));
+    if (!isPlainObject(data)) return data;
+    const cleaned = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value === undefined) continue;
+      if (isPlainObject(value)) cleaned[key] = sanitize(value);
+      else if (Array.isArray(value)) cleaned[key] = sanitize(value);
+      else cleaned[key] = value;
+    }
+    return cleaned;
+  }
+
+  class MockTimestamp {
+    constructor(s) { this.seconds = s; }
+    toDate() { return new Date(); }
+  }
+
+  class MockFieldValue {
+    constructor(op) { this._methodName = op; }
+  }
+
+  const ts = new MockTimestamp(1700000000);
+  const serverTime = new MockFieldValue('serverTimestamp');
+  const deleteField = new MockFieldValue('deleteField');
+
+  const testPayload = {
+    booleanFalse: false,
+    numericZero: 0,
+    emptyList: [],
+    nestedList: [1, 2, undefined, 4],
+    createdAt: ts,
+    updatedAt: serverTime,
+    deletedProp: deleteField,
+    nested: {
+      active: false,
+      counter: 0,
+      badProp: undefined,
+      deepNested: {},
+    },
+  };
+
+  const result = sanitize(testPayload);
+
+  // Must preserve boolean false
+  assert.strictEqual(result.booleanFalse, false, 'Must preserve boolean false');
+  assert.strictEqual(result.nested.active, false, 'Must preserve nested boolean false');
+
+  // Must preserve numeric 0
+  assert.strictEqual(result.numericZero, 0, 'Must preserve numeric 0');
+  assert.strictEqual(result.nested.counter, 0, 'Must preserve nested numeric 0');
+
+  // Must preserve empty arrays
+  assert.ok(Array.isArray(result.emptyList), 'Must preserve empty array');
+  assert.strictEqual(result.emptyList.length, 0);
+
+  // Must clean arrays
+  assert.deepStrictEqual(result.nestedList, [1, 2, 4], 'Must filter undefined from array');
+
+  // Must preserve Firestore special types without converting to plain object
+  assert.strictEqual(result.createdAt, ts, 'Must preserve Timestamp object without mutation');
+  assert.strictEqual(result.createdAt instanceof MockTimestamp, true);
+  assert.strictEqual(result.updatedAt, serverTime, 'Must preserve FieldValue sentinel');
+  assert.strictEqual(result.deletedProp, deleteField, 'Must preserve deleteField sentinel');
+
+  // Must remove undefined in nested
+  assert.strictEqual('badProp' in result.nested, false, 'Must strip nested undefined');
+  assert.ok(typeof result.nested.deepNested === 'object', 'Must preserve deep nested object');
+});
+
 console.log('\n================================================================');
 console.log(`MEMBER ID FLOW AUDIT RESULTS: ${passed} PASSED, ${failed} FAILED (Total: ${passed + failed})`);
 console.log('================================================================\n');

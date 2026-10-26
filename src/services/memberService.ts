@@ -3,6 +3,7 @@ import { demoStore } from '../data/demoStore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, doc, getDocs, getDoc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
+import { sanitizeFirestoreData, normalizeMemberPayload } from '../utils/firestoreSanitizer';
 
 export const memberService = {
   async getMembers(gymId: string): Promise<Member[]> {
@@ -33,8 +34,11 @@ export const memberService = {
       throw new Error('Member ID is required.');
     }
 
+    // Normalize payload to safely strip undefined or blank optional fields (email, notes, etc.)
+    const normalizedData = normalizeMemberPayload(data);
+
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addMember(gymId, { ...data, memberNumber: rawMemberNumber });
+      return demoStore.addMember(gymId, { ...normalizedData, memberNumber: rawMemberNumber });
     }
 
     // 1. Tenant-scoped pre-check for duplicate Member ID within this gym
@@ -54,12 +58,13 @@ export const memberService = {
     const docId = `mem_${sanitizedKey}`;
     const docRef = doc(db, 'gyms', gymId, 'members', docId);
 
-    const newMemberData: Omit<Member, 'id'> = {
-      ...data,
+    // Sanitize data before calling transaction.set() so no undefined fields ever reach Firestore
+    const newMemberData: Omit<Member, 'id'> = sanitizeFirestoreData({
+      ...normalizedData,
       gymId,
       memberNumber: rawMemberNumber, // Preserve exact user input
       createdAt: new Date().toISOString(),
-    };
+    });
 
     // 3. Atomic transaction write to guarantee uniqueness and prevent race conditions
     await runTransaction(db, async (transaction) => {
@@ -74,19 +79,25 @@ export const memberService = {
   },
 
   async updateMember(gymId: string, memberId: string, updates: Partial<Member>): Promise<Member> {
+    const normalizedUpdates = normalizeMemberPayload(updates, { isUpdate: true });
+
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.updateMember(gymId, memberId, updates);
+      return demoStore.updateMember(gymId, memberId, normalizedUpdates);
     }
 
     // Prevent overwriting protected fields
-    const safeUpdates = { ...updates };
+    const safeUpdates = { ...normalizedUpdates };
     delete safeUpdates.id;
     delete safeUpdates.gymId;
     delete safeUpdates.memberNumber;
     delete safeUpdates.createdAt;
 
     const docRef = doc(db, 'gyms', gymId, 'members', memberId);
-    await updateDoc(docRef, { ...safeUpdates, updatedAt: new Date().toISOString() });
+    const sanitizedUpdates = sanitizeFirestoreData({
+      ...safeUpdates,
+      updatedAt: new Date().toISOString(),
+    });
+    await updateDoc(docRef, sanitizedUpdates);
     const updated = await this.getMember(gymId, memberId);
     if (!updated) throw new Error('Member record not found after update.');
     return updated;
