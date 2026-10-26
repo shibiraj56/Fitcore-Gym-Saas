@@ -246,20 +246,65 @@ class DemoDataStore {
   }
 
   addPayment(gymId: string, data: Omit<Payment, 'id' | 'gymId' | 'receiptNumber' | 'createdAt'>): Payment {
-    const gym = this.getGym(gymId);
+    if (!gymId || typeof gymId !== 'string' || !gymId.trim()) {
+      throw new Error('Gym tenant ID is required to record a payment.');
+    }
+    const cleanGymId = gymId.trim();
+
+    const numAmount = Number(data.amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      throw new Error(`Invalid payment amount: "${data.amount}". Amount must be a positive number greater than 0.`);
+    }
+
+    if (!data.memberId || typeof data.memberId !== 'string' || !data.memberId.trim()) {
+      throw new Error('Member ID is required to record a payment.');
+    }
+
+    const member = this.getMember(cleanGymId, data.memberId.trim());
+    if (!member) {
+      throw new Error(`Cross-tenant violation: Member "${data.memberId}" does not belong to gym tenant "${cleanGymId}".`);
+    }
+
+    const gym = this.getGym(cleanGymId);
     const prefix = gym?.receiptPrefix || 'REC';
-    const gymPayments = this.getPayments(gymId);
+    const gymPayments = this.getPayments(cleanGymId);
+
+    // Duplicate submission idempotency check
+    const txRef = data.transactionReference?.trim().toLowerCase();
+    if (txRef) {
+      const existing = gymPayments.find(
+        (p) =>
+          p.transactionReference &&
+          p.transactionReference.trim().toLowerCase() === txRef
+      );
+      if (existing) {
+        return existing;
+      }
+    }
+
     const seq = String(gymPayments.length + 1).padStart(4, '0');
     const year = new Date().getFullYear();
     const receiptNumber = `${prefix}-${year}-${seq}`;
 
+    // Clean undefined fields
+    const cleanData: Record<string, any> = { ...data };
+    for (const [k, v] of Object.entries(cleanData)) {
+      if (v === undefined || v === null || (typeof v === 'string' && v.trim() === '')) {
+        if (['notes', 'transactionReference', 'planName', 'membershipId'].includes(k)) {
+          delete cleanData[k];
+        }
+      }
+    }
+
     const newPayment: Payment = {
-      ...data,
-      id: `pay-${Date.now()}`,
-      gymId,
+      ...cleanData,
+      amount: numAmount,
+      memberId: data.memberId.trim(),
+      id: `pay-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      gymId: cleanGymId,
       receiptNumber,
       createdAt: new Date().toISOString(),
-    };
+    } as Payment;
 
     this.payments = [newPayment, ...this.payments];
     setStoredItem('payments', this.payments);

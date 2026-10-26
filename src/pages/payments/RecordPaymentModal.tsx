@@ -36,6 +36,7 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (members.length > 0 && !selectedMemberId) {
@@ -43,28 +44,51 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
     }
   }, [members, selectedMemberId]);
 
+  useEffect(() => {
+    if (isOpen) {
+      setErrorMsg(null);
+    }
+  }, [isOpen]);
+
   const selectedMember = members.find((m) => m.id === selectedMemberId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedMember) return;
+    setErrorMsg(null);
+    if (!selectedMember) {
+      setErrorMsg('Please select a member.');
+      return;
+    }
+
+    const numAmount = Number(amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      setErrorMsg('Payment amount must be a valid number greater than 0.');
+      return;
+    }
 
     setLoading(true);
     try {
-      await onSave({
+      const paymentPayload: any = {
         memberId: selectedMember.id,
         memberName: selectedMember.fullName,
         memberNumber: selectedMember.memberNumber,
         planName: selectedMember.activePlanName || 'Standard Package',
-        amount: Number(amount),
+        amount: numAmount,
         paymentMethod,
         transactionReference: reference.trim() || `${paymentMethod.toUpperCase()}-MANUAL-${Date.now().toString().slice(-4)}`,
         date,
-        notes: notes.trim() || undefined,
-      });
+      };
+
+      if (notes.trim()) {
+        paymentPayload.notes = notes.trim();
+      }
+
+      await onSave(paymentPayload);
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Could not save payment.';
+      setErrorMsg(msg);
+      console.error('[RecordPaymentModal Error]', err);
     } finally {
       setLoading(false);
     }
@@ -82,13 +106,18 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           <Button variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} isLoading={loading}>
+          <Button onClick={handleSubmit} isLoading={loading} disabled={loading || Number(amount) <= 0}>
             Generate Receipt & Save
           </Button>
         </>
       }
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        {errorMsg && (
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+            {errorMsg}
+          </div>
+        )}
         <Select
           label="Select Member"
           value={selectedMemberId}

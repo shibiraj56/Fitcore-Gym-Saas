@@ -1,8 +1,10 @@
-import { Payment } from '../types/finance';
+import { Payment, PaymentMethod } from '../types/finance';
 import { demoStore } from '../data/demoStore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc, doc, getDoc } from 'firebase/firestore';
+import { sanitizeFirestoreData, normalizePaymentPayload } from '../utils/firestoreSanitizer';
+import { memberService } from './memberService';
 
 export const paymentService = {
   async getPayments(gymId: string): Promise<Payment[]> {
@@ -18,35 +20,100 @@ export const paymentService = {
     gymId: string,
     data: Omit<Payment, 'id' | 'gymId' | 'receiptNumber' | 'createdAt'>
   ): Promise<Payment> {
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addPayment(gymId, data);
+    // 1. Validate tenant ID
+    if (!gymId || typeof gymId !== 'string' || !gymId.trim()) {
+      throw new Error('Gym tenant ID is required to record a payment.');
     }
+    const cleanGymId = gymId.trim();
+
+    // 2. Validate amount
+    const numAmount = Number(data.amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      throw new Error(`Invalid payment amount: "${data.amount}". Amount must be a positive number greater than 0.`);
+    }
+
+    // 3. Validate payment method
+    const validMethods: PaymentMethod[] = ['cash', 'upi', 'card', 'bank_transfer'];
+    if (!data.paymentMethod || !validMethods.includes(data.paymentMethod)) {
+      throw new Error(`Invalid payment method: "${data.paymentMethod}". Allowed methods are ${validMethods.join(', ')}.`);
+    }
+
+    // 4. Validate member ID and required strings
+    if (!data.memberId || typeof data.memberId !== 'string' || !data.memberId.trim()) {
+      throw new Error('Member ID is required to record a payment.');
+    }
+
+    // 5. Cross-tenant member verification
+    const member = await memberService.getMember(cleanGymId, data.memberId.trim());
+    if (!member) {
+      throw new Error(`Cross-tenant violation: Member "${data.memberId}" does not belong to gym tenant "${cleanGymId}".`);
+    }
+
+    // 6. Normalize & sanitize payload to prevent "Unsupported field value: undefined"
+    const normalizedData = normalizePaymentPayload({
+      ...data,
+      amount: numAmount,
+      memberId: data.memberId.trim(),
+    });
+
+    // 7. Check for duplicate submission by transactionReference (Idempotency on retries)
+    const txRef = normalizedData.transactionReference?.trim().toLowerCase();
+    if (txRef) {
+      const existingPayments = await this.getPayments(cleanGymId);
+      const existing = existingPayments.find(
+        (p) =>
+          p.transactionReference &&
+          p.transactionReference.trim().toLowerCase() === txRef
+      );
+      if (existing) {
+        console.warn(
+          `[PaymentService] Duplicate payment submission detected for reference "${normalizedData.transactionReference}". Returning existing transaction ${existing.receiptNumber}.`
+        );
+        return existing;
+      }
+    }
+
+    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+      return demoStore.addPayment(cleanGymId, normalizedData);
+    }
+
+    // Safe diagnostic log before Firestore write
+    console.log(`[PaymentService] Recording payment for gym "${cleanGymId}", member "${normalizedData.memberId}", amount: ${numAmount}, method: ${normalizedData.paymentMethod}`);
 
     // Load gym metadata for receipt prefix
     let receiptPrefix = 'REC';
     try {
-      const gymDoc = await getDoc(doc(db, 'gyms', gymId));
+      const gymDoc = await getDoc(doc(db, 'gyms', cleanGymId));
       if (gymDoc.exists()) {
         receiptPrefix = gymDoc.data().receiptPrefix || 'REC';
       }
-    } catch {
-      // fallback prefix
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.warn(`[PaymentService Diagnostic] Could not fetch gym receiptPrefix: ${msg}. Using fallback "REC".`);
     }
 
-    const currentPayments = await this.getPayments(gymId);
+    const currentPayments = await this.getPayments(cleanGymId);
     const seq = String(currentPayments.length + 1).padStart(4, '0');
     const year = new Date().getFullYear();
     const receiptNumber = `${receiptPrefix}-${year}-${seq}`;
 
-    const newPayment: Omit<Payment, 'id'> = {
-      ...data,
-      gymId,
+    const newPayment: Omit<Payment, 'id'> = sanitizeFirestoreData({
+      ...normalizedData,
+      gymId: cleanGymId,
       receiptNumber,
       createdAt: new Date().toISOString(),
-    };
+    });
 
-    const colRef = collection(db, 'gyms', gymId, 'payments');
-    const docRef = await addDoc(colRef, newPayment);
-    return { id: docRef.id, ...newPayment };
+    try {
+      const colRef = collection(db, 'gyms', cleanGymId, 'payments');
+      const docRef = await addDoc(colRef, newPayment);
+      console.log(`[PaymentService] Successfully created payment document ${docRef.id} with receipt ${receiptNumber}`);
+      return { id: docRef.id, ...newPayment };
+    } catch (err: unknown) {
+      const errCode = (err as any)?.code || 'UNKNOWN';
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error(`[PaymentService Error] Failed to persist payment to Firestore in gym "${cleanGymId}": [${errCode}] ${errMsg}`);
+      throw err;
+    }
   },
 };

@@ -26,7 +26,7 @@ export const PaymentsList: React.FC = () => {
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
 
   const fetchData = async () => {
     setLoading(true);
@@ -68,8 +68,12 @@ export const PaymentsList: React.FC = () => {
       });
 
       fetchData();
-    } catch (err) {
-      error('Failed', 'Could not record payment.');
+    } catch (err: unknown) {
+      const errCode = (err as any)?.code || 'UNKNOWN';
+      const errMsg = err instanceof Error ? err.message : String(err);
+      console.error(`[PaymentService Error] Failed to record payment for gym "${gymId}": [${errCode}] ${errMsg}`);
+      error('Failed', `Could not record payment: ${errMsg}`);
+      throw err;
     }
   };
 

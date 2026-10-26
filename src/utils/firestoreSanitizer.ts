@@ -138,3 +138,39 @@ export function normalizeMemberPayload<T extends Record<string, any>>(
   // 5. Run generic sanitizer to strip any remaining undefined properties and preserve Firestore types
   return sanitizeFirestoreData(normalized) as T;
 }
+
+/**
+ * Normalizes payment data before Firestore writes.
+ * - Trims user-entered strings.
+ * - Validates and normalizes amount.
+ * - Normalizes optional fields (notes, planName, transactionReference, membershipId):
+ *   omits empty or undefined strings so Firestore does not receive `undefined`.
+ * - Preserves valid user-entered values.
+ */
+export function normalizePaymentPayload<T extends Record<string, any>>(payload: T): T {
+  const normalized: Record<string, any> = { ...payload };
+
+  if (typeof normalized.memberId === 'string') normalized.memberId = normalized.memberId.trim();
+  if (typeof normalized.memberName === 'string') normalized.memberName = normalized.memberName.trim();
+  if (typeof normalized.memberNumber === 'string') normalized.memberNumber = normalized.memberNumber.trim();
+  if (typeof normalized.recordedBy === 'string') normalized.recordedBy = normalized.recordedBy.trim();
+  if (typeof normalized.date === 'string') normalized.date = normalized.date.trim();
+
+  if ('amount' in normalized) {
+    normalized.amount = Number(normalized.amount);
+  }
+
+  const optionalStringFields = ['notes', 'planName', 'transactionReference', 'membershipId'];
+  for (const field of optionalStringFields) {
+    if (field in normalized) {
+      const val = normalized[field];
+      if (val === undefined || val === null || (typeof val === 'string' && val.trim() === '')) {
+        delete normalized[field];
+      } else if (typeof val === 'string') {
+        normalized[field] = val.trim();
+      }
+    }
+  }
+
+  return sanitizeFirestoreData(normalized) as T;
+}
