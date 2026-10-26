@@ -1,10 +1,13 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Printer } from 'lucide-react';
+import { Printer, MessageSquare } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
 import { Payment } from '../../types/finance';
 import { Gym } from '../../types/gym';
+import { Member } from '../../types/member';
+import { useToast } from '../../context/ToastContext';
+import { notificationService } from '../../services/notificationService';
 import { ReceiptInvoice } from './ReceiptInvoice';
 
 interface ReceiptModalProps {
@@ -12,6 +15,7 @@ interface ReceiptModalProps {
   onClose: () => void;
   payment: Payment | null;
   gym: Gym | null;
+  member?: Member | null;
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({
@@ -19,7 +23,9 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
   onClose,
   payment,
   gym,
+  member,
 }) => {
+  const { success, error } = useToast();
   const isPrintingRef = useRef(false);
 
   // Automatically detach print styles when print dialog closes or modal unmounts
@@ -65,6 +71,24 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
     });
   };
 
+  const handleShareWhatsApp = () => {
+    if (!payment) return;
+    const phone = member?.phone || '';
+    const res = notificationService.openReceiptWhatsAppDraft({
+      gymName: gym?.name || 'GymStack Facility',
+      gymPhone: gym?.phone || '',
+      payment,
+      memberPhone: phone,
+      receiptUrl: `${window.location.origin}/payments`,
+    });
+
+    if (res.success) {
+      success('WhatsApp Draft Opened', `Prepared receipt draft for ${payment.memberName} in WhatsApp.`);
+    } else {
+      error('Cannot Open WhatsApp', res.error || 'Member has no valid phone number on record.');
+    }
+  };
+
   return (
     <>
       {/* On-Screen Modal Dialog */}
@@ -79,13 +103,23 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({
             <Button variant="outline" size="sm" onClick={onClose}>
               Close
             </Button>
-            <Button
-              size="sm"
-              onClick={handlePrint}
-              leftIcon={<Printer className="w-4 h-4" />}
-            >
-              Print Receipt (A4)
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleShareWhatsApp}
+                leftIcon={<MessageSquare className="w-4 h-4 text-emerald-400" />}
+              >
+                Send via WhatsApp
+              </Button>
+              <Button
+                size="sm"
+                onClick={handlePrint}
+                leftIcon={<Printer className="w-4 h-4" />}
+              >
+                Print Receipt (A4)
+              </Button>
+            </div>
           </div>
         }
       >

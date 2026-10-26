@@ -197,6 +197,25 @@ export function calculateDaysDifference(targetDateStr, baseDateStr = null) {
 }
 
 /**
+ * Normalizes a recipient phone number for WhatsApp wa.me links and Meta Graph API.
+ * Automatically handles Indian 10-digit mobile numbers by prepending country code 91.
+ */
+export function normalizeWhatsAppPhone(phone) {
+  if (!phone) return '';
+  let digits = String(phone).replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits;
+  }
+  return digits;
+}
+
+/**
  * Checks whether current time in gym's timezone falls within configured quiet hours.
  */
 export function isWithinQuietHours(config = {}, date = new Date()) {

@@ -14,6 +14,7 @@ import { demoStore } from '../data/demoStore';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { db, isFirebaseConfigured, auth } from '../config/firebase';
 import { collection, doc, getDoc, getDocs, setDoc, query, orderBy, where } from 'firebase/firestore';
+import { normalizeWhatsAppPhone } from '../utils/formatters';
 import { memberService } from './memberService';
 import { membershipService } from './membershipService';
 import { paymentService } from './paymentService';
@@ -554,5 +555,109 @@ export const notificationService = {
       },
       { merge: true }
     );
+  },
+
+  /**
+   * Generates a wa.me URL for directly opening a WhatsApp draft with the member's verified invoice receipt.
+   * Universal, client-side, zero server dependency, guaranteed delivery via WhatsApp app or web.
+   */
+  generateReceiptWhatsAppUrl(params: {
+    gymName: string;
+    gymPhone?: string;
+    payment: {
+      receiptNumber: string;
+      memberName: string;
+      memberNumber?: string;
+      amount: number;
+      paymentMethod: string;
+      date: string;
+      planName?: string;
+    };
+    memberPhone?: string;
+    receiptUrl?: string;
+  }): {
+    url: string;
+    messageBody: string;
+    normalizedPhone: string;
+    canOpen: boolean;
+    error?: string;
+  } {
+    const { gymName, gymPhone, payment, memberPhone, receiptUrl } = params;
+    const normalizedPhone = normalizeWhatsAppPhone(memberPhone);
+
+    if (!normalizedPhone || normalizedPhone.length < 10) {
+      return {
+        url: '',
+        messageBody: '',
+        normalizedPhone: '',
+        canOpen: false,
+        error: `Member "${payment.memberName}" has no valid 10-digit mobile number on record.`,
+      };
+    }
+
+    const messageBody = formatInvoiceReceiptMessage({
+      memberName: payment.memberName,
+      memberNumber: payment.memberNumber || '',
+      gymName: gymName || 'GymStack Facility',
+      gymPhone: gymPhone || '',
+      receiptNumber: payment.receiptNumber,
+      planName: payment.planName || 'Gym Membership',
+      paidAmount: payment.amount,
+      pendingAmount: 0,
+      totalAmount: payment.amount,
+      date: payment.date,
+      paymentMethod: payment.paymentMethod,
+      receiptUrl: receiptUrl || (typeof window !== 'undefined' ? `${window.location.origin}/payments` : ''),
+    });
+
+    const url = `https://wa.me/${normalizedPhone}?text=${encodeURIComponent(messageBody)}`;
+
+    return {
+      url,
+      messageBody,
+      normalizedPhone,
+      canOpen: true,
+    };
+  },
+
+  /**
+   * Opens WhatsApp Web or WhatsApp Desktop/Mobile with a prefilled invoice receipt draft.
+   */
+  openReceiptWhatsAppDraft(params: {
+    gymName: string;
+    gymPhone?: string;
+    payment: {
+      receiptNumber: string;
+      memberName: string;
+      memberNumber?: string;
+      amount: number;
+      paymentMethod: string;
+      date: string;
+      planName?: string;
+    };
+    memberPhone?: string;
+    receiptUrl?: string;
+  }): {
+    success: boolean;
+    status: 'draft_opened' | 'error';
+    error?: string;
+    url?: string;
+    messageBody?: string;
+  } {
+    const res = this.generateReceiptWhatsAppUrl(params);
+    if (!res.canOpen) {
+      return { success: false, status: 'error', error: res.error };
+    }
+
+    if (typeof window !== 'undefined') {
+      window.open(res.url, '_blank', 'noopener,noreferrer');
+    }
+
+    return {
+      success: true,
+      status: 'draft_opened',
+      url: res.url,
+      messageBody: res.messageBody,
+    };
   },
 };

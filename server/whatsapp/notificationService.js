@@ -480,6 +480,19 @@ export async function sendSingleWhatsAppReminder({
 
   await recordNotificationAudit(gymId, auditRecord, db);
 
+  // In live production, if mock provider was used because Cloud API is unconfigured, fail honestly
+  if (provider.name === 'mock_test_mode' && process.env.NODE_ENV === 'production') {
+    return {
+      success: false,
+      status: 'unconfigured',
+      error: 'WhatsApp Business Cloud API credentials not configured on server (WHATSAPP_API_TOKEN missing). Use direct WhatsApp draft.',
+      isMock: true,
+      messageBody,
+      recipientPhone: member.phone,
+      record: auditRecord,
+    };
+  }
+
   if (sendResult.success) {
     await saveGymWhatsAppConfig(
       gymId,

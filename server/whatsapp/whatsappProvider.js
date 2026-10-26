@@ -217,5 +217,10 @@ export function getWhatsAppProvider(config = {}) {
     return new MetaCloudApiProvider();
   }
 
+  // If user configured meta_cloud_api, return MetaCloudApiProvider so missing credentials fail honestly
+  if (config.provider === 'meta_cloud_api') {
+    return new MetaCloudApiProvider();
+  }
+
   return defaultMockProvider;
 }

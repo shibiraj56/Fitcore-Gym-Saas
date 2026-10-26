@@ -12,7 +12,7 @@ import { Button } from '../../components/common/Button';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, normalizeWhatsAppPhone } from '../../utils/formatters';
 
 export const PaymentsList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -78,26 +78,63 @@ export const PaymentsList: React.FC = () => {
   };
 
   const handleSendWhatsAppReceipt = async (p: Payment) => {
-    try {
-      const res = await notificationService.sendSingleReminder({
-        gymId,
-        memberId: p.memberId,
-        type: 'invoice_receipt',
-        receiptNumber: p.receiptNumber,
-        paidAmountNumber: p.amount,
-        paymentMethod: p.paymentMethod,
-        planName: p.planName,
-      });
+    // 1. Locate member profile for phone number and opt-out checks
+    const member = members.find((m) => m.id === p.memberId || m.memberNumber === p.memberNumber);
+    if (!member) {
+      error('Member Not Found', `Could not find member profile for "${p.memberName}".`);
+      return;
+    }
 
-      if (res.success) {
-        success('Receipt Sent', `WhatsApp payment receipt delivered to ${p.memberName}.`);
-      } else if (res.status === 'skipped') {
-        error('Notice', res.skippedReason || 'Member has opted out of WhatsApp alerts.');
-      } else {
-        error('Failed', res.error || 'Could not dispatch WhatsApp receipt.');
+    if (member.whatsappOptOut) {
+      error('Member Opted Out', `${member.fullName} has opted out of WhatsApp notifications.`);
+      return;
+    }
+
+    const normalizedPhone = normalizeWhatsAppPhone(member.phone);
+    if (!normalizedPhone || normalizedPhone.length < 10) {
+      error('Missing Phone Number', `${member.fullName} has no valid 10-digit mobile number on record.`);
+      return;
+    }
+
+    // 2. Check if automated Cloud API is configured and attempt automated delivery
+    try {
+      const config = await notificationService.getConfig(gymId);
+      const isCloudConfigured = config.provider === 'meta_cloud_api' && config.isVerified;
+
+      if (isCloudConfigured) {
+        const res = await notificationService.sendSingleReminder({
+          gymId,
+          memberId: p.memberId,
+          type: 'invoice_receipt',
+          receiptNumber: p.receiptNumber,
+          paidAmountNumber: p.amount,
+          paymentMethod: p.paymentMethod,
+          planName: p.planName,
+        });
+
+        if (res.success && res.status !== 'unconfigured') {
+          success('Receipt Delivered', `Payment receipt delivered to ${member.fullName} via WhatsApp Cloud API.`);
+          return;
+        }
       }
-    } catch (err: any) {
-      error('Send Failed', err.message || 'Failed to dispatch WhatsApp receipt.');
+    } catch {
+      // Ignore automated check error and proceed to direct WhatsApp draft
+    }
+
+    // 3. Direct WhatsApp Draft via wa.me:
+    // Opens WhatsApp Web/App directly with prefilled verified receipt for immediate operator dispatch
+    const draftRes = notificationService.openReceiptWhatsAppDraft({
+      gymName: currentGym?.name || 'GymStack Facility',
+      gymPhone: currentGym?.phone || '',
+      payment: p,
+      memberPhone: member.phone,
+      receiptUrl: `${window.location.origin}/payments`,
+    });
+
+    if (draftRes.success) {
+      success('WhatsApp Draft Opened', `Prepared receipt draft for ${member.fullName} in WhatsApp. Review and tap Send.`);
+    } else {
+      error('Cannot Open WhatsApp', draftRes.error || 'Failed to prepare WhatsApp message.');
     }
   };
 
@@ -224,6 +261,9 @@ export const PaymentsList: React.FC = () => {
         onClose={() => setIsReceiptOpen(false)}
         payment={selectedPayment}
         gym={currentGym}
+        member={members.find(
+          (m) => m.id === selectedPayment?.memberId || m.memberNumber === selectedPayment?.memberNumber
+        )}
       />
     </div>
   );

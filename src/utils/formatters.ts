@@ -81,6 +81,25 @@ export function getDaysUntilExpiry(expiryDateString?: string): number | null {
 }
 
 /**
+ * Normalizes a phone number for WhatsApp universal links (wa.me) and E.164 formats without '+'.
+ * Automatically handles Indian 10-digit mobile numbers by prepending country code 91.
+ */
+export function normalizeWhatsAppPhone(phone?: string | null): string {
+  if (!phone) return '';
+  let digits = String(phone).replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('0')) {
+    digits = digits.slice(1);
+  }
+  if (digits.length === 10) {
+    return `91${digits}`;
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    return digits;
+  }
+  return digits;
+}
+
+/**
  * Calculates end date in YYYY-MM-DD from start date and duration days using UTC to prevent DST/timezone drift.
  */
 export function calculateEndDate(startDateString: string, durationDays: number): string {
