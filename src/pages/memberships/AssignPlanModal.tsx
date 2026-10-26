@@ -10,12 +10,13 @@ import { membershipService } from '../../services/membershipService';
 import { paymentService } from '../../services/paymentService';
 import { notificationService } from '../../services/notificationService';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, calculateEndDate } from '../../utils/formatters';
 
 interface AssignPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
-  member: Member;
+  member?: Member | null;
+  members?: Member[];
   plans: MembershipPlan[];
   onSuccess: () => void;
 }
@@ -24,12 +25,14 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   isOpen,
   onClose,
   member,
+  members = [],
   plans,
   onSuccess,
 }) => {
   const { currentGym, userProfile } = useAuth();
   const { success, error } = useToast();
 
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(member?.id || members[0]?.id || '');
   const [selectedPlanId, setSelectedPlanId] = useState(plans[0]?.id || '');
   const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
   const [price, setPrice] = useState(plans[0]?.price || 0);
@@ -37,6 +40,15 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   const [recordPaymentNow, setRecordPaymentNow] = useState(true);
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    if (member?.id) {
+      setSelectedMemberId(member.id);
+    } else if (members.length > 0 && !selectedMemberId) {
+      setSelectedMemberId(members[0].id);
+    }
+  }, [member, members, isOpen]);
+
+  const activeMember = member || members.find((m) => m.id === selectedMemberId) || null;
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
   useEffect(() => {
@@ -45,20 +57,14 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
     }
   }, [selectedPlanId, selectedPlan]);
 
-  const calculateEndDate = (start: string, durationDays: number): string => {
-    try {
-      const d = new Date(start);
-      d.setDate(d.getDate() + durationDays);
-      return d.toISOString().split('T')[0];
-    } catch {
-      return start;
-    }
-  };
-
   const endDate = selectedPlan ? calculateEndDate(startDate, selectedPlan.durationDays) : startDate;
 
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!activeMember) {
+      error('Selection Error', 'Please select a member.');
+      return;
+    }
     if (!selectedPlan) {
       error('Selection Error', 'Please select a valid membership plan.');
       return;
@@ -66,13 +72,13 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
 
     setLoading(true);
     try {
-      const gymId = currentGym?.id || 'young-fitness';
+      const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
 
       // 1. Assign membership record
       const assignedMbr = await membershipService.assignMembership(gymId, {
-        memberId: member.id,
-        memberName: member.fullName,
-        memberNumber: member.memberNumber,
+        memberId: activeMember.id,
+        memberName: activeMember.fullName,
+        memberNumber: activeMember.memberNumber,
         planId: selectedPlan.id,
         planName: selectedPlan.name,
         startDate,
@@ -83,12 +89,13 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
         paymentStatus: recordPaymentNow ? 'paid' : 'unpaid',
       });
 
-      // 2. If recordPaymentNow is true, also create a payment record with receipt
+      // 2. If recordPaymentNow is true, also create a payment record linked to this membership
       if (recordPaymentNow) {
         const recordedPay = await paymentService.recordPayment(gymId, {
-          memberId: member.id,
-          memberName: member.fullName,
-          memberNumber: member.memberNumber,
+          memberId: activeMember.id,
+          memberName: activeMember.fullName,
+          memberNumber: activeMember.memberNumber,
+          membershipId: assignedMbr.id, // Explicit bidirectional linkage
           planName: selectedPlan.name,
           amount: price,
           paymentMethod,
@@ -102,7 +109,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
         // Trigger WhatsApp verified invoice receipt notification
         notificationService.triggerInvoiceReceipt({
           gymId,
-          memberId: member.id,
+          memberId: activeMember.id,
           receiptNumber: recordedPay.receiptNumber,
           amount: price,
           paymentMethod,
@@ -113,16 +120,17 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
       // Trigger WhatsApp welcome & plan confirmation notification
       notificationService.triggerMemberWelcome({
         gymId,
-        memberId: member.id,
+        memberId: activeMember.id,
         membershipId: assignedMbr.id,
       });
 
-      success('Plan Assigned', `${selectedPlan.name} is now active for ${member.fullName} until ${endDate}.`);
+      success('Plan Assigned', `${selectedPlan.name} is now active for ${activeMember.fullName} until ${endDate}.`);
       onSuccess();
       onClose();
-    } catch (err) {
-      console.error(err);
-      error('Assignment Failed', 'Could not assign plan.');
+    } catch (err: unknown) {
+      console.error('[AssignPlanModal Error]', err);
+      const msg = err instanceof Error ? err.message : 'Could not assign plan.';
+      error('Assignment Failed', msg);
     } finally {
       setLoading(false);
     }
@@ -133,7 +141,11 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Assign / Renew Membership"
-      description={`Active subscription configuration for ${member.fullName} (${member.memberNumber})`}
+      description={
+        activeMember
+          ? `Subscription configuration for ${activeMember.fullName} (${activeMember.memberNumber})`
+          : 'Configure member subscription and validity'
+      }
       size="md"
       footer={
         <>
@@ -147,6 +159,19 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
       }
     >
       <form onSubmit={handleAssign} className="space-y-4">
+        {members.length > 0 && !member && (
+          <Select
+            label="Select Member"
+            value={selectedMemberId}
+            onChange={(e) => setSelectedMemberId(e.target.value)}
+            options={members.map((m) => ({
+              label: `${m.fullName} (${m.memberNumber})`,
+              value: m.id,
+            }))}
+            required
+          />
+        )}
+
         <Select
           label="Select Package"
           value={selectedPlanId}
@@ -168,49 +193,50 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
           />
 
           <Input
-            label="Calculated Expiry Date"
+            label="Expiry Date (Auto-calculated)"
             type="date"
             value={endDate}
             disabled
-            helperText={`${selectedPlan?.durationDays || 30} days validity period`}
+            className="opacity-70 cursor-not-allowed"
           />
         </div>
 
-        <Input
-          label="Subscription Fee (₹ INR)"
-          type="number"
-          min={0}
-          value={price}
-          onChange={(e) => setPrice(Number(e.target.value))}
-          required
-        />
-
-        <div className="pt-2 border-t border-surface-border">
-          <div className="flex items-center gap-2 mb-3">
+        <div className="p-3 rounded-xl bg-surface-elevated border border-surface-border space-y-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-white">Record Payment Immediately</p>
+              <p className="text-[11px] text-navy-400">Issue receipt and mark subscription as fully paid</p>
+            </div>
             <input
               type="checkbox"
-              id="recordPay"
               checked={recordPaymentNow}
               onChange={(e) => setRecordPaymentNow(e.target.checked)}
-              className="rounded border-surface-border bg-surface-elevated text-brand-500 focus:ring-brand-500"
+              className="h-4 w-4 rounded border-surface-border bg-surface-card text-brand-500 focus:ring-brand-500"
             />
-            <label htmlFor="recordPay" className="text-xs font-semibold text-navy-200 cursor-pointer">
-              Record receipt and mark as fully paid
-            </label>
           </div>
 
           {recordPaymentNow && (
-            <Select
-              label="Payment Method"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value as any)}
-              options={[
-                { label: 'UPI / QR Code', value: 'upi' },
-                { label: 'Cash', value: 'cash' },
-                { label: 'Credit / Debit Card', value: 'card' },
-                { label: 'Net Banking / IMPS', value: 'bank_transfer' },
-              ]}
-            />
+            <div className="pt-2 border-t border-surface-border/50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label="Amount (₹)"
+                type="number"
+                value={price}
+                onChange={(e) => setPrice(Number(e.target.value))}
+                required
+              />
+
+              <Select
+                label="Payment Mode"
+                value={paymentMethod}
+                onChange={(e) => setPaymentMethod(e.target.value as any)}
+                options={[
+                  { label: 'UPI (GPay / PhonePe)', value: 'upi' },
+                  { label: 'Cash Payment', value: 'cash' },
+                  { label: 'Card (POS)', value: 'card' },
+                  { label: 'Bank Transfer', value: 'bank_transfer' },
+                ]}
+              />
+            </div>
           )}
         </div>
       </form>

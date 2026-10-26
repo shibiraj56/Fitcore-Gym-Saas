@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Plus, Search, Calendar, RefreshCw } from 'lucide-react';
+import { CreditCard, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { membershipService } from '../../services/membershipService';
 import { memberService } from '../../services/memberService';
@@ -13,7 +13,7 @@ import { AssignPlanModal } from './AssignPlanModal';
 import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/formatters';
 
 export const MembershipList: React.FC = () => {
-  const { currentGym } = useAuth();
+  const { currentGym, userProfile } = useAuth();
   const [memberships, setMemberships] = useState<MemberMembership[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -23,7 +23,8 @@ export const MembershipList: React.FC = () => {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Authoritative gym tenant ID priority
+  const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
 
   const fetchData = async () => {
     setLoading(true);
@@ -36,8 +37,8 @@ export const MembershipList: React.FC = () => {
       setMembers(mList);
       setMemberships(mbrList);
       setPlans(pList);
-    } catch (err) {
-      console.error(err);
+    } catch (err: unknown) {
+      console.error(`[MembershipList Error] Failed to load data for gym "${gymId}":`, err);
     } finally {
       setLoading(false);
     }
@@ -56,12 +57,17 @@ export const MembershipList: React.FC = () => {
     {
       key: 'memberName',
       header: 'Member',
-      render: (m) => (
-        <div>
-          <p className="font-semibold text-white leading-tight">{m.memberName}</p>
-          <p className="text-[11px] text-navy-400 font-mono mt-0.5">{m.memberNumber}</p>
-        </div>
-      ),
+      render: (m) => {
+        const mem = members.find((x) => x.id === m.memberId || x.memberNumber === m.memberNumber);
+        const name = m.memberName || mem?.fullName || 'Unknown Member';
+        const num = m.memberNumber || mem?.memberNumber || m.memberId;
+        return (
+          <div>
+            <p className="font-semibold text-white leading-tight">{name}</p>
+            <p className="text-[11px] text-navy-400 font-mono mt-0.5">{num}</p>
+          </div>
+        );
+      },
     },
     {
       key: 'planName',
@@ -88,9 +94,16 @@ export const MembershipList: React.FC = () => {
     },
     {
       key: 'price',
-      header: 'Price',
+      header: 'Price / Balance',
       render: (m) => (
-        <span className="font-bold text-white text-xs">{formatCurrency(m.price)}</span>
+        <div>
+          <span className="font-bold text-white text-xs">{formatCurrency(m.price)}</span>
+          {m.paidAmount > 0 && m.paidAmount < m.price && (
+            <p className="text-[10px] text-amber-400 font-medium">
+              Paid: {formatCurrency(m.paidAmount)}
+            </p>
+          )}
+        </div>
       ),
     },
     {
@@ -112,14 +125,25 @@ export const MembershipList: React.FC = () => {
       header: 'Actions',
       className: 'text-right',
       render: (m) => {
-        const mem = members.find((x) => x.id === m.memberId);
+        const mem = members.find((x) => x.id === m.memberId || x.memberNumber === m.memberNumber);
         return (
           <button
             onClick={() => {
-              if (mem) {
-                setSelectedMember(mem);
-                setIsAssignOpen(true);
-              }
+              setSelectedMember(
+                mem ||
+                  ({
+                    id: m.memberId,
+                    gymId,
+                    memberNumber: m.memberNumber,
+                    fullName: m.memberName,
+                    phone: '',
+                    gender: 'other',
+                    joinDate: m.startDate,
+                    status: m.status,
+                    createdAt: m.createdAt,
+                  } as Member)
+              );
+              setIsAssignOpen(true);
             }}
             className="p-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
           >
@@ -137,9 +161,19 @@ export const MembershipList: React.FC = () => {
         <div>
           <h2 className="text-xl font-bold text-white tracking-tight">Active Subscriptions</h2>
           <p className="text-xs text-navy-400 mt-0.5">
-            Member subscription records & renewal tracking for {currentGym?.name}
+            Member subscription records & renewal tracking for {currentGym?.name || 'Facility'}
           </p>
         </div>
+        <Button
+          onClick={() => {
+            setSelectedMember(members[0] || null);
+            setIsAssignOpen(true);
+          }}
+          disabled={members.length === 0}
+          leftIcon={<Plus className="w-4 h-4" />}
+        >
+          Assign Plan
+        </Button>
       </div>
 
       {/* Filter Tabs */}
@@ -165,25 +199,31 @@ export const MembershipList: React.FC = () => {
         keyExtractor={(m) => m.id}
         isLoading={loading}
         searchable={true}
-        searchPlaceholder="Search member name or ID..."
+        searchPlaceholder="Search member name, ID, or plan..."
         searchFilter={(m, query) =>
-          m.memberName.toLowerCase().includes(query) ||
-          m.memberNumber.toLowerCase().includes(query) ||
-          m.planName.toLowerCase().includes(query)
+          (m.memberName || '').toLowerCase().includes(query) ||
+          (m.memberNumber || '').toLowerCase().includes(query) ||
+          (m.planName || '').toLowerCase().includes(query)
         }
         emptyTitle="No memberships recorded"
-        emptyDescription="Assign membership plans to registered members."
+        emptyDescription="Assign membership plans to registered members to track active subscriptions."
+        emptyActionLabel={members.length > 0 ? 'Assign Membership Plan' : undefined}
+        onEmptyAction={() => {
+          if (members.length > 0) {
+            setSelectedMember(members[0]);
+            setIsAssignOpen(true);
+          }
+        }}
       />
 
-      {selectedMember && (
-        <AssignPlanModal
-          isOpen={isAssignOpen}
-          onClose={() => setIsAssignOpen(false)}
-          member={selectedMember}
-          plans={plans}
-          onSuccess={fetchData}
-        />
-      )}
+      <AssignPlanModal
+        isOpen={isAssignOpen}
+        onClose={() => setIsAssignOpen(false)}
+        member={selectedMember}
+        members={members}
+        plans={plans}
+        onSuccess={fetchData}
+      />
     </div>
   );
 };

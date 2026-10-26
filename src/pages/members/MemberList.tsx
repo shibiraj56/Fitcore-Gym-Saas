@@ -17,6 +17,7 @@ import { memberService } from '../../services/memberService';
 import { planService } from '../../services/planService';
 import { attendanceService } from '../../services/attendanceService';
 import { notificationService } from '../../services/notificationService';
+import { membershipService } from '../../services/membershipService';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
 import { Button } from '../../components/common/Button';
@@ -26,7 +27,7 @@ import { AddEditMemberModal } from './AddEditMemberModal';
 import { MemberDetailModal } from './MemberDetailModal';
 import { AssignPlanModal } from '../memberships/AssignPlanModal';
 import { useToast } from '../../context/ToastContext';
-import { formatDate, formatPhone, getDaysUntilExpiry } from '../../utils/formatters';
+import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate } from '../../utils/formatters';
 
 export const MemberList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -47,7 +48,7 @@ export const MemberList: React.FC = () => {
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
 
   const fetchMembersAndPlans = async () => {
     setLoading(true);
@@ -75,12 +76,55 @@ export const MemberList: React.FC = () => {
       if (selectedMember) {
         await memberService.updateMember(gymId, selectedMember.id, data);
         success('Member Updated', `${data.fullName || 'Member'} has been updated successfully.`);
+
+        // Synchronize membership record if a new or updated plan is assigned
+        if (data.activePlanId && data.activePlanId !== selectedMember.activePlanId) {
+          const plan = plans.find((p) => p.id === data.activePlanId);
+          if (plan) {
+            const startDate = new Date().toISOString().split('T')[0];
+            const endDate = data.planExpiryDate || calculateEndDate(startDate, plan.durationDays);
+            await membershipService.assignMembership(gymId, {
+              memberId: selectedMember.id,
+              memberName: selectedMember.fullName,
+              memberNumber: selectedMember.memberNumber,
+              planId: plan.id,
+              planName: plan.name,
+              startDate,
+              endDate,
+              price: plan.price,
+              paidAmount: 0,
+              status: 'active',
+              paymentStatus: 'unpaid',
+            });
+          }
+        }
       } else {
         const newMember = await memberService.addMember(gymId, data as any);
         success(
           'Member Registered',
           `${data.fullName} (${data.memberNumber}) is now registered in ${currentGym?.name}.`
         );
+
+        // Automatically create initial membership record when plan is assigned at registration
+        if (newMember?.id && data.activePlanId) {
+          const plan = plans.find((p) => p.id === data.activePlanId);
+          const startDate = data.joinDate || new Date().toISOString().split('T')[0];
+          const endDate = data.planExpiryDate || calculateEndDate(startDate, plan?.durationDays || 30);
+          await membershipService.assignMembership(gymId, {
+            memberId: newMember.id,
+            memberName: newMember.fullName,
+            memberNumber: newMember.memberNumber,
+            planId: data.activePlanId,
+            planName: data.activePlanName || plan?.name || 'Membership Plan',
+            startDate,
+            endDate,
+            price: plan?.price || 0,
+            paidAmount: 0,
+            status: 'active',
+            paymentStatus: 'unpaid',
+          });
+        }
+
         // Automatically trigger welcome message if active package is assigned
         if (newMember?.id) {
           notificationService.triggerMemberWelcome({

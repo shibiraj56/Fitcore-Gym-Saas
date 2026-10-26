@@ -174,3 +174,62 @@ export function normalizePaymentPayload<T extends Record<string, any>>(payload: 
 
   return sanitizeFirestoreData(normalized) as T;
 }
+
+/**
+ * Normalizes membership data before Firestore writes.
+ * - Trims user-entered strings.
+ * - Normalizes price and paidAmount numbers.
+ * - Determines paymentStatus ('paid' | 'partial' | 'unpaid') and status.
+ * - Safely omits undefined or blank optional fields (dueDate, etc.).
+ * - Preserves valid user-entered values.
+ */
+export function normalizeMembershipPayload<T extends Record<string, any>>(payload: T): T {
+  const normalized: Record<string, any> = { ...payload };
+
+  if (typeof normalized.memberId === 'string') normalized.memberId = normalized.memberId.trim();
+  if (typeof normalized.memberName === 'string') normalized.memberName = normalized.memberName.trim();
+  if (typeof normalized.memberNumber === 'string') normalized.memberNumber = normalized.memberNumber.trim();
+  if (typeof normalized.planId === 'string') normalized.planId = normalized.planId.trim();
+  if (typeof normalized.planName === 'string') normalized.planName = normalized.planName.trim();
+  if (typeof normalized.startDate === 'string') normalized.startDate = normalized.startDate.trim();
+  if (typeof normalized.endDate === 'string') normalized.endDate = normalized.endDate.trim();
+
+  if ('price' in normalized) {
+    normalized.price = Number(normalized.price);
+  }
+  if ('paidAmount' in normalized) {
+    normalized.paidAmount = Number(normalized.paidAmount);
+  } else {
+    normalized.paidAmount = 0;
+  }
+
+  // Determine or normalize paymentStatus
+  if (!normalized.paymentStatus) {
+    if (normalized.paidAmount >= normalized.price && normalized.price > 0) {
+      normalized.paymentStatus = 'paid';
+    } else if (normalized.paidAmount > 0) {
+      normalized.paymentStatus = 'partial';
+    } else {
+      normalized.paymentStatus = 'unpaid';
+    }
+  }
+
+  if (!normalized.status) {
+    normalized.status = 'active';
+  }
+
+  const optionalStringFields = ['dueDate'];
+  for (const field of optionalStringFields) {
+    if (field in normalized) {
+      const val = normalized[field];
+      if (val === undefined || val === null || (typeof val === 'string' && val.trim() === '')) {
+        delete normalized[field];
+      } else if (typeof val === 'string') {
+        normalized[field] = val.trim();
+      }
+    }
+  }
+
+  return sanitizeFirestoreData(normalized) as T;
+}
+

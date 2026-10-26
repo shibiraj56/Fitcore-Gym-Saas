@@ -129,6 +129,16 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
           required
         />
 
+        {selectedMember && (
+          <div className="p-3 rounded-xl bg-surface-elevated border border-surface-border text-xs flex items-center justify-between">
+            <span className="text-navy-400">Assigned Plan:</span>
+            <span className="font-semibold text-brand-300">
+              {selectedMember.activePlanName || 'Standard Package'}
+              {selectedMember.planExpiryDate ? ` (Expires: ${selectedMember.planExpiryDate})` : ''}
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label="Amount Paid (₹ INR)"

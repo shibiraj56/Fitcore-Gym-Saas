@@ -4,7 +4,9 @@ import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc, doc, getDoc } from 'firebase/firestore';
 import { sanitizeFirestoreData, normalizePaymentPayload } from '../utils/firestoreSanitizer';
+import { calculateEndDate } from '../utils/formatters';
 import { memberService } from './memberService';
+import { membershipService } from './membershipService';
 
 export const paymentService = {
   async getPayments(gymId: string): Promise<Payment[]> {
@@ -42,9 +44,10 @@ export const paymentService = {
     if (!data.memberId || typeof data.memberId !== 'string' || !data.memberId.trim()) {
       throw new Error('Member ID is required to record a payment.');
     }
+    const cleanMemberId = data.memberId.trim();
 
     // 5. Cross-tenant member verification
-    const member = await memberService.getMember(cleanGymId, data.memberId.trim());
+    const member = await memberService.getMember(cleanGymId, cleanMemberId);
     if (!member) {
       throw new Error(`Cross-tenant violation: Member "${data.memberId}" does not belong to gym tenant "${cleanGymId}".`);
     }
@@ -53,7 +56,7 @@ export const paymentService = {
     const normalizedData = normalizePaymentPayload({
       ...data,
       amount: numAmount,
-      memberId: data.memberId.trim(),
+      memberId: cleanMemberId,
     });
 
     // 7. Check for duplicate submission by transactionReference (Idempotency on retries)
@@ -71,6 +74,71 @@ export const paymentService = {
         );
         return existing;
       }
+    }
+
+    // 8. Membership Linkage & Lifecycle Synchronization
+    try {
+      const existingMemberships = await membershipService.getMemberships(cleanGymId);
+      const memberMemberships = existingMemberships.filter(
+        (m) => m.memberId === cleanMemberId && m.status !== 'cancelled'
+      );
+
+      if (normalizedData.membershipId) {
+        // Explicit membership provided: update paidAmount and paymentStatus without duplicate
+        const targetMbr = memberMemberships.find((m) => m.id === normalizedData.membershipId);
+        if (targetMbr) {
+          const updatedPaid = (targetMbr.paidAmount || 0) + numAmount;
+          const updatedStatus = updatedPaid >= targetMbr.price ? 'paid' : (updatedPaid > 0 ? 'partial' : 'unpaid');
+          await membershipService.updateMembership(cleanGymId, targetMbr.id, {
+            paidAmount: updatedPaid,
+            paymentStatus: updatedStatus,
+          });
+        }
+      } else if (memberMemberships.length > 0) {
+        // Membership already exists for member: link to the active/pending one, do NOT create duplicate
+        const targetMbr =
+          memberMemberships.find((m) => m.paymentStatus !== 'paid') ||
+          memberMemberships[0];
+
+        normalizedData.membershipId = targetMbr.id;
+        if (!normalizedData.planName && targetMbr.planName) {
+          normalizedData.planName = targetMbr.planName;
+        }
+
+        const updatedPaid = (targetMbr.paidAmount || 0) + numAmount;
+        const updatedStatus = updatedPaid >= targetMbr.price ? 'paid' : (updatedPaid > 0 ? 'partial' : 'unpaid');
+        await membershipService.updateMembership(cleanGymId, targetMbr.id, {
+          paidAmount: updatedPaid,
+          paymentStatus: updatedStatus,
+        });
+      } else if (member.activePlanId || normalizedData.planName) {
+        // Member has an assigned plan on profile but no membership record exists yet:
+        // Safely activate the plan and create the initial membership record linked to this payment!
+        const planName = normalizedData.planName || member.activePlanName || 'Standard Package';
+        const planId = member.activePlanId || 'plan-standard';
+        const startDate = normalizedData.date || new Date().toISOString().split('T')[0];
+        const endDate = member.planExpiryDate || calculateEndDate(startDate, 30);
+        const price = numAmount;
+
+        const newMbr = await membershipService.assignMembership(cleanGymId, {
+          memberId: cleanMemberId,
+          memberName: member.fullName,
+          memberNumber: member.memberNumber,
+          planId,
+          planName,
+          startDate,
+          endDate,
+          price,
+          paidAmount: numAmount,
+          status: 'active',
+          paymentStatus: 'paid',
+        });
+
+        normalizedData.membershipId = newMbr.id;
+        console.log(`[PaymentService] Activated membership ${newMbr.id} for member ${cleanMemberId} on payment recording.`);
+      }
+    } catch (membershipSyncErr) {
+      console.warn(`[PaymentService Diagnostic] Membership synchronization note: ${membershipSyncErr}`);
     }
 
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {

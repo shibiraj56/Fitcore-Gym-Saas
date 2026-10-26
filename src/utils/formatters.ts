@@ -79,3 +79,25 @@ export function getDaysUntilExpiry(expiryDateString?: string): number | null {
   const diffTime = expiry.getTime() - now.getTime();
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }
+
+/**
+ * Calculates end date in YYYY-MM-DD from start date and duration days using UTC to prevent DST/timezone drift.
+ */
+export function calculateEndDate(startDateString: string, durationDays: number): string {
+  try {
+    const parts = (startDateString || '').split('T')[0].split('-').map(Number);
+    if (parts.length !== 3 || isNaN(parts[0]) || isNaN(parts[1]) || isNaN(parts[2])) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(durationDays || 30));
+      return d.toISOString().split('T')[0];
+    }
+    const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    d.setUTCDate(d.getUTCDate() + Number(durationDays || 0));
+    return d.toISOString().split('T')[0];
+  } catch {
+    const d = new Date();
+    d.setDate(d.getDate() + Number(durationDays || 30));
+    return d.toISOString().split('T')[0];
+  }
+}
+

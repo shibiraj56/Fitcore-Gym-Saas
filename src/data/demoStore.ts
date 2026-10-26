@@ -174,24 +174,39 @@ class DemoDataStore {
 
   // MEMBERSHIPS
   getMemberships(gymId: string): MemberMembership[] {
-    return this.memberships.filter((m) => m.gymId === gymId);
+    const cleanGymId = (gymId || '').trim();
+    return this.memberships.filter((m) => m.gymId === cleanGymId);
   }
 
   assignMembership(
     gymId: string,
     data: Omit<MemberMembership, 'id' | 'gymId' | 'createdAt'>
   ): MemberMembership {
+    const cleanGymId = (gymId || '').trim();
+    // Idempotency guard: prevent duplicate active memberships
+    const existing = this.memberships.find(
+      (m) =>
+        m.gymId === cleanGymId &&
+        m.memberId === data.memberId &&
+        m.planId === data.planId &&
+        m.startDate === data.startDate &&
+        m.status !== 'cancelled'
+    );
+    if (existing) {
+      return existing;
+    }
+
     const newMbr: MemberMembership = {
       ...data,
-      id: `mbr-${Date.now()}`,
-      gymId,
+      id: `mbr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      gymId: cleanGymId,
       createdAt: new Date().toISOString(),
     };
     this.memberships = [newMbr, ...this.memberships];
     setStoredItem('memberships', this.memberships);
 
     // Also update member's active plan & status
-    this.updateMember(gymId, data.memberId, {
+    this.updateMember(cleanGymId, data.memberId, {
       activePlanId: data.planId,
       activePlanName: data.planName,
       planExpiryDate: data.endDate,
@@ -199,6 +214,31 @@ class DemoDataStore {
     });
 
     return newMbr;
+  }
+
+  updateMembership(
+    gymId: string,
+    membershipId: string,
+    updates: Partial<MemberMembership>
+  ): MemberMembership {
+    const cleanGymId = (gymId || '').trim();
+    const idx = this.memberships.findIndex((m) => m.gymId === cleanGymId && m.id === membershipId);
+    if (idx === -1) {
+      throw new Error(`Membership "${membershipId}" not found in gym "${cleanGymId}".`);
+    }
+
+    const safeUpdates = { ...updates };
+    delete (safeUpdates as any).id;
+    delete (safeUpdates as any).gymId;
+    delete (safeUpdates as any).createdAt;
+
+    const updated: MemberMembership = {
+      ...this.memberships[idx],
+      ...safeUpdates,
+    };
+    this.memberships[idx] = updated;
+    setStoredItem('memberships', this.memberships);
+    return updated;
   }
 
   // ATTENDANCE
@@ -294,6 +334,50 @@ class DemoDataStore {
           delete cleanData[k];
         }
       }
+    }
+
+    // Membership Linkage & Lifecycle Synchronization
+    const existingMbrs = this.memberships.filter(
+      (m) => m.gymId === cleanGymId && m.memberId === member.id && m.status !== 'cancelled'
+    );
+
+    if (cleanData.membershipId) {
+      const target = existingMbrs.find((m) => m.id === cleanData.membershipId);
+      if (target) {
+        const newPaid = (target.paidAmount || 0) + numAmount;
+        const status = newPaid >= target.price ? 'paid' : (newPaid > 0 ? 'partial' : 'unpaid');
+        this.updateMembership(cleanGymId, target.id, { paidAmount: newPaid, paymentStatus: status });
+      }
+    } else if (existingMbrs.length > 0) {
+      // Pick existing unpaid or latest membership; do NOT create duplicate
+      const target = existingMbrs.find((m) => m.paymentStatus !== 'paid') || existingMbrs[0];
+      cleanData.membershipId = target.id;
+      if (!cleanData.planName && target.planName) {
+        cleanData.planName = target.planName;
+      }
+      const newPaid = (target.paidAmount || 0) + numAmount;
+      const status = newPaid >= target.price ? 'paid' : (newPaid > 0 ? 'partial' : 'unpaid');
+      this.updateMembership(cleanGymId, target.id, { paidAmount: newPaid, paymentStatus: status });
+    } else if (member.activePlanId || cleanData.planName) {
+      // Member has assigned plan but no membership record: safely create and link it
+      const startDate = cleanData.date || new Date().toISOString().split('T')[0];
+      const endDate = member.planExpiryDate || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+      const planName = cleanData.planName || member.activePlanName || 'Standard Package';
+      const planId = member.activePlanId || 'plan-standard';
+      const createdMbr = this.assignMembership(cleanGymId, {
+        memberId: member.id,
+        memberName: member.fullName,
+        memberNumber: member.memberNumber,
+        planId,
+        planName,
+        startDate,
+        endDate,
+        price: numAmount,
+        paidAmount: numAmount,
+        status: 'active',
+        paymentStatus: 'paid',
+      });
+      cleanData.membershipId = createdMbr.id;
     }
 
     const newPayment: Payment = {

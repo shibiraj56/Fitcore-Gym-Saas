@@ -5,6 +5,7 @@ import { Select } from '../../components/common/Select';
 import { Button } from '../../components/common/Button';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
+import { calculateEndDate } from '../../utils/formatters';
 
 interface AddEditMemberModalProps {
   isOpen: boolean;
@@ -109,11 +110,10 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       const selectedPlan = plans.find((p) => p.id === activePlanId);
       let expiryDate: string | undefined = member?.planExpiryDate;
 
-      // Calculate expiry date if a new plan is selected for new member
-      if (!member && selectedPlan) {
-        const exp = new Date();
-        exp.setDate(exp.getDate() + selectedPlan.durationDays);
-        expiryDate = exp.toISOString().split('T')[0];
+      // Calculate expiry date if a plan is selected for new member, or changed for existing member
+      if (selectedPlan && (!member || member.activePlanId !== selectedPlan.id || !expiryDate)) {
+        const startDate = member?.joinDate || new Date().toISOString().split('T')[0];
+        expiryDate = calculateEndDate(startDate, selectedPlan.durationDays);
       }
 
       const memberPayload: Partial<Member> = {
