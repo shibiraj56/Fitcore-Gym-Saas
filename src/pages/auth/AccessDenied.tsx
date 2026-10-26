@@ -2,13 +2,17 @@ import React from 'react';
 import { ShieldAlert, LogOut, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/common/Button';
+import { GymStackLogo } from '../../components/common/GymStackLogo';
 
 export const AccessDenied: React.FC = () => {
   const { error, signOut, reloadProfile } = useAuth();
 
   return (
-    <div className="min-h-screen bg-surface-bg flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-surface-elevated rounded-2xl shadow-dropdown border border-surface-border p-8 text-center">
+    <div className="min-h-screen bg-[#0B0A10] flex flex-col items-center justify-center p-4">
+      <div className="mb-6">
+        <GymStackLogo variant="full" size="lg" />
+      </div>
+      <div className="max-w-md w-full bg-[#17151F] rounded-2xl shadow-dropdown border border-[#302B3C] p-8 text-center">
         <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto mb-4">
           <ShieldAlert className="w-8 h-8" />
         </div>

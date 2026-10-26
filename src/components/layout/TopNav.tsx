@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../common/Button';
+import { GymStackIcon } from '../common/GymStackLogo';
 
 interface TopNavProps {
   onToggleMobileMenu: () => void;
@@ -92,7 +93,7 @@ export const TopNav: React.FC<TopNavProps> = ({
     <header className="sticky top-0 z-10 bg-[#100F17]/90 backdrop-blur-md border-b border-[#302B3C]">
       <div className="flex items-center justify-between px-4 sm:px-6 py-3.5">
         {/* Left: Mobile Toggle & Page Title */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <button
             onClick={onToggleMobileMenu}
             className="md:hidden p-2 rounded-lg text-navy-400 hover:bg-[#201D2B] hover:text-white transition-colors"
@@ -100,6 +101,9 @@ export const TopNav: React.FC<TopNavProps> = ({
           >
             <Menu className="w-5 h-5" />
           </button>
+          <div className="md:hidden flex-shrink-0">
+            <GymStackIcon size="sm" alt="GymStack — Gym Management" />
+          </div>
           <div>
             <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
               {pageInfo.title}
@@ -156,7 +160,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             {helpOpen && (
               <div className="absolute right-0 mt-2 w-72 bg-[#201D2B] rounded-xl shadow-dropdown border border-[#302B3C] p-4 z-30">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="w-2 h-2 rounded-full bg-brand-400 shadow-violet-subtle" />
+                  <GymStackIcon size="xs" alt="GymStack" />
                   <h4 className="text-xs font-bold text-white uppercase tracking-wide">
                     GymStack Platform Info
                   </h4>

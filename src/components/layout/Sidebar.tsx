@@ -23,14 +23,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_GYMS } from '../../data/demoData';
-import { GymStackIcon } from '../common/GymStackLogo';
+import { GymStackIcon, GymStackLogo } from '../common/GymStackLogo';
 
 interface SidebarProps {
   isMobileOpen: boolean;
   setIsMobileOpen: (open: boolean) => void;
+  isCollapsed?: boolean;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen, isCollapsed = false }) => {
   const { currentGym, switchDemoTenant, isDemoMode, exitDemoMode, userProfile } = useAuth();
   const navigate = useNavigate();
   const [gymDropdownOpen, setGymDropdownOpen] = useState(false);
@@ -72,19 +73,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
       {/* Brand Header */}
       <div className="p-5 border-b border-[#302B3C]">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <GymStackIcon size="lg" variant="gradient" className="shadow-violet-subtle" />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold tracking-tight text-white text-base font-sans">
-                  Gym<span className="text-brand-400">Stack</span>
+          {isCollapsed ? (
+            <div className="mx-auto" title="GymStack — Gym Management">
+              <GymStackIcon size="lg" className="shadow-violet-subtle" alt="GymStack — Gym Management" />
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <GymStackIcon size="lg" className="shadow-violet-subtle" alt="GymStack — Gym Management" />
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold tracking-tight text-white text-base font-sans">
+                    Gym<span className="text-brand-400">Stack</span>
+                  </span>
+                </div>
+                <span className="text-[10px] text-navy-400 font-bold tracking-wider uppercase block">
+                  Gym Management
                 </span>
               </div>
-              <span className="text-[10px] text-navy-400 font-bold tracking-wider uppercase block">
-                Gym Management
-              </span>
             </div>
-          </div>
+          )}
           {/* Close for mobile */}
           <button
             onClick={() => setIsMobileOpen(false)}

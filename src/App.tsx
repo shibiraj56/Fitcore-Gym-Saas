@@ -19,15 +19,20 @@ import { ReportsPage } from './pages/reports/ReportsPage';
 import { GymSettings } from './pages/settings/GymSettings';
 import { UserProfilePage } from './pages/profile/UserProfile';
 import { NotificationDashboard } from './pages/notifications/NotificationDashboard';
+import { GymStackIcon } from './components/common/GymStackLogo';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { userProfile, currentGym, loading, error, isDemoMode } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface-bg flex flex-col items-center justify-center p-4">
-        <div className="w-10 h-10 border-3 border-brand-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-xs font-semibold text-navy-700">Verifying tenant authorization...</p>
+      <div className="min-h-screen bg-[#0B0A10] flex flex-col items-center justify-center p-4 selection:bg-brand-500 selection:text-white">
+        <div className="relative mb-6">
+          <GymStackIcon size="2xl" className="filter drop-shadow-[0_4px_24px_rgba(139,92,246,0.35)] animate-pulse" alt="GymStack" />
+        </div>
+        <div className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-400 rounded-full animate-spin mb-3 shadow-violet-subtle" />
+        <p className="text-xs font-semibold text-navy-300 tracking-wide">Verifying tenant authorization...</p>
+        <span className="text-[10px] text-navy-500 mt-1 uppercase tracking-widest font-mono">GymStack Platform</span>
       </div>
     );
   }

@@ -38,6 +38,7 @@ import { StatCard } from '../../components/common/StatCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
+import { GymStackIcon } from '../../components/common/GymStackLogo';
 import { Member } from '../../types/member';
 import { AttendanceRecord } from '../../types/attendance';
 import { Payment } from '../../types/finance';
@@ -240,13 +241,17 @@ export const Dashboard: React.FC = () => {
       {/* Welcome Banner */}
       <div className="bg-surface-card border border-surface-border rounded-2xl p-6 sm:p-7 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-start gap-4">
-          {currentGym?.logoUrl && (
+          {currentGym?.logoUrl ? (
             <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#201D2B] border border-surface-border p-1.5 items-center justify-center flex-shrink-0 overflow-hidden shadow-violet-subtle">
               <img
                 src={currentGym.logoUrl}
                 alt={currentGym.name}
                 className="max-w-full max-h-full object-contain"
               />
+            </div>
+          ) : (
+            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#201D2B] border border-surface-border p-2 items-center justify-center flex-shrink-0 overflow-hidden shadow-violet-subtle">
+              <GymStackIcon size="md" alt="GymStack" />
             </div>
           )}
           <div>

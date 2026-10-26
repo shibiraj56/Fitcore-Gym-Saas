@@ -23,7 +23,7 @@ import {
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { useToast } from '../../context/ToastContext';
-import { GymStackIcon } from '../../components/common/GymStackLogo';
+import { GymStackIcon, GymStackLogo } from '../../components/common/GymStackLogo';
 
 type LoginTab = 'owner' | 'trainer';
 
@@ -201,18 +201,17 @@ export const Login: React.FC = () => {
 
       {/* Brand Header */}
       <div className="relative sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
-        <div className="inline-flex items-center justify-center mb-3">
-          <GymStackIcon size="2xl" variant="gradient" className="shadow-violet-subtle" />
+        <div className="flex flex-col items-center justify-center">
+          <GymStackLogo
+            variant="full"
+            size="2xl"
+            showTagline={true}
+            className="mb-1"
+          />
+          {/* Accessible semantics & metadata */}
+          <h1 className="sr-only">GymStack — Gym Management Platform</h1>
+          <p className="sr-only">Your Gym. Everything Connected.</p>
         </div>
-        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-          Gym<span className="text-brand-400">Stack</span>
-        </h1>
-        <p className="mt-1 text-xs text-navy-400 font-bold tracking-widest uppercase">
-          Gym Management Platform
-        </p>
-        <p className="text-xs text-brand-400 font-medium italic mt-0.5">
-          Your Gym. Everything Connected.
-        </p>
       </div>
 
       <div className="relative mt-7 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0 z-10">
