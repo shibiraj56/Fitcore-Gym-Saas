@@ -49,14 +49,25 @@ export const ReceiptInvoice: React.FC<ReceiptInvoiceProps> = ({
       <div className="fitcore-print-section pb-4 border-b-2 border-slate-800 flex items-start justify-between gap-4">
         {/* Gym / Facility Identity */}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-black tracking-widest uppercase bg-slate-900 text-white px-2 py-0.5 rounded">
-              SR CODE LABS
-            </span>
-            <span className="text-[10px] text-slate-500 font-semibold tracking-wide uppercase">
-              FitCore Gym SaaS Platform
-            </span>
-          </div>
+          {/* Gym Logo (if available) */}
+          {gym?.logoUrl ? (
+            <div className="mb-2">
+              <img
+                src={gym.logoUrl}
+                alt={gym.name}
+                className="h-12 max-h-12 w-auto max-w-[160px] object-contain rounded"
+              />
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 mb-1.5">
+              <span className="text-[10px] font-black tracking-widest uppercase bg-slate-900 text-white px-2 py-0.5 rounded">
+                GYMSTACK
+              </span>
+              <span className="text-[10px] text-slate-500 font-semibold tracking-wide uppercase">
+                Official Receipt
+              </span>
+            </div>
+          )}
 
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             {gym?.name?.trim() || 'Gym Facility'}
@@ -90,6 +101,9 @@ export const ReceiptInvoice: React.FC<ReceiptInvoiceProps> = ({
           </p>
           <p className="text-xs text-slate-600 mt-0.5">
             Date: {formatDate(payment.date)}
+          </p>
+          <p className="text-[10px] text-slate-400 font-medium mt-1">
+            GymStack Platform
           </p>
         </div>
       </div>
@@ -195,10 +209,16 @@ export const ReceiptInvoice: React.FC<ReceiptInvoiceProps> = ({
           <p className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
             Authorized Signatory
           </p>
-          <p className="text-[10px] text-slate-500">
-            {gym?.name?.trim() || 'SR CODE LABS FitCore'}
+          <p className="text-[10px] text-slate-500 font-medium">
+            {gym?.name?.trim() || 'Gym Management'}
           </p>
         </div>
+      </div>
+
+      {/* 5. Attribution Footer */}
+      <div className="fitcore-print-section mt-4 pt-2 border-t border-slate-100 flex items-center justify-between text-[9px] text-slate-400">
+        <span>GymStack Gym Management Platform</span>
+        <span>Powered by SR CODE LABS</span>
       </div>
     </div>
   );

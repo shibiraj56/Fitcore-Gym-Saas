@@ -70,6 +70,15 @@ service cloud.firestore {
     }
 
     // ==========================================
+    // SYSTEM WHATSAPP CREDENTIALS: /system_whatsapp_credentials/{credentialId}
+    // ==========================================
+    // Server-side WhatsApp API secrets & access tokens
+    // Strictly prohibited from client SDK read/write; accessible ONLY by Firebase Admin SDK
+    match /system_whatsapp_credentials/{credentialId} {
+      allow read, write: if false;
+    }
+
+    // ==========================================
     // USER PROFILES: /users/{userId}
     // ==========================================
     match /users/{userId} {
@@ -90,9 +99,9 @@ service cloud.firestore {
       // Gym metadata can only be read by authorized personnel of this gym
       allow read: if isAssignedGym(gymId);
 
-      // Gym Owner and Trainer can update facility and gym settings
-      // Neither Owner nor Trainer may alter platform subscription, tenant IDs, ownerUid, or suspension flags
-      allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) && 
+      // Only Gym Owner can update facility and gym settings (Trainers restricted)
+      // Owner may not alter platform subscription, tenant IDs, ownerUid, or suspension flags
+      allow update: if isGymOwner(gymId) && 
         !request.resource.data.diff(resource.data).affectedKeys().hasAny([
           'id', 'code', 'createdAt', 'subscriptionStatus', 'subscriptionPlan', 
           'subscriptionExpiresAt', 'ownerUid', 'ownerEmail', 'isPlatformSuspended'
@@ -183,10 +192,10 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
-      // 6. Expenses
+      // 6. Expenses (Strictly restricted to Gym Owner & Manager - Trainers forbidden)
       match /expenses/{expenseId} {
-        allow read: if isGymOwner(gymId) || isGymTrainer(gymId) || isGymManager(gymId);
-        allow create: if (isGymOwner(gymId) || isGymTrainer(gymId) || isGymManager(gymId)) &&
+        allow read: if isGymOwner(gymId) || isGymManager(gymId);
+        allow create: if (isGymOwner(gymId) || isGymManager(gymId)) &&
           request.resource.data.gymId == gymId &&
           request.resource.data.title is string &&
           request.resource.data.amount is number &&
@@ -195,21 +204,36 @@ service cloud.firestore {
             'rent', 'utilities', 'equipment', 'maintenance', 
             'salary', 'marketing', 'supplements', 'cleaning', 'other'
           ];
-        allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
+        allow update: if (isGymOwner(gymId) || isGymManager(gymId)) &&
           request.resource.data.gymId == resource.data.gymId &&
           request.resource.data.amount is number &&
           request.resource.data.amount > 0;
-        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
+        allow delete: if isGymOwner(gymId);
       }
 
-      // 7. Staff & Trainer Management
+      // 7. Staff & Trainer Management (Strictly restricted to Gym Owner - Trainers forbidden)
       match /staff/{staffId} {
-        allow read: if isAssignedGym(gymId);
-        allow create: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
+        allow read: if isGymOwner(gymId) || isGymManager(gymId);
+        allow create: if isGymOwner(gymId) &&
           request.resource.data.gymId == gymId;
-        allow update: if (isGymOwner(gymId) || isGymTrainer(gymId)) &&
+        allow update: if isGymOwner(gymId) &&
           request.resource.data.gymId == resource.data.gymId;
-        allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 8. WhatsApp Notifications & Reminders Audit Log
+      match /notifications/{notificationId} {
+        allow read: if isAssignedGym(gymId);
+        allow create, update: if (isGymOwner(gymId) || isGymTrainer(gymId) || isGymManager(gymId)) &&
+          request.resource.data.gymId == gymId;
+        allow delete: if isGymOwner(gymId);
+      }
+
+      // 9. WhatsApp Notification Settings
+      match /whatsapp_settings/{settingId} {
+        allow read: if isAssignedGym(gymId);
+        allow create, update, delete: if isGymOwner(gymId) &&
+          request.resource.data.gymId == gymId;
       }
     }
   }

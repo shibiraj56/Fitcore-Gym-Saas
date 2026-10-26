@@ -49,32 +49,32 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 max-w-sm w-full pointer-events-none">
         {toasts.map((toast) => {
           const icons = {
-            success: <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />,
-            error: <XCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />,
-            warning: <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0" />,
-            info: <Info className="w-5 h-5 text-blue-600 flex-shrink-0" />,
+            success: <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />,
+            error: <XCircle className="w-5 h-5 text-rose-400 flex-shrink-0" />,
+            warning: <AlertTriangle className="w-5 h-5 text-amber-400 flex-shrink-0" />,
+            info: <Info className="w-5 h-5 text-brand-400 flex-shrink-0" />,
           };
 
           const borderColors = {
-            success: 'border-emerald-200 bg-white',
-            error: 'border-rose-200 bg-white',
-            warning: 'border-amber-200 bg-white',
-            info: 'border-blue-200 bg-white',
+            success: 'border-emerald-500/30 bg-[#201D2B] text-white shadow-lg',
+            error: 'border-rose-500/30 bg-[#201D2B] text-white shadow-lg',
+            warning: 'border-amber-500/30 bg-[#201D2B] text-white shadow-lg',
+            info: 'border-brand-500/30 bg-[#201D2B] text-white shadow-violet-subtle',
           };
 
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-elevated ${borderColors[toast.type]} transition-all transform animate-in slide-in-from-bottom-2 duration-200`}
+              className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border ${borderColors[toast.type]} transition-all transform animate-in slide-in-from-bottom-2 duration-200`}
             >
               {icons[toast.type]}
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-navy-900">{toast.title}</p>
-                {toast.message && <p className="text-xs text-navy-600 mt-0.5 leading-relaxed">{toast.message}</p>}
+                <p className="text-sm font-semibold text-white">{toast.title}</p>
+                {toast.message && <p className="text-xs text-navy-400 mt-0.5 leading-relaxed">{toast.message}</p>}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="text-navy-400 hover:text-navy-700 p-0.5 rounded transition-colors"
+                className="text-navy-400 hover:text-white p-0.5 rounded transition-colors"
                 title="Dismiss"
               >
                 <X className="w-4 h-4" />

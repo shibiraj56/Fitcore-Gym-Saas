@@ -56,8 +56,8 @@ export const PlansList: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Membership Packages</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Membership Packages</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Configured subscriptions for {currentGym?.name} ({plans.length} active plans)
           </p>
         </div>
@@ -77,13 +77,13 @@ export const PlansList: React.FC = () => {
         {plans.map((plan) => (
           <div
             key={plan.id}
-            className={`rounded-2xl border transition-all bg-white p-6 shadow-subtle flex flex-col justify-between hover:shadow-elevated ${
-              plan.isActive ? 'border-surface-border' : 'border-dashed border-slate-300 opacity-75'
+            className={`rounded-2xl border transition-all bg-surface-card p-6 shadow-subtle flex flex-col justify-between hover:shadow-violet-subtle hover:border-brand-500/40 ${
+              plan.isActive ? 'border-surface-border' : 'border-dashed border-surface-border/60 opacity-60'
             }`}
           >
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-brand-600 bg-brand-50 border border-brand-200 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-bold text-brand-300 bg-brand-500/20 border border-brand-500/30 px-2.5 py-0.5 rounded-full shadow-violet-subtle">
                   {plan.durationDays} Days Pass
                 </span>
                 <Badge variant={plan.isActive ? 'active' : 'inactive'}>
@@ -91,26 +91,26 @@ export const PlansList: React.FC = () => {
                 </Badge>
               </div>
 
-              <h3 className="text-lg font-bold text-navy-900 mt-3">{plan.name}</h3>
-              <p className="text-xs text-navy-500 mt-1 min-h-[36px] line-clamp-2 leading-relaxed">
+              <h3 className="text-lg font-bold text-white mt-3">{plan.name}</h3>
+              <p className="text-xs text-navy-400 mt-1 min-h-[36px] line-clamp-2 leading-relaxed">
                 {plan.description || 'Standard membership with floor access.'}
               </p>
 
               <div className="mt-4 pt-4 border-t border-surface-border flex items-baseline gap-1">
-                <span className="text-2xl sm:text-3xl font-extrabold text-navy-900">
+                <span className="text-2xl sm:text-3xl font-extrabold text-white">
                   {formatCurrency(plan.price)}
                 </span>
-                <span className="text-xs text-navy-500 font-medium">/ {plan.durationDays} days</span>
+                <span className="text-xs text-navy-400 font-medium">/ {plan.durationDays} days</span>
               </div>
 
               {/* Features list */}
               <div className="mt-5 space-y-2">
-                <p className="text-[11px] font-bold text-navy-700 uppercase tracking-wider">
+                <p className="text-[11px] font-bold text-brand-300 uppercase tracking-wider">
                   Included Privileges:
                 </p>
                 {plan.features?.map((f, i) => (
-                  <div key={i} className="flex items-start gap-2 text-xs text-navy-600">
-                    <Check className="w-4 h-4 text-emerald-500 flex-shrink-0 mt-0.5" />
+                  <div key={i} className="flex items-start gap-2 text-xs text-navy-300">
+                    <Check className="w-4 h-4 text-emerald-400 flex-shrink-0 mt-0.5" />
                     <span>{f}</span>
                   </div>
                 ))}

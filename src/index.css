@@ -3,29 +3,58 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    color-scheme: light;
+  :root,
+  .dark {
+    color-scheme: dark;
+    --bg-app: #0B0A10;
+    --bg-sidebar: #100F17;
+    --bg-card: #17151F;
+    --bg-elevated: #201D2B;
+    --bg-hover: #292536;
+    --border-color: #302B3C;
+    --primary-violet: #8B5CF6;
+    --bright-violet: #A78BFA;
+    --secondary-blue: #3B82F6;
+    --success: #34D399;
+    --warning: #FBBF24;
+    --error: #FB7185;
+    --text-primary: #F5F3FF;
+    --text-secondary: #A8A3B8;
+    --text-muted: #8B849B;
   }
   
   body {
     @apply bg-surface-bg text-navy-900 font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #0B0A10;
+    color: #F5F3FF;
   }
 
-  /* Custom subtle scrollbar */
+  /* Native dark controls */
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.85);
+    cursor: pointer;
+  }
+  
+  select option {
+    background-color: #201D2B;
+    color: #F5F3FF;
+  }
+
+  /* Custom Graphite + Violet subtle scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: transparent;
+    background: #100F17;
   }
   ::-webkit-scrollbar-thumb {
-    background: #CBD5E1;
+    background: #302B3C;
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #94A3B8;
+    background: #8B5CF6;
   }
 }
 
@@ -36,6 +65,57 @@
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+/* ==========================================================================
+   GymStack & FitCore Chart Tooltip Styling & Theme Support
+   ========================================================================== */
+.fitcore-chart-tooltip,
+.gymstack-chart-tooltip {
+  background-color: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E5E7EB !important;
+  box-shadow: 0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04) !important;
+}
+
+.fitcore-chart-tooltip .fitcore-tooltip-count,
+.gymstack-chart-tooltip .gymstack-tooltip-count {
+  color: #4B5563 !important;
+}
+
+.dark .fitcore-chart-tooltip,
+.dark .gymstack-chart-tooltip,
+[data-theme='dark'] .fitcore-chart-tooltip,
+[data-theme='dark'] .gymstack-chart-tooltip {
+  background-color: #101828 !important;
+  background-color: #201D2B !important;
+  color: #FFFFFF !important;
+  border-color: #1D2939 !important;
+  border-color: #302B3C !important;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark .fitcore-chart-tooltip .fitcore-tooltip-count,
+.dark .gymstack-chart-tooltip .gymstack-tooltip-count,
+[data-theme='dark'] .fitcore-chart-tooltip .fitcore-tooltip-count,
+[data-theme='dark'] .gymstack-chart-tooltip .gymstack-tooltip-count {
+  color: #94A3B8 !important;
+  color: #A8A3B8 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root.dark .fitcore-chart-tooltip,
+  :root.dark .gymstack-chart-tooltip,
+  body.dark .fitcore-chart-tooltip,
+  body.dark .gymstack-chart-tooltip,
+  html.dark .fitcore-chart-tooltip,
+  html.dark .gymstack-chart-tooltip {
+    background-color: #101828 !important;
+    background-color: #201D2B !important;
+    color: #FFFFFF !important;
+    border-color: #1D2939 !important;
+    border-color: #302B3C !important;
   }
 }
 

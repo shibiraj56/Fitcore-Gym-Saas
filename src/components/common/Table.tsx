@@ -58,7 +58,7 @@ export function Table<T>({
   }, [filteredData, currentPage, pageSize]);
 
   return (
-    <div className="bg-white border border-surface-border rounded-xl shadow-subtle overflow-hidden">
+    <div className="bg-surface-card border border-surface-border rounded-xl shadow-subtle overflow-hidden">
       {(searchable || actions) && (
         <div className="p-4 border-b border-surface-border flex flex-col sm:flex-row items-center justify-between gap-3">
           {searchable && searchFilter ? (
@@ -72,7 +72,7 @@ export function Table<T>({
                   setSearchQuery(e.target.value);
                   setCurrentPage(1);
                 }}
-                className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border border-surface-border bg-surface-bg/50 focus:bg-white text-navy-900 placeholder:text-navy-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 transition-all"
+                className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border border-surface-border bg-surface-elevated focus:bg-surface-hover text-navy-50 placeholder:text-navy-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition-all"
               />
             </div>
           ) : (
@@ -103,11 +103,11 @@ export function Table<T>({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-surface-border bg-surface-bg/70">
+                <tr className="border-b border-surface-border bg-surface-elevated/70">
                   {columns.map((col) => (
                     <th
                       key={col.key}
-                      className={`py-3 px-4 text-xs font-semibold text-navy-700 tracking-wider ${col.className || ''}`}
+                      className={`py-3 px-4 text-xs font-semibold text-navy-200 tracking-wider ${col.className || ''}`}
                     >
                       {col.header}
                     </th>
@@ -132,30 +132,30 @@ export function Table<T>({
           </div>
 
           {/* Pagination bar */}
-          <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-surface-border text-xs text-navy-600 gap-2">
+          <div className="flex flex-col sm:flex-row items-center justify-between px-4 py-3 border-t border-surface-border text-xs text-navy-400 gap-2">
             <div>
-              Showing <span className="font-medium text-navy-900">{(currentPage - 1) * pageSize + 1}</span> to{' '}
-              <span className="font-medium text-navy-900">
+              Showing <span className="font-medium text-navy-50">{(currentPage - 1) * pageSize + 1}</span> to{' '}
+              <span className="font-medium text-navy-50">
                 {Math.min(currentPage * pageSize, filteredData.length)}
               </span>{' '}
-              of <span className="font-medium text-navy-900">{filteredData.length}</span> results
+              of <span className="font-medium text-navy-50">{filteredData.length}</span> results
             </div>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                 disabled={currentPage === 1}
-                className="p-1.5 rounded-lg border border-surface-border hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-surface-border hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-navy-200 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span>
-                Page <span className="font-medium text-navy-900">{currentPage}</span> of{' '}
-                <span className="font-medium text-navy-900">{totalPages}</span>
+                Page <span className="font-medium text-navy-50">{currentPage}</span> of{' '}
+                <span className="font-medium text-navy-50">{totalPages}</span>
               </span>
               <button
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                 disabled={currentPage === totalPages}
-                className="p-1.5 rounded-lg border border-surface-border hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="p-1.5 rounded-lg border border-surface-border hover:bg-surface-hover disabled:opacity-40 disabled:cursor-not-allowed text-navy-200 transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>

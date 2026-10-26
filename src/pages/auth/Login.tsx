@@ -1,14 +1,35 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Lock, Mail, ArrowRight, ShieldCheck, Dumbbell, Sparkles, UserCheck, KeyRound } from 'lucide-react';
+import {
+  Lock,
+  Mail,
+  ArrowRight,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  KeyRound,
+  Eye,
+  EyeOff,
+  Building2,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured, auth } from '../../config/firebase';
-import { sendPasswordResetEmail } from 'firebase/auth';
+import {
+  sendPasswordResetEmail,
+  setPersistence,
+  browserLocalPersistence,
+  browserSessionPersistence,
+} from 'firebase/auth';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
 import { useToast } from '../../context/ToastContext';
+import { GymStackIcon } from '../../components/common/GymStackLogo';
 
 type LoginTab = 'owner' | 'trainer';
+
+const REMEMBER_ME_KEY = 'gymstack_remember_session';
+const SAVED_EMAIL_KEY = 'gymstack_saved_email';
+const SAVED_TRAINER_KEY = 'gymstack_saved_trainer_id';
 
 export const Login: React.FC = () => {
   const { signIn, signInWithTrainerId, enterDemoMode, userProfile, currentGym } = useAuth();
@@ -19,8 +40,26 @@ export const Login: React.FC = () => {
   const [email, setEmail] = useState('');
   const [trainerId, setTrainerId] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+
+  // Preload remembered credentials on initial mount
+  useEffect(() => {
+    try {
+      const storedRemember = localStorage.getItem(REMEMBER_ME_KEY);
+      if (storedRemember !== null) {
+        setRememberMe(storedRemember === 'true');
+      }
+      const savedEmail = localStorage.getItem(SAVED_EMAIL_KEY);
+      if (savedEmail) setEmail(savedEmail);
+      const savedTrainer = localStorage.getItem(SAVED_TRAINER_KEY);
+      if (savedTrainer) setTrainerId(savedTrainer);
+    } catch {
+      // ignore storage access issues
+    }
+  }, []);
 
   // If already logged in, redirect directly to dashboard
   useEffect(() => {
@@ -28,6 +67,19 @@ export const Login: React.FC = () => {
       navigate('/', { replace: true });
     }
   }, [userProfile, currentGym, navigate]);
+
+  const applyPersistence = async () => {
+    if (isFirebaseConfigured && auth) {
+      try {
+        await setPersistence(
+          auth,
+          rememberMe ? browserLocalPersistence : browserSessionPersistence
+        );
+      } catch (err) {
+        console.warn('Could not set auth persistence mode:', err);
+      }
+    }
+  };
 
   const handleOwnerSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,8 +90,20 @@ export const Login: React.FC = () => {
 
     setIsLoading(true);
     try {
+      await applyPersistence();
       await signIn(email, password);
-      success('Welcome Back', 'Successfully authenticated into SR CODE LABS FitCore SaaS.');
+
+      // Persist / clear remembered session
+      try {
+        localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe));
+        if (rememberMe) {
+          localStorage.setItem(SAVED_EMAIL_KEY, email.trim());
+        } else {
+          localStorage.removeItem(SAVED_EMAIL_KEY);
+        }
+      } catch {}
+
+      success('Welcome Back', 'Successfully authenticated into GymStack.');
       navigate('/');
     } catch (err: unknown) {
       const msg =
@@ -61,8 +125,20 @@ export const Login: React.FC = () => {
 
     setIsLoading(true);
     try {
+      await applyPersistence();
       await signInWithTrainerId(trainerId, password);
-      success('Welcome Trainer', 'Successfully authenticated via secure staff credentials.');
+
+      // Persist / clear remembered session
+      try {
+        localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe));
+        if (rememberMe) {
+          localStorage.setItem(SAVED_TRAINER_KEY, trainerId.trim().toUpperCase());
+        } else {
+          localStorage.removeItem(SAVED_TRAINER_KEY);
+        }
+      } catch {}
+
+      success('Welcome Trainer', 'Successfully authenticated into GymStack.');
       navigate('/');
     } catch (err: unknown) {
       const msg =
@@ -79,7 +155,7 @@ export const Login: React.FC = () => {
     if (!email) {
       info(
         'Email Required',
-        'Please enter your account email address above, then click "Forgot password?".'
+        'Please enter your owner email address in the field above, then click "Forgot password?".'
       );
       return;
     }
@@ -104,7 +180,7 @@ export const Login: React.FC = () => {
     } else {
       info(
         'Password Reset',
-        'In preview mode: Contact your SR CODE LABS system administrator to update credentials.'
+        'Interactive Demo / Sandbox mode: Live password resets require connected production Firebase Authentication.'
       );
     }
   };
@@ -113,52 +189,57 @@ export const Login: React.FC = () => {
     enterDemoMode();
     success(
       'Interactive Demo Activated',
-      'Welcome to FitCore Sandbox! You can now explore all modules with isolated sample data.'
+      'Welcome to the GymStack Sandbox! Explore Young Fitness and Young Zone with sample records.'
     );
     navigate('/');
   };
 
   return (
-    <div className="min-h-screen bg-surface-bg flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-brand-500 selection:text-white">
+    <div className="min-h-screen bg-[#0B0A10] relative overflow-hidden flex flex-col justify-center py-12 sm:px-6 lg:px-8 selection:bg-brand-500 selection:text-white">
+      {/* Ambient background glow */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[540px] h-[380px] bg-brand-500/10 blur-[130px] rounded-full pointer-events-none" />
+
       {/* Brand Header */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-navy-900 text-white shadow-elevated mb-4 ring-4 ring-brand-500/10">
-          <Dumbbell className="w-7 h-7 text-brand-500" />
+      <div className="relative sm:mx-auto sm:w-full sm:max-w-md text-center z-10">
+        <div className="inline-flex items-center justify-center mb-3">
+          <GymStackIcon size="2xl" variant="gradient" className="shadow-violet-subtle" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900 sm:text-3xl">
-          SR CODE LABS
+        <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          Gym<span className="text-brand-400">Stack</span>
         </h1>
-        <p className="mt-1 text-xs text-navy-600 font-semibold tracking-wide uppercase">
-          FitCore Gym Management SaaS Platform
+        <p className="mt-1 text-xs text-navy-400 font-bold tracking-widest uppercase">
+          Gym Management Platform
+        </p>
+        <p className="text-xs text-brand-400 font-medium italic mt-0.5">
+          Your Gym. Everything Connected.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 shadow-dropdown rounded-2xl border border-surface-border sm:px-10">
-          
+      <div className="relative mt-7 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0 z-10">
+        <div className="bg-[#17151F] py-8 px-6 shadow-2xl rounded-2xl border border-[#302B3C] sm:px-10">
           {/* Header Title */}
-          <div className="mb-5">
-            <h2 className="text-lg font-bold text-navy-900">Sign in to your account</h2>
-            <p className="text-xs text-navy-500 mt-1">
-              Select your role and enter credentials to access your gym workspace.
+          <div className="mb-5 text-left">
+            <h2 className="text-lg font-bold text-white">Sign in to your account</h2>
+            <p className="text-xs text-navy-400 mt-1">
+              Select your role and authenticate to access your gym tenant workspace.
             </p>
           </div>
 
           {/* Role Mode Selector Tabs */}
-          <div className="grid grid-cols-2 p-1 bg-surface-bg rounded-xl border border-surface-border mb-6">
+          <div className="grid grid-cols-2 p-1 bg-[#100F17] rounded-xl border border-[#302B3C] mb-6">
             <button
               type="button"
               onClick={() => {
                 setActiveTab('owner');
                 setPassword('');
               }}
-              className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-lg transition-all ${
                 activeTab === 'owner'
-                  ? 'bg-white text-navy-900 shadow-sm border border-surface-border'
-                  : 'text-navy-500 hover:text-navy-800'
+                  ? 'bg-[#201D2B] text-white shadow-violet-subtle border border-brand-500/40'
+                  : 'text-navy-400 hover:text-white'
               }`}
             >
-              <Mail className="w-3.5 h-3.5 text-brand-600" />
+              <Mail className="w-3.5 h-3.5 text-brand-400" />
               <span>Owner (Email)</span>
             </button>
             <button
@@ -167,13 +248,13 @@ export const Login: React.FC = () => {
                 setActiveTab('trainer');
                 setPassword('');
               }}
-              className={`flex items-center justify-center gap-2 py-2 px-3 text-xs font-bold rounded-lg transition-all ${
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 text-xs font-bold rounded-lg transition-all ${
                 activeTab === 'trainer'
-                  ? 'bg-white text-navy-900 shadow-sm border border-surface-border'
-                  : 'text-navy-500 hover:text-navy-800'
+                  ? 'bg-[#201D2B] text-white shadow-violet-subtle border border-brand-500/40'
+                  : 'text-navy-400 hover:text-white'
               }`}
             >
-              <KeyRound className="w-3.5 h-3.5 text-brand-600" />
+              <KeyRound className="w-3.5 h-3.5 text-brand-400" />
               <span>Trainer (User ID)</span>
             </button>
           </div>
@@ -194,21 +275,36 @@ export const Login: React.FC = () => {
 
               <Input
                 label="Password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 leftIcon={<Lock className="w-4 h-4 text-navy-400" />}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="p-1 text-navy-400 hover:text-white focus:outline-none transition-colors"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                }
                 autoComplete="current-password"
                 required
               />
 
               <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-navy-600 select-none">
+                <label className="flex items-center gap-2 cursor-pointer text-navy-300 select-none">
                   <input
                     type="checkbox"
-                    defaultChecked
-                    className="rounded border-surface-border text-brand-500 focus:ring-brand-500/30"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-[#302B3C] bg-[#201D2B] text-brand-500 focus:ring-brand-500/30"
                   />
                   <span>Remember session</span>
                 </label>
@@ -216,7 +312,7 @@ export const Login: React.FC = () => {
                   type="button"
                   onClick={handleForgotPassword}
                   disabled={isResetting}
-                  className="text-brand-600 font-semibold hover:text-brand-700 hover:underline transition-colors focus:outline-none"
+                  className="text-brand-400 font-semibold hover:text-brand-300 hover:underline transition-colors focus:outline-none"
                 >
                   {isResetting ? 'Sending...' : 'Forgot password?'}
                 </button>
@@ -250,19 +346,45 @@ export const Login: React.FC = () => {
 
               <Input
                 label="Password"
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 leftIcon={<Lock className="w-4 h-4 text-navy-400" />}
+                rightElement={
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="p-1 text-navy-400 hover:text-white focus:outline-none transition-colors"
+                    title={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" />
+                    ) : (
+                      <Eye className="w-4 h-4" />
+                    )}
+                  </button>
+                }
                 autoComplete="current-password"
                 required
               />
 
-              <div className="p-2.5 rounded-lg bg-surface-bg border border-surface-border text-[11px] text-navy-600 flex items-start gap-2">
-                <KeyRound className="w-3.5 h-3.5 text-brand-600 flex-shrink-0 mt-0.5" />
+              <div className="flex items-center justify-between text-xs pt-1">
+                <label className="flex items-center gap-2 cursor-pointer text-navy-300 select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-[#302B3C] bg-[#201D2B] text-brand-500 focus:ring-brand-500/30"
+                  />
+                  <span>Remember session</span>
+                </label>
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-[#201D2B] border border-[#302B3C] text-[11px] text-navy-300 flex items-start gap-2">
+                <KeyRound className="w-3.5 h-3.5 text-brand-400 flex-shrink-0 mt-0.5" />
                 <span>
-                  Trainer IDs are issued by gym management. Passwords are salted & encrypted via trusted backend.
+                  Trainer IDs are issued by gym administration. Passwords are securely hashed with PBKDF2 SHA-512.
                 </span>
               </div>
 
@@ -281,11 +403,11 @@ export const Login: React.FC = () => {
           {/* Divider */}
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-surface-border" />
+              <div className="w-full border-t border-[#302B3C]" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-3 text-navy-400 font-semibold tracking-wider text-[11px]">
-                Or preview platform
+              <span className="bg-[#17151F] px-3 text-navy-400 font-semibold tracking-wider text-[10px]">
+                Or Explore Sandbox
               </span>
             </div>
           </div>
@@ -294,35 +416,40 @@ export const Login: React.FC = () => {
           <button
             type="button"
             onClick={handleExploreDemo}
-            className="w-full group text-left p-4 rounded-xl border border-surface-border hover:border-brand-500/60 bg-gradient-to-br from-surface-bg/70 via-white to-brand-50/20 hover:bg-white hover:shadow-subtle transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
+            className="w-full group text-left p-4 rounded-xl border border-[#302B3C] hover:border-brand-500/50 bg-[#201D2B] hover:bg-[#292536] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <div className="w-9 h-9 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-600 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-500 group-hover:text-white transition-all duration-200">
+                <div className="w-9 h-9 rounded-xl bg-brand-500/20 border border-brand-500/30 text-brand-300 flex items-center justify-center flex-shrink-0 group-hover:bg-brand-500 group-hover:text-white transition-all duration-200 shadow-violet-subtle">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <span className="block text-sm font-bold text-navy-900 group-hover:text-brand-600 transition-colors">
-                    Explore Interactive Demo
-                  </span>
-                  <p className="text-xs text-navy-500 mt-1 leading-relaxed">
-                    Explore FitCore with sample gyms and records. No account required.
+                  <div className="flex items-center gap-2">
+                    <span className="block text-sm font-bold text-white group-hover:text-brand-300 transition-colors">
+                      Interactive Demo (Sample Data)
+                    </span>
+                    <span className="text-[9px] font-mono font-bold bg-brand-500/20 text-brand-300 border border-brand-500/30 px-1.5 py-0.5 rounded">
+                      SANDBOX
+                    </span>
+                  </div>
+                  <p className="text-xs text-navy-400 mt-1 leading-relaxed">
+                    Explore GymStack with pre-loaded mock gyms and simulated records. No live credentials required.
                   </p>
                 </div>
               </div>
-              <ArrowRight className="w-4 h-4 text-navy-400 group-hover:text-brand-600 group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-1" />
+              <ArrowRight className="w-4 h-4 text-navy-400 group-hover:text-brand-300 group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-1" />
             </div>
           </button>
         </div>
 
         {/* Security & Multi-tenant Architecture Notice */}
-        <div className="mt-6 text-center text-xs text-navy-500 flex items-center justify-center gap-1.5">
-          <ShieldCheck className="w-4 h-4 text-brand-600" />
-          <span>Enterprise Multi-Tenant Security • Strict Data Partitioning</span>
+        <div className="mt-6 text-center text-xs text-navy-400 flex items-center justify-center gap-1.5">
+          <ShieldCheck className="w-4 h-4 text-brand-400" />
+          <span>Enterprise Multi-Tenant Security • Strict Tenant Data Partitioning</span>
         </div>
 
         <p className="mt-2 text-center text-[11px] text-navy-400">
-          Powered by <strong className="font-semibold text-navy-600">SR CODE LABS</strong> • Commercial Gym Management SaaS
+          Powered by <strong className="font-semibold text-navy-300">SR CODE LABS</strong> • Commercial Gym Management Platform
         </p>
       </div>
     </div>

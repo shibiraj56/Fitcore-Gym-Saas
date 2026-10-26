@@ -8,8 +8,12 @@ import {
   CreditCard,
   UserCheck,
   TrendingUp,
+  TrendingDown,
   Receipt,
   FileSpreadsheet,
+  CheckCircle2,
+  Clock,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -18,7 +22,7 @@ import {
   XAxis,
   YAxis,
   Tooltip,
-  Legend,
+  Cell,
 } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { memberService } from '../../services/memberService';
@@ -30,12 +34,16 @@ import { Payment, Expense } from '../../types/finance';
 import { AttendanceRecord } from '../../types/attendance';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
+import { Badge } from '../../components/common/Badge';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
+import { GymStackChartTooltip } from '../../components/common/ChartTooltip';
 
 export const ReportsPage: React.FC = () => {
-  const { currentGym } = useAuth();
-  const { success } = useToast();
+  const { currentGym, userProfile } = useAuth();
+  const { success, error } = useToast();
+
+  const isTrainer = userProfile?.role === 'trainer';
 
   const [members, setMembers] = useState<Member[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -47,6 +55,10 @@ export const ReportsPage: React.FC = () => {
   const gymId = currentGym?.id || 'young-fitness';
 
   useEffect(() => {
+    if (isTrainer) {
+      setLoading(false);
+      return;
+    }
     async function loadData() {
       setLoading(true);
       try {
@@ -61,33 +73,37 @@ export const ReportsPage: React.FC = () => {
         setExpenses(eList);
         setAttendance(aList);
       } catch (err) {
-        console.error(err);
+        console.error('Failed to load reports data:', err);
       } finally {
         setLoading(false);
       }
     }
     loadData();
-  }, [gymId]);
+  }, [gymId, isTrainer]);
 
+  // Financial calculations preserving authentic business logic
   const totalRevenue = payments.reduce((sum, p) => (p.status === 'paid' ? sum + p.amount : sum), 0);
   const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
   const netIncome = totalRevenue - totalExpenses;
+  const isNetDeficit = netIncome < 0;
 
   // Sanitizes a field against CSV Formula Injection (CWE-1236) and escapes double quotes
   const sanitizeCSV = (val: unknown): string => {
     if (val === null || val === undefined) return '""';
     let str = String(val);
-    // Neutralize formula triggers (=, +, -, @, \t, \r)
     if (/^[=+\-@\t\r]/.test(str)) {
       str = "'" + str;
     }
-    // Escape quotes
     str = str.replace(/"/g, '""');
     return `"${str}"`;
   };
 
   // Real CSV export generator from authorized records
   const exportToCSV = (datasetType: 'payments' | 'members' | 'attendance' | 'expenses') => {
+    if (isTrainer) {
+      error('403 Forbidden', 'Trainers are not authorized to export business reports or financial data.');
+      return;
+    }
     let csvContent = '';
     let filename = '';
 
@@ -128,29 +144,49 @@ export const ReportsPage: React.FC = () => {
     success('CSV Export Generated', `Exported ${filename} from authorized dataset.`);
   };
 
+  // Preserve exact comparison data with authentic negative balance representation
   const financialComparisonData = [
     { name: 'Collections', amount: totalRevenue, fill: '#10B981' },
     { name: 'Disbursements', amount: totalExpenses, fill: '#EF4444' },
-    { name: 'Net Balance', amount: Math.max(0, netIncome), fill: '#3B82F6' },
+    {
+      name: isNetDeficit ? 'Net Deficit' : 'Net Surplus',
+      amount: netIncome,
+      fill: isNetDeficit ? '#DC2626' : '#3B82F6',
+    },
   ];
 
+  if (isTrainer) {
+    return (
+      <div className="p-8 text-center bg-surface-card rounded-2xl border border-surface-border shadow-subtle max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-rose-500/15 text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-rose-500/30">
+          403
+        </div>
+        <h2 className="text-lg font-bold text-white mb-1">Access Restricted</h2>
+        <p className="text-xs text-navy-400 mb-4">
+          Trainers are not authorized to view financial summaries, business analytics, or download ledger reports.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-12 w-full">
+      {/* Header & Export Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Business Reports & Audits</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Business Reports & Audits</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Operational and financial metrics for {currentGym?.name}
           </p>
         </div>
 
-        {/* Real CSV Export Button */}
-        <div className="flex items-center gap-2">
+        {/* Real CSV Export Buttons */}
+        <div className="flex items-center gap-2 flex-wrap">
           <Button
             variant="outline"
             size="sm"
             onClick={() => exportToCSV('payments')}
-            leftIcon={<Download className="w-4 h-4 text-brand-600" />}
+            leftIcon={<Download className="w-3.5 h-3.5 text-brand-400" />}
           >
             Export Invoices CSV
           </Button>
@@ -158,23 +194,31 @@ export const ReportsPage: React.FC = () => {
             variant="outline"
             size="sm"
             onClick={() => exportToCSV('members')}
-            leftIcon={<FileSpreadsheet className="w-4 h-4 text-emerald-600" />}
+            leftIcon={<FileSpreadsheet className="w-3.5 h-3.5 text-emerald-400" />}
           >
             Export Members CSV
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => exportToCSV('expenses')}
+            leftIcon={<Download className="w-3.5 h-3.5 text-rose-400" />}
+          >
+            Export Expenses CSV
           </Button>
         </div>
       </div>
 
       {/* Report Switcher Tabs */}
-      <div className="flex items-center gap-2 bg-white p-2 rounded-xl border border-surface-border shadow-subtle text-xs">
+      <div className="flex items-center gap-1.5 bg-surface-card p-1.5 rounded-xl border border-surface-border shadow-subtle text-xs w-fit">
         {(['financial', 'members', 'attendance'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 rounded-lg font-semibold capitalize transition-all ${
               activeTab === tab
-                ? 'bg-navy-900 text-white shadow-subtle'
-                : 'text-navy-600 hover:bg-surface-hover'
+                ? 'bg-brand-500 text-white shadow-violet-subtle'
+                : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
             }`}
           >
             {tab} Report
@@ -182,74 +226,169 @@ export const ReportsPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Tab 1: Financial Report */}
+      {/* =========================================================================
+          TAB 1: FINANCIAL AUDIT REPORT
+         ========================================================================= */}
       {activeTab === 'financial' && (
         <div className="space-y-6">
+          {/* Summary Metric Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs font-semibold text-navy-500 uppercase tracking-wider">Gross Revenue</span>
-              <p className="text-2xl font-extrabold text-emerald-600 mt-2">{formatCurrency(totalRevenue)}</p>
-              <p className="text-xs text-navy-500 mt-1">{payments.length} verified invoices</p>
+            <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs font-semibold text-navy-400 uppercase tracking-wider">Gross Collections</span>
+              <p className="text-2xl font-extrabold text-emerald-400 mt-2">{formatCurrency(totalRevenue)}</p>
+              <p className="text-xs text-navy-400 mt-1">{payments.length} verified transactions</p>
             </div>
-            <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs font-semibold text-navy-500 uppercase tracking-wider">Operating Expenses</span>
-              <p className="text-2xl font-extrabold text-rose-600 mt-2">{formatCurrency(totalExpenses)}</p>
-              <p className="text-xs text-navy-500 mt-1">{expenses.length} expense vouchers</p>
+            <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs font-semibold text-navy-400 uppercase tracking-wider">Operating Expenses</span>
+              <p className="text-2xl font-extrabold text-rose-400 mt-2">{formatCurrency(totalExpenses)}</p>
+              <p className="text-xs text-navy-400 mt-1">{expenses.length} expense vouchers</p>
             </div>
-            <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs font-semibold text-navy-500 uppercase tracking-wider">Net Operating Surplus</span>
-              <p className="text-2xl font-extrabold text-navy-900 mt-2">{formatCurrency(netIncome)}</p>
-              <p className="text-xs text-navy-500 mt-1">Pre-tax operating balance</p>
+            <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs font-semibold text-navy-400 uppercase tracking-wider">
+                {isNetDeficit ? 'Net Operating Deficit' : 'Net Operating Surplus'}
+              </span>
+              <p className={`text-2xl font-extrabold mt-2 ${isNetDeficit ? 'text-rose-400' : 'text-white'}`}>
+                {formatCurrency(netIncome)}
+              </p>
+              <p className="text-xs text-navy-400 mt-1">Pre-tax operating balance</p>
             </div>
           </div>
 
-          <Card title="Financial Overview Comparison" subtitle="Total collections vs operational disbursements">
-            <div className="h-64 w-full">
+          {/* Comparison Bar Chart with Contrasting Light & Dark Tooltip */}
+          <Card
+            title="Financial Overview Comparison"
+            subtitle="Gross collections vs operational disbursements and net balance"
+          >
+            <div className="h-72 w-full pt-2">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={financialComparisonData} margin={{ top: 20, right: 20, left: 0, bottom: 5 }}>
-                  <XAxis dataKey="name" stroke="#94A3B8" fontSize={12} tickLine={false} />
-                  <YAxis stroke="#94A3B8" fontSize={12} tickLine={false} tickFormatter={(v) => `₹${v / 1000}k`} />
-                  <Tooltip
-                    formatter={(val: number) => [formatCurrency(val), 'Amount']}
-                    contentStyle={{ backgroundColor: '#101828', borderRadius: '8px', color: '#fff' }}
+                  <XAxis dataKey="name" stroke="#777184" fontSize={12} tickLine={false} />
+                  <YAxis
+                    stroke="#777184"
+                    fontSize={12}
+                    tickLine={false}
+                    tickFormatter={(v) => {
+                      if (v === 0) return '₹0';
+                      const prefix = v < 0 ? '-' : '';
+                      return `${prefix}₹${Math.abs(v) / 1000}k`;
+                    }}
                   />
-                  <Bar dataKey="amount" radius={[8, 8, 0, 0]} barSize={50} />
+                  <Tooltip
+                    content={<GymStackChartTooltip />}
+                    allowEscapeViewBox={{ x: true, y: true }}
+                    offset={12}
+                    wrapperStyle={{ outline: 'none', zIndex: 50, pointerEvents: 'none' }}
+                    contentStyle={{
+                      backgroundColor: '#201D2B',
+                      borderColor: '#302B3C',
+                      borderRadius: '8px',
+                      color: '#F5F3FF',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.5)',
+                    }}
+                    itemStyle={{ color: '#A78BFA' }}
+                    labelStyle={{ color: '#F5F3FF', fontWeight: 600 }}
+                    formatter={(val: number) => [formatCurrency(val), 'Amount']}
+                  />
+                  <Bar dataKey="amount" radius={[8, 8, 0, 0]} barSize={54}>
+                    {financialComparisonData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.fill} />
+                    ))}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </Card>
+
+          {/* Verified Invoices & Collections Table */}
+          <Card
+            title="Verified Collections Ledger"
+            subtitle="Recent payment receipts recorded in this gym tenant"
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => exportToCSV('payments')}
+                leftIcon={<Download className="w-3.5 h-3.5" />}
+              >
+                Export
+              </Button>
+            }
+          >
+            {payments.length === 0 ? (
+              <p className="text-xs text-navy-400 py-6 text-center">No payment transactions recorded.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-surface-border text-navy-400 uppercase tracking-wider text-[10px]">
+                      <th className="py-2.5 px-3">Receipt #</th>
+                      <th className="py-2.5 px-3">Member</th>
+                      <th className="py-2.5 px-3">Plan / Purpose</th>
+                      <th className="py-2.5 px-3">Payment Mode</th>
+                      <th className="py-2.5 px-3">Date</th>
+                      <th className="py-2.5 px-3 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-surface-border">
+                    {payments.slice(0, 8).map((p) => (
+                      <tr key={p.id} className="hover:bg-surface-hover/60 transition-colors">
+                        <td className="py-2.5 px-3 font-mono font-bold text-brand-300">{p.receiptNumber}</td>
+                        <td className="py-2.5 px-3">
+                          <span className="font-semibold text-white">{p.memberName}</span>
+                          <span className="text-[11px] text-navy-400 font-mono block">{p.memberNumber}</span>
+                        </td>
+                        <td className="py-2.5 px-3 text-navy-200">{p.planName || 'General Fitness'}</td>
+                        <td className="py-2.5 px-3">
+                          <span className="uppercase text-[10px] font-semibold px-2 py-0.5 rounded bg-surface-elevated border border-surface-border text-navy-200">
+                            {p.paymentMethod}
+                          </span>
+                        </td>
+                        <td className="py-2.5 px-3 text-navy-400">{formatDate(p.date)}</td>
+                        <td className="py-2.5 px-3 text-right font-mono font-bold text-emerald-400">
+                          {formatCurrency(p.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </div>
       )}
 
-      {/* Tab 2: Members Report */}
+      {/* =========================================================================
+          TAB 2: MEMBERS AUDIT REPORT
+         ========================================================================= */}
       {activeTab === 'members' && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs text-navy-500">Total Members</span>
-              <p className="text-2xl font-bold text-navy-900 mt-1">{members.length}</p>
+            <div className="p-4 rounded-xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs text-navy-400">Total Registered</span>
+              <p className="text-2xl font-bold text-white mt-1">{members.length}</p>
             </div>
-            <div className="p-4 rounded-xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs text-emerald-600">Active</span>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">
+            <div className="p-4 rounded-xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs text-emerald-400">Active Passes</span>
+              <p className="text-2xl font-bold text-emerald-400 mt-1">
                 {members.filter((m) => m.status === 'active').length}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs text-amber-600">Expiring</span>
-              <p className="text-2xl font-bold text-amber-600 mt-1">
+            <div className="p-4 rounded-xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs text-amber-400">Expiring Soon (≤7d)</span>
+              <p className="text-2xl font-bold text-amber-400 mt-1">
                 {members.filter((m) => m.status === 'expiring').length}
               </p>
             </div>
-            <div className="p-4 rounded-xl bg-white border border-surface-border shadow-subtle">
-              <span className="text-xs text-rose-600">Expired</span>
-              <p className="text-2xl font-bold text-rose-600 mt-1">
+            <div className="p-4 rounded-xl bg-surface-card border border-surface-border shadow-subtle">
+              <span className="text-xs text-rose-400">Expired Members</span>
+              <p className="text-2xl font-bold text-rose-400 mt-1">
                 {members.filter((m) => m.status === 'expired').length}
               </p>
             </div>
           </div>
 
-          <Card title="Membership Plan Enrollments" subtitle="Distribution of active gym plans">
+          <Card title="Membership Plan Enrollments" subtitle="Distribution of active gym packages">
             <div className="divide-y divide-surface-border">
               {Array.from(new Set(members.map((m) => m.activePlanName || 'No Assigned Plan'))).map((pName) => {
                 const count = members.filter((m) => (m.activePlanName || 'No Assigned Plan') === pName).length;
@@ -257,10 +396,10 @@ export const ReportsPage: React.FC = () => {
                 return (
                   <div key={pName} className="py-3 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-semibold text-navy-900">{pName}</p>
-                      <p className="text-navy-500">{percentage}% of member base</p>
+                      <p className="font-semibold text-white">{pName}</p>
+                      <p className="text-navy-400">{percentage}% of member base</p>
                     </div>
-                    <span className="font-bold text-navy-800 text-sm">{count} members</span>
+                    <span className="font-bold text-brand-300 text-sm">{count} members</span>
                   </div>
                 );
               })}
@@ -269,13 +408,15 @@ export const ReportsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab 3: Attendance Report */}
+      {/* =========================================================================
+          TAB 3: ATTENDANCE AUDIT REPORT
+         ========================================================================= */}
       {activeTab === 'attendance' && (
         <Card title="Attendance Audit Summary" subtitle="Total verified check-in volume">
           <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-surface-bg border border-surface-border flex items-center justify-between text-xs">
-              <span className="text-navy-600 font-medium">Lifetime Total Check-ins Logged:</span>
-              <span className="font-bold text-navy-900 text-base">{attendance.length}</span>
+            <div className="p-4 rounded-xl bg-surface-elevated border border-surface-border flex items-center justify-between text-xs">
+              <span className="text-navy-300 font-medium">Lifetime Total Check-ins Logged:</span>
+              <span className="font-bold text-white text-base">{attendance.length}</span>
             </div>
 
             <Button

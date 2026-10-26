@@ -5,18 +5,24 @@ import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc, doc, updateDoc, getDoc } from 'firebase/firestore';
 
 export const staffService = {
-  async getStaff(gymId: string): Promise<StaffMember[]> {
+  async getStaff(gymId: string, operatorRole?: string): Promise<StaffMember[]> {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to access staff records.');
+    }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.getStaff(gymId);
+      return demoStore.getStaff(gymId, operatorRole);
     }
     const colRef = collection(db, 'gyms', gymId, 'staff');
     const snap = await getDocs(colRef);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() } as StaffMember));
   },
 
-  async addStaff(gymId: string, data: Omit<StaffMember, 'id' | 'gymId'>): Promise<StaffMember> {
+  async addStaff(gymId: string, data: Omit<StaffMember, 'id' | 'gymId'>, operatorRole?: string): Promise<StaffMember> {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to add staff records.');
+    }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addStaff(gymId, data);
+      return demoStore.addStaff(gymId, data, operatorRole);
     }
     const colRef = collection(db, 'gyms', gymId, 'staff');
     const newStaff = {
@@ -30,10 +36,14 @@ export const staffService = {
   async updateStaff(
     gymId: string,
     staffId: string,
-    updates: Partial<StaffMember>
+    updates: Partial<StaffMember>,
+    operatorRole?: string
   ): Promise<StaffMember> {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to update staff records.');
+    }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.updateStaff(gymId, staffId, updates);
+      return demoStore.updateStaff(gymId, staffId, updates, operatorRole);
     }
     const docRef = doc(db, 'gyms', gymId, 'staff', staffId);
     const safeUpdates = { ...updates };

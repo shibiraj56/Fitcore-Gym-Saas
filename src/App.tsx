@@ -18,6 +18,7 @@ import { StaffList } from './pages/staff/StaffList';
 import { ReportsPage } from './pages/reports/ReportsPage';
 import { GymSettings } from './pages/settings/GymSettings';
 import { UserProfilePage } from './pages/profile/UserProfile';
+import { NotificationDashboard } from './pages/notifications/NotificationDashboard';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { userProfile, currentGym, loading, error, isDemoMode } = useAuth();
@@ -51,7 +52,7 @@ function RoleRoute({
   allowedRoles: UserRole[];
   children: React.ReactNode;
 }) {
-  const { userProfile, isDemoMode, loading } = useAuth();
+  const { userProfile, loading } = useAuth();
 
   if (loading) {
     return null;
@@ -59,7 +60,7 @@ function RoleRoute({
 
   const role = (userProfile?.role || 'staff') as UserRole;
 
-  if (!isDemoMode && !allowedRoles.includes(role)) {
+  if (!allowedRoles.includes(role)) {
     return <Navigate to="/access-denied" replace />;
   }
 
@@ -101,7 +102,7 @@ export function App() {
               <Route
                 path="expenses"
                 element={
-                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                  <RoleRoute allowedRoles={['owner', 'manager']}>
                     <ExpensesList />
                   </RoleRoute>
                 }
@@ -109,7 +110,7 @@ export function App() {
               <Route
                 path="staff"
                 element={
-                  <RoleRoute allowedRoles={['owner', 'trainer']}>
+                  <RoleRoute allowedRoles={['owner']}>
                     <StaffList />
                   </RoleRoute>
                 }
@@ -117,15 +118,23 @@ export function App() {
               <Route
                 path="reports"
                 element={
-                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                  <RoleRoute allowedRoles={['owner', 'manager']}>
                     <ReportsPage />
+                  </RoleRoute>
+                }
+              />
+              <Route
+                path="notifications"
+                element={
+                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                    <NotificationDashboard />
                   </RoleRoute>
                 }
               />
               <Route
                 path="settings"
                 element={
-                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                  <RoleRoute allowedRoles={['owner']}>
                     <GymSettings />
                   </RoleRoute>
                 }

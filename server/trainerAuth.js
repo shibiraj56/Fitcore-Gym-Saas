@@ -14,6 +14,8 @@
  * 9. Explicit reactivation required for disabled accounts; never automatically re-enables users.
  */
 
+import fs from 'fs';
+import path from 'path';
 import crypto from 'crypto';
 import admin from 'firebase-admin';
 import { getApps, getApp, initializeApp, cert, applicationDefault } from 'firebase-admin/app';
@@ -36,6 +38,95 @@ export function setFirebaseAdminForTesting(instance) {
 }
 
 /**
+ * Normalizes and parses a Firebase Service Account key from JSON string,
+ * Base64-encoded string, or object, properly restoring private key newlines.
+ */
+export function parseServiceAccountCredential(input) {
+  if (!input) return null;
+  let parsed = input;
+
+  if (typeof parsed === 'string') {
+    let str = parsed.trim();
+    // Strip optional surrounding single/double quotes from env files
+    if ((str.startsWith('"') && str.endsWith('"')) || (str.startsWith("'") && str.endsWith("'"))) {
+      str = str.slice(1, -1).trim();
+    }
+    // Check if Base64 encoded
+    if (!str.startsWith('{')) {
+      try {
+        const decoded = Buffer.from(str, 'base64').toString('utf8').trim();
+        if (decoded.startsWith('{')) {
+          str = decoded;
+        }
+      } catch {}
+    }
+    try {
+      parsed = JSON.parse(str);
+    } catch (err) {
+      throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_KEY format: ' + err.message);
+    }
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    // Critical: Ensure private_key has actual newlines rather than escaped "\\n"
+    if (typeof parsed.private_key === 'string') {
+      parsed.private_key = parsed.private_key.replace(/\\n/g, '\n');
+    }
+    return parsed;
+  }
+
+  return null;
+}
+
+/**
+ * Loads environment variables from local .env.local or .env if not already set in process.env.
+ * Ensures local development scripts and API routes have access to configured credentials.
+ */
+export function ensureLocalEnvLoaded() {
+  if (
+    process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+    process.env.FIREBASE_SERVICE_ACCOUNT ||
+    process.env.FIREBASE_CREDENTIALS ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_KEY ||
+    process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+    process.env.FIREBASE_PRIVATE_KEY
+  ) {
+    return;
+  }
+
+  const envFiles = ['.env.local', '.env'];
+  for (const envFile of envFiles) {
+    try {
+      const fullPath = path.resolve(process.cwd(), envFile);
+      if (fs.existsSync(fullPath)) {
+        const content = fs.readFileSync(fullPath, 'utf8');
+        const lines = content.split(/\r?\n/);
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (!line || line.startsWith('#')) continue;
+          const eqIdx = line.indexOf('=');
+          if (eqIdx > 0) {
+            const key = line.slice(0, eqIdx).trim();
+            let val = line.slice(eqIdx + 1).trim();
+            if (
+              (val.startsWith('"') && val.endsWith('"')) ||
+              (val.startsWith("'") && val.endsWith("'"))
+            ) {
+              val = val.slice(1, -1);
+            }
+            if (process.env[key] === undefined) {
+              process.env[key] = val;
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore file reading errors
+    }
+  }
+}
+
+/**
  * Safely initializes and returns the Firebase Admin SDK application instance.
  * Fails securely if credentials are not configured in production.
  */
@@ -44,36 +135,72 @@ export function getFirebaseAdmin() {
     return testAdminOverride;
   }
 
+  ensureLocalEnvLoaded();
+
   let app;
   const existingApps = getApps();
   if (existingApps.length > 0) {
     app = getApp();
-  } else if (process.env.FIREBASE_SERVICE_ACCOUNT_KEY) {
-    try {
-      const sa = typeof process.env.FIREBASE_SERVICE_ACCOUNT_KEY === 'string'
-        ? JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
-        : process.env.FIREBASE_SERVICE_ACCOUNT_KEY;
-      app = initializeApp({
-        credential: cert(sa),
-        projectId: sa.project_id || process.env.VITE_FIREBASE_PROJECT_ID || 'sr-code-labs-gym-saas',
-      });
-    } catch (e) {
-      throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_KEY format: ' + e.message);
-    }
-  } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-    app = initializeApp({
-      credential: applicationDefault(),
-      projectId: process.env.VITE_FIREBASE_PROJECT_ID || 'sr-code-labs-gym-saas',
-    });
-  } else if (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) {
-    app = initializeApp({
-      projectId: process.env.VITE_FIREBASE_PROJECT_ID || 'sr-code-labs-gym-saas',
-    });
   } else {
-    // Fail securely: do not create unauthenticated instances or fall back to mock auth
-    throw new Error(
-      'Firebase Admin credentials not configured. FIREBASE_SERVICE_ACCOUNT_KEY must be set in the server environment.'
-    );
+    // 1. Check all standard service account key environment variable variants
+    const rawKey =
+      process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+      process.env.FIREBASE_SERVICE_ACCOUNT ||
+      process.env.FIREBASE_CREDENTIALS ||
+      process.env.GOOGLE_SERVICE_ACCOUNT_KEY ||
+      process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT;
+
+    const projectId =
+      process.env.VITE_FIREBASE_PROJECT_ID ||
+      process.env.FIREBASE_PROJECT_ID ||
+      'sr-code-labs-gym-saas';
+
+    if (rawKey) {
+      try {
+        const sa = parseServiceAccountCredential(rawKey);
+        if (sa) {
+          app = initializeApp({
+            credential: cert(sa),
+            projectId: sa.project_id || projectId,
+          });
+        }
+      } catch (e) {
+        throw new Error('Invalid FIREBASE_SERVICE_ACCOUNT_KEY format: ' + e.message);
+      }
+    } else if (
+      (process.env.FIREBASE_PRIVATE_KEY || process.env.FIREBASE_ADMIN_PRIVATE_KEY) &&
+      (process.env.FIREBASE_CLIENT_EMAIL || process.env.FIREBASE_ADMIN_CLIENT_EMAIL)
+    ) {
+      // 2. Check individual credentials environment variables
+      const rawPrivateKey = process.env.FIREBASE_PRIVATE_KEY || process.env.FIREBASE_ADMIN_PRIVATE_KEY;
+      const clientEmail = process.env.FIREBASE_CLIENT_EMAIL || process.env.FIREBASE_ADMIN_CLIENT_EMAIL;
+      const privateKey = rawPrivateKey.replace(/\\n/g, '\n');
+
+      app = initializeApp({
+        credential: cert({
+          projectId,
+          clientEmail,
+          privateKey,
+        }),
+        projectId,
+      });
+    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+      // 3. Application default credentials
+      app = initializeApp({
+        credential: applicationDefault(),
+        projectId,
+      });
+    } else if (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) {
+      // 4. Local Firebase emulator suite
+      app = initializeApp({
+        projectId,
+      });
+    } else {
+      // Fail securely: do not create unauthenticated instances or fall back to mock auth
+      throw new Error(
+        'Firebase Admin credentials not configured. FIREBASE_SERVICE_ACCOUNT_KEY must be set in the server environment.'
+      );
+    }
   }
 
   if (!app.firestore) {
@@ -207,6 +334,8 @@ export async function checkRateLimit(key, maxAttempts = 5, windowMs = 15 * 60 * 
 
     return { isRateLimited: false, remainingAttempts: maxAttempts - attempts };
   } catch (err) {
+    // Safe server-side diagnostics without leaking secrets
+    console.error(`[RateLimiter Diagnostic] checkRateLimit failed for key "${key}":`, err?.message || err);
     // FAIL CLOSED: Never authenticate if rate limiter is broken or unreachable
     throw new Error(`Rate limit check failed: ${err.message}`);
   }
@@ -214,6 +343,7 @@ export async function checkRateLimit(key, maxAttempts = 5, windowMs = 15 * 60 * 
 
 /**
  * Records a failed attempt in the shared Firestore rate limiter.
+ * Concurrency-safe & atomic using Firestore transactions in serverless deployments.
  * FAILS CLOSED: Throws on database failure.
  */
 export async function recordFailedAttempt(key, windowMs = 15 * 60 * 1000) {
@@ -221,15 +351,40 @@ export async function recordFailedAttempt(key, windowMs = 15 * 60 * 1000) {
     const app = getFirebaseAdmin();
     const db = app.firestore();
     const docRef = db.collection('system_rate_limits').doc(key);
-    const snap = await docRef.get();
     const now = Date.now();
 
+    // Use atomic transaction if supported by the Firestore instance (real Admin SDK)
+    if (typeof db.runTransaction === 'function') {
+      await db.runTransaction(async (transaction) => {
+        const snap = await transaction.get(docRef);
+        if (!snap.exists) {
+          transaction.set(docRef, { attempts: 1, lastAttempt: now });
+          return;
+        }
+
+        const data = snap.data() || {};
+        const lastAttempt = data.lastAttempt || 0;
+
+        if (now - lastAttempt > windowMs) {
+          transaction.set(docRef, { attempts: 1, lastAttempt: now });
+        } else {
+          transaction.set(docRef, {
+            attempts: (data.attempts || 0) + 1,
+            lastAttempt: now,
+          });
+        }
+      });
+      return;
+    }
+
+    // Direct fallback for testing/mock stores without runTransaction
+    const snap = await docRef.get();
     if (!snap.exists) {
       await docRef.set({ attempts: 1, lastAttempt: now });
       return;
     }
 
-    const data = snap.data();
+    const data = snap.data() || {};
     const lastAttempt = data.lastAttempt || 0;
 
     if (now - lastAttempt > windowMs) {
@@ -241,6 +396,8 @@ export async function recordFailedAttempt(key, windowMs = 15 * 60 * 1000) {
       });
     }
   } catch (err) {
+    // Safe server-side diagnostics without leaking secrets
+    console.error(`[RateLimiter Diagnostic] recordFailedAttempt failed for key "${key}":`, err?.message || err);
     // FAIL CLOSED
     throw new Error(`Rate limit update failed: ${err.message}`);
   }

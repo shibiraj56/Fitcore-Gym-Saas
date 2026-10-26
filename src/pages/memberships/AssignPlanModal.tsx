@@ -8,6 +8,7 @@ import { MembershipPlan } from '../../types/membership';
 import { useAuth } from '../../context/AuthContext';
 import { membershipService } from '../../services/membershipService';
 import { paymentService } from '../../services/paymentService';
+import { notificationService } from '../../services/notificationService';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -68,7 +69,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
       const gymId = currentGym?.id || 'young-fitness';
 
       // 1. Assign membership record
-      await membershipService.assignMembership(gymId, {
+      const assignedMbr = await membershipService.assignMembership(gymId, {
         memberId: member.id,
         memberName: member.fullName,
         memberNumber: member.memberNumber,
@@ -84,7 +85,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
 
       // 2. If recordPaymentNow is true, also create a payment record with receipt
       if (recordPaymentNow) {
-        await paymentService.recordPayment(gymId, {
+        const recordedPay = await paymentService.recordPayment(gymId, {
           memberId: member.id,
           memberName: member.fullName,
           memberNumber: member.memberNumber,
@@ -97,7 +98,24 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
           recordedBy: userProfile?.displayName || 'Reception',
           notes: `Membership renewal for ${selectedPlan.name}`,
         });
+
+        // Trigger WhatsApp verified invoice receipt notification
+        notificationService.triggerInvoiceReceipt({
+          gymId,
+          memberId: member.id,
+          receiptNumber: recordedPay.receiptNumber,
+          amount: price,
+          paymentMethod,
+          planName: selectedPlan.name,
+        });
       }
+
+      // Trigger WhatsApp welcome & plan confirmation notification
+      notificationService.triggerMemberWelcome({
+        gymId,
+        memberId: member.id,
+        membershipId: assignedMbr.id,
+      });
 
       success('Plan Assigned', `${selectedPlan.name} is now active for ${member.fullName} until ${endDate}.`);
       onSuccess();
@@ -174,9 +192,9 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
               id="recordPay"
               checked={recordPaymentNow}
               onChange={(e) => setRecordPaymentNow(e.target.checked)}
-              className="rounded border-surface-border text-brand-500 focus:ring-brand-500"
+              className="rounded border-surface-border bg-surface-elevated text-brand-500 focus:ring-brand-500"
             />
-            <label htmlFor="recordPay" className="text-xs font-semibold text-navy-800 cursor-pointer">
+            <label htmlFor="recordPay" className="text-xs font-semibold text-navy-200 cursor-pointer">
               Record receipt and mark as fully paid
             </label>
           </div>

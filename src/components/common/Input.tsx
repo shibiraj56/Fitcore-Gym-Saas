@@ -6,10 +6,11 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   helperText?: string;
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
+  rightElement?: React.ReactNode;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, helperText, leftIcon, rightIcon, className = '', id, ...props }, ref) => {
+  ({ label, error, helperText, leftIcon, rightIcon, rightElement, className = '', id, ...props }, ref) => {
     const inputId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
 
     return (
@@ -29,16 +30,21 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           <input
             ref={ref}
             id={inputId}
-            className={`w-full rounded-lg border bg-white px-3.5 py-2 text-sm text-navy-900 placeholder:text-navy-400 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 disabled:bg-surface-hover disabled:text-navy-400 ${
+            className={`w-full rounded-lg border bg-surface-elevated px-3.5 py-2 text-sm text-navy-50 placeholder:text-navy-400 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 disabled:bg-surface-hover disabled:text-navy-400 ${
               leftIcon ? 'pl-9' : ''
-            } ${rightIcon ? 'pr-9' : ''} ${
-              error ? 'border-rose-400 focus:ring-rose-400 focus:border-rose-400' : 'border-surface-border'
+            } ${rightIcon || rightElement ? 'pr-10' : ''} ${
+              error ? 'border-rose-500/80 focus:ring-rose-500/40 focus:border-rose-500' : 'border-surface-border'
             } ${className}`}
             {...props}
           />
-          {rightIcon && (
+          {rightIcon && !rightElement && (
             <div className="absolute right-3 pointer-events-none text-navy-400 flex items-center">
               {rightIcon}
+            </div>
+          )}
+          {rightElement && (
+            <div className="absolute right-2.5 flex items-center">
+              {rightElement}
             </div>
           )}
         </div>

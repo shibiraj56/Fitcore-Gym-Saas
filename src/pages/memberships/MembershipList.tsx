@@ -58,8 +58,8 @@ export const MembershipList: React.FC = () => {
       header: 'Member',
       render: (m) => (
         <div>
-          <p className="font-semibold text-navy-900 leading-tight">{m.memberName}</p>
-          <p className="text-[11px] text-navy-500 font-mono mt-0.5">{m.memberNumber}</p>
+          <p className="font-semibold text-white leading-tight">{m.memberName}</p>
+          <p className="text-[11px] text-navy-400 font-mono mt-0.5">{m.memberNumber}</p>
         </div>
       ),
     },
@@ -67,7 +67,7 @@ export const MembershipList: React.FC = () => {
       key: 'planName',
       header: 'Plan Package',
       render: (m) => (
-        <span className="font-medium text-navy-800 text-xs">{m.planName}</span>
+        <span className="font-medium text-navy-200 text-xs">{m.planName}</span>
       ),
     },
     {
@@ -75,11 +75,11 @@ export const MembershipList: React.FC = () => {
       header: 'Validity Period',
       render: (m) => (
         <div className="text-xs">
-          <p className="text-navy-700">
-            {formatDate(m.startDate)} <span className="text-navy-400">→</span> {formatDate(m.endDate)}
+          <p className="text-navy-300">
+            {formatDate(m.startDate)} <span className="text-navy-500">→</span> {formatDate(m.endDate)}
           </p>
           {m.endDate && (
-            <p className="text-[10px] text-navy-500">
+            <p className="text-[10px] text-navy-400">
               {getDaysUntilExpiry(m.endDate)} days remaining
             </p>
           )}
@@ -90,7 +90,7 @@ export const MembershipList: React.FC = () => {
       key: 'price',
       header: 'Price',
       render: (m) => (
-        <span className="font-bold text-navy-900 text-xs">{formatCurrency(m.price)}</span>
+        <span className="font-bold text-white text-xs">{formatCurrency(m.price)}</span>
       ),
     },
     {
@@ -121,7 +121,7 @@ export const MembershipList: React.FC = () => {
                 setIsAssignOpen(true);
               }
             }}
-            className="p-1.5 text-xs font-semibold text-brand-600 hover:text-brand-700 hover:bg-brand-50 rounded-lg transition-colors inline-flex items-center gap-1"
+            className="p-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Renew</span>
@@ -135,23 +135,23 @@ export const MembershipList: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Active Subscriptions</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Active Subscriptions</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Member subscription records & renewal tracking for {currentGym?.name}
           </p>
         </div>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-white p-3 rounded-xl border border-surface-border shadow-subtle">
+      <div className="flex items-center gap-1.5 bg-surface-card p-3 rounded-xl border border-surface-border shadow-subtle">
         {(['all', 'active', 'expiring', 'expired'] as const).map((st) => (
           <button
             key={st}
             onClick={() => setStatusFilter(st)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
               statusFilter === st
-                ? 'bg-navy-900 text-white shadow-subtle'
-                : 'text-navy-600 hover:bg-surface-hover'
+                ? 'bg-brand-500 text-white shadow-violet-subtle'
+                : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
             }`}
           >
             {st}

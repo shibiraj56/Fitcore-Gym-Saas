@@ -105,12 +105,12 @@ assert.ok(
 );
 console.log('✔ Member gymId immutability verified');
 
-// Check: Trainer role authorization helpers verified in rules
+// Check: Trainer role restriction in rules
 assert.ok(
-  rulesContent.includes('isGymTrainer(gymId)'),
-  'CRITICAL: Trainer role must be authorized for requested modules'
+  rulesContent.includes('allow update: if isGymOwner(gymId)'),
+  'CRITICAL: Facility settings update must be restricted to isGymOwner'
 );
-console.log('✔ Trainer role authorization helpers verified in rules');
+console.log('✔ Facility settings update restricted to Gym Owner (Trainers restricted)');
 
 // Check: Platform subscription fields protected from tenant modification
 assert.ok(
@@ -185,7 +185,7 @@ function evaluateRule(auth, method, pathSegments, resourceData, requestData) {
           'subscriptionExpiresAt', 'ownerUid', 'ownerEmail', 'isPlatformSuspended'
         ];
         
-        if (isOwner || isTrainer) {
+        if (isOwner) {
           for (const key of platformKeys) {
             if (requestData && requestData[key] !== undefined && (!resourceData || requestData[key] !== resourceData[key])) {
               return false; // Blocked from altering platform-controlled subscription/tenant fields
@@ -247,21 +247,21 @@ function evaluateRule(auth, method, pathSegments, resourceData, requestData) {
       if (method === 'update' || method === 'delete') return false; // Immutable!
     }
 
-    // 6. Expenses (Operating expenses accessible to Manager, Owner, and Trainer)
+    // 6. Expenses (Strictly restricted to Gym Owner & Manager - Trainers forbidden)
     if (subCol === 'expenses') {
-      if (method === 'read') return isOwner || isTrainer || isManager;
-      if (method === 'create') return (isOwner || isTrainer || isManager) && requestData.gymId === gymId && requestData.amount > 0;
-      if (method === 'update') return (isOwner || isTrainer) && requestData.amount > 0;
-      if (method === 'delete') return isOwner || isTrainer;
+      if (method === 'read') return isOwner || isManager;
+      if (method === 'create') return (isOwner || isManager) && requestData.gymId === gymId && requestData.amount > 0;
+      if (method === 'update') return (isOwner || isManager) && requestData.amount > 0;
+      if (method === 'delete') return isOwner;
     }
 
-    // 7. Staff & Trainer Management (Accessible to Owner and Trainer)
+    // 7. Staff & Trainer Management (Strictly restricted to Gym Owner - Trainers forbidden)
     if (subCol === 'staff') {
-      if (method === 'read') return true;
+      if (method === 'read') return isOwner || isManager;
       if (method === 'create' || method === 'update') {
-        return (isOwner || isTrainer) && requestData && requestData.gymId === gymId;
+        return isOwner && requestData && requestData.gymId === gymId;
       }
-      if (method === 'delete') return isOwner || isTrainer;
+      if (method === 'delete') return isOwner;
     }
   }
 
@@ -401,15 +401,20 @@ const tests = [
     expected: false,
   },
 
-  // --- TRAINER ACCESS: 6. Subscription & Facility Settings Module ---
+  // --- MODULE RESTRICTIONS: 6. Subscription & Facility Settings Module ---
   {
-    name: 'TRAINER ACCESS: Read facility / subscription settings (Permitted)',
+    name: 'TRAINER RESTRICTION: Read facility / subscription settings (Permitted for tenant context)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'read', ['gyms', 'young-fitness']),
     expected: true,
   },
   {
-    name: 'TRAINER ACCESS: Update gym facility settings (Permitted)',
+    name: 'TRAINER RESTRICTION: Update gym facility settings (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'update', ['gyms', 'young-fitness'], {}, { name: 'Young Fitness Pro Center', receiptPrefix: 'REC-YF-PRO', taxNumber: '36AABCU9603R1ZM' }),
+    expected: false,
+  },
+  {
+    name: 'OWNER ACCESS: Update gym facility settings (Permitted)',
+    run: () => evaluateRule({ uid: 'uid-owner-yf' }, 'update', ['gyms', 'young-fitness'], {}, { name: 'Young Fitness Pro Center', receiptPrefix: 'REC-YF-PRO', taxNumber: '36AABCU9603R1ZM' }),
     expected: true,
   },
   {
@@ -443,47 +448,67 @@ const tests = [
     expected: false,
   },
 
-  // --- TRAINER ACCESS: 7. Operating Expenses Module ---
+  // --- MODULE RESTRICTIONS: 7. Operating Expenses Module ---
   {
-    name: 'TRAINER ACCESS: Read gym operating expenses (Permitted)',
+    name: 'TRAINER RESTRICTION: Read gym operating expenses (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'read', ['gyms', 'young-fitness', 'expenses', 'exp-1']),
-    expected: true,
+    expected: false,
   },
   {
-    name: 'TRAINER ACCESS: Create gym operating expense (Permitted)',
+    name: 'TRAINER RESTRICTION: Create gym operating expense (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'create', ['gyms', 'young-fitness', 'expenses', 'exp-new'], null, { gymId: 'young-fitness', title: 'New Dumbbells', amount: 25000, category: 'equipment' }),
-    expected: true,
+    expected: false,
   },
   {
-    name: 'TRAINER ACCESS: Update gym operating expense (Permitted)',
+    name: 'TRAINER RESTRICTION: Update gym operating expense (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'update', ['gyms', 'young-fitness', 'expenses', 'exp-1'], { gymId: 'young-fitness', amount: 25000 }, { gymId: 'young-fitness', amount: 26000 }),
+    expected: false,
+  },
+  {
+    name: 'TRAINER RESTRICTION: Delete gym operating expense (Blocked)',
+    run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'delete', ['gyms', 'young-fitness', 'expenses', 'exp-1']),
+    expected: false,
+  },
+  {
+    name: 'OWNER ACCESS: Read gym operating expenses (Permitted)',
+    run: () => evaluateRule({ uid: 'uid-owner-yf' }, 'read', ['gyms', 'young-fitness', 'expenses', 'exp-1']),
     expected: true,
   },
   {
-    name: 'TRAINER ACCESS: Delete gym operating expense (Permitted)',
-    run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'delete', ['gyms', 'young-fitness', 'expenses', 'exp-1']),
+    name: 'OWNER ACCESS: Create gym operating expense (Permitted)',
+    run: () => evaluateRule({ uid: 'uid-owner-yf' }, 'create', ['gyms', 'young-fitness', 'expenses', 'exp-new'], null, { gymId: 'young-fitness', title: 'New Dumbbells', amount: 25000, category: 'equipment' }),
     expected: true,
   },
 
-  // --- TRAINER ACCESS: 8. Staff & Trainer Management Module ---
+  // --- MODULE RESTRICTIONS: 8. Staff & Trainer Management Module ---
   {
-    name: 'TRAINER ACCESS: Read staff directory (Permitted)',
+    name: 'TRAINER RESTRICTION: Read staff directory (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'read', ['gyms', 'young-fitness', 'staff', 'stf-1']),
-    expected: true,
+    expected: false,
   },
   {
-    name: 'TRAINER ACCESS: Add staff member in assigned gym (Permitted)',
+    name: 'TRAINER RESTRICTION: Add staff member in assigned gym (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'create', ['gyms', 'young-fitness', 'staff', 'stf-new'], null, { gymId: 'young-fitness', fullName: 'Rohit Sharma' }),
-    expected: true,
+    expected: false,
   },
   {
-    name: 'TRAINER ACCESS: Update staff member in assigned gym (Permitted)',
+    name: 'TRAINER RESTRICTION: Update staff member in assigned gym (Blocked)',
     run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'update', ['gyms', 'young-fitness', 'staff', 'stf-1'], { gymId: 'young-fitness' }, { gymId: 'young-fitness', designation: 'Senior Coach' }),
+    expected: false,
+  },
+  {
+    name: 'TRAINER RESTRICTION: Delete staff member in assigned gym (Blocked)',
+    run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'delete', ['gyms', 'young-fitness', 'staff', 'stf-1'], { gymId: 'young-fitness' }),
+    expected: false,
+  },
+  {
+    name: 'OWNER ACCESS: Read staff directory (Permitted)',
+    run: () => evaluateRule({ uid: 'uid-owner-yf' }, 'read', ['gyms', 'young-fitness', 'staff', 'stf-1']),
     expected: true,
   },
   {
-    name: 'TRAINER ACCESS: Delete staff member in assigned gym (Permitted)',
-    run: () => evaluateRule({ uid: 'uid-trainer-yf' }, 'delete', ['gyms', 'young-fitness', 'staff', 'stf-1'], { gymId: 'young-fitness' }),
+    name: 'OWNER ACCESS: Add staff member in assigned gym (Permitted)',
+    run: () => evaluateRule({ uid: 'uid-owner-yf' }, 'create', ['gyms', 'young-fitness', 'staff', 'stf-new'], null, { gymId: 'young-fitness', fullName: 'Rohit Sharma' }),
     expected: true,
   },
 

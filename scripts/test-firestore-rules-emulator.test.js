@@ -353,40 +353,47 @@ async function runEmulatorTestSuite() {
       date: '2026-01-02',
     }), true);
 
-    // Module 6: Facility Settings
+    // Module 6: Facility Settings (Trainer Restricted)
     await testCase('Trainer: Read assigned gym profile', trainerYf.doc('gyms/young-fitness').get(), true);
-    await testCase('Trainer: Update gym facility settings', trainerYf.doc('gyms/young-fitness').update({
+    await testCase('Trainer: Update gym facility settings (Denied)', trainerYf.doc('gyms/young-fitness').update({
+      tagline: 'Stronger Every Day',
+      phone: '5559876543',
+      receiptPrefix: 'YF2-',
+    }), false);
+    await testCase('Owner: Update gym facility settings (Allowed)', ownerYf.doc('gyms/young-fitness').update({
       tagline: 'Stronger Every Day',
       phone: '5559876543',
       receiptPrefix: 'YF2-',
     }), true);
 
-    // Module 7: Operating Expenses (Trainer Full Access)
-    await testCase('Trainer: Read operating expenses in assigned gym', trainerYf.doc('gyms/young-fitness/expenses/exp-1').get(), true);
-    await testCase('Trainer: Create operating expense in assigned gym', trainerYf.doc('gyms/young-fitness/expenses/exp-2').set({
+    // Module 7: Operating Expenses (Trainer Restricted)
+    await testCase('Trainer: Read operating expenses in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/expenses/exp-1').get(), false);
+    await testCase('Trainer: Create operating expense in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/expenses/exp-2').set({
       id: 'exp-2',
       gymId: 'young-fitness',
       title: 'Dumbbell Set 10-25kg',
       amount: 150,
       category: 'equipment',
-    }), true);
-    await testCase('Trainer: Update operating expense in assigned gym', trainerYf.doc('gyms/young-fitness/expenses/exp-1').update({
+    }), false);
+    await testCase('Trainer: Update operating expense in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/expenses/exp-1').update({
       amount: 45,
-    }), true);
-    await testCase('Trainer: Delete operating expense in assigned gym', trainerYf.doc('gyms/young-fitness/expenses/exp-2').delete(), true);
+    }), false);
+    await testCase('Trainer: Delete operating expense in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/expenses/exp-2').delete(), false);
+    await testCase('Owner: Read operating expenses in assigned gym (Allowed)', ownerYf.doc('gyms/young-fitness/expenses/exp-1').get(), true);
 
-    // Module 8: Staff & Trainer Management (Trainer Full Access)
-    await testCase('Trainer: Read staff team in assigned gym', trainerYf.doc('gyms/young-fitness/staff/stf-1').get(), true);
-    await testCase('Trainer: Add staff member in assigned gym', trainerYf.doc('gyms/young-fitness/staff/stf-2').set({
+    // Module 8: Staff & Trainer Management (Trainer Restricted)
+    await testCase('Trainer: Read staff team in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/staff/stf-1').get(), false);
+    await testCase('Trainer: Add staff member in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/staff/stf-2').set({
       id: 'stf-2',
       gymId: 'young-fitness',
       fullName: 'Assistant Trainer',
       phone: '1122334455',
-    }), true);
-    await testCase('Trainer: Update staff member in assigned gym', trainerYf.doc('gyms/young-fitness/staff/stf-1').update({
+    }), false);
+    await testCase('Trainer: Update staff member in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/staff/stf-1').update({
       fullName: 'Lead Operations',
-    }), true);
-    await testCase('Trainer: Delete staff member in assigned gym', trainerYf.doc('gyms/young-fitness/staff/stf-2').delete(), true);
+    }), false);
+    await testCase('Trainer: Delete staff member in assigned gym (Denied)', trainerYf.doc('gyms/young-fitness/staff/stf-2').delete(), false);
+    await testCase('Owner: Read staff team in assigned gym (Allowed)', ownerYf.doc('gyms/young-fitness/staff/stf-1').get(), true);
 
     // 3. Immutability & Protection Constraints
     await testCase('Financial Immutability: Trainer modifying payment record (Denied)', trainerYf.doc('gyms/young-fitness/payments/pay-1').update({

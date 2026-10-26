@@ -105,12 +105,12 @@ export const AttendancePage: React.FC = () => {
       header: 'Member Name',
       render: (a) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 flex items-center justify-center font-bold text-xs">
+          <div className="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/40 text-brand-300 flex items-center justify-center font-bold text-xs shadow-violet-subtle">
             {a.memberName.charAt(0)}
           </div>
           <div>
-            <p className="font-semibold text-navy-900 leading-tight">{a.memberName}</p>
-            <p className="text-[11px] text-navy-500 font-mono mt-0.5">{a.memberNumber}</p>
+            <p className="font-semibold text-white leading-tight">{a.memberName}</p>
+            <p className="text-[11px] text-navy-400 font-mono mt-0.5">{a.memberNumber}</p>
           </div>
         </div>
       ),
@@ -119,7 +119,7 @@ export const AttendancePage: React.FC = () => {
       key: 'checkInTime',
       header: 'Entry Time',
       render: (a) => (
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-navy-800">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-navy-200">
           <Clock className="w-3.5 h-3.5 text-navy-400" />
           <span>{formatTime(a.checkInTime)}</span>
         </div>
@@ -136,7 +136,7 @@ export const AttendancePage: React.FC = () => {
       key: 'checkedInBy',
       header: 'Desk Staff',
       render: (a) => (
-        <span className="text-xs text-navy-600">{a.checkedInBy || 'Front Desk'}</span>
+        <span className="text-xs text-navy-400">{a.checkedInBy || 'Front Desk'}</span>
       ),
     },
   ];
@@ -145,34 +145,34 @@ export const AttendancePage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Front Desk Attendance</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Front Desk Attendance</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Rapid reception check-in and access control for {currentGym?.name}
           </p>
         </div>
 
         {/* Date Filter */}
-        <div className="flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-surface-border shadow-subtle text-xs">
-          <Calendar className="w-4 h-4 text-navy-500" />
-          <span className="text-navy-600 font-medium">Date:</span>
+        <div className="flex items-center gap-2 bg-surface-card px-3 py-1.5 rounded-xl border border-surface-border shadow-subtle text-xs">
+          <Calendar className="w-4 h-4 text-navy-400" />
+          <span className="text-navy-300 font-medium">Date:</span>
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="text-navy-900 font-semibold focus:outline-none"
+            className="text-white bg-transparent font-semibold focus:outline-none"
           />
         </div>
       </div>
 
       {/* Reception Fast Check-in Terminal */}
-      <div className="bg-white border border-surface-border rounded-2xl p-6 shadow-subtle">
+      <div className="bg-surface-card border border-surface-border rounded-2xl p-6 shadow-subtle">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-navy-700">
-            <UserCheck className="w-4 h-4 text-brand-600" />
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand-300">
+            <UserCheck className="w-4 h-4 text-brand-400" />
             <span>Fast Check-in Terminal</span>
           </div>
-          <span className="text-xs text-navy-500">
-            Today's Check-ins: <strong className="text-brand-600">{todayRecords.length}</strong>
+          <span className="text-xs text-navy-400">
+            Today's Check-ins: <strong className="text-brand-400">{todayRecords.length}</strong>
           </span>
         </div>
 
@@ -184,16 +184,16 @@ export const AttendancePage: React.FC = () => {
               value={searchMemberQuery}
               onChange={(e) => setSearchMemberQuery(e.target.value)}
               placeholder="Search member by name, member number (e.g. YF-1001), or phone..."
-              className="w-full pl-12 pr-4 py-3 text-sm rounded-xl border border-surface-border bg-surface-bg focus:bg-white text-navy-900 placeholder:text-navy-400 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all shadow-inner"
+              className="w-full pl-12 pr-4 py-3 text-sm rounded-xl border border-surface-border bg-surface-elevated focus:bg-[#201D2B] text-white placeholder:text-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all shadow-inner"
               autoFocus
             />
           </div>
 
           {/* Instant Search Results Dropdown */}
           {searchMemberQuery.trim() && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-surface-border shadow-dropdown z-30 max-h-72 overflow-y-auto divide-y divide-surface-border">
+            <div className="absolute top-full left-0 right-0 mt-2 bg-[#201D2B] rounded-xl border border-surface-border shadow-dropdown z-30 max-h-72 overflow-y-auto divide-y divide-surface-border">
               {searchedMembers.length === 0 ? (
-                <div className="p-4 text-center text-xs text-navy-500">
+                <div className="p-4 text-center text-xs text-navy-400">
                   No registered members match "{searchMemberQuery}".
                 </div>
               ) : (
@@ -202,18 +202,18 @@ export const AttendancePage: React.FC = () => {
                   return (
                     <div
                       key={member.id}
-                      className="p-3 hover:bg-surface-hover flex items-center justify-between transition-colors text-xs"
+                      className="p-3 hover:bg-[#292536] flex items-center justify-between transition-colors text-xs"
                     >
                       <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-brand-50 text-brand-700 flex items-center justify-center font-bold text-xs">
+                        <div className="w-9 h-9 rounded-full bg-brand-500/20 text-brand-300 flex items-center justify-center font-bold text-xs">
                           {member.fullName.charAt(0)}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-navy-900 text-sm">{member.fullName}</span>
+                            <span className="font-bold text-white text-sm">{member.fullName}</span>
                             <Badge variant={member.status}>{member.status}</Badge>
                           </div>
-                          <p className="text-navy-500 font-mono mt-0.5">
+                          <p className="text-navy-400 font-mono mt-0.5">
                             {member.memberNumber} • {formatPhone(member.phone)} • {member.activePlanName || 'No Plan'}
                           </p>
                         </div>
@@ -221,7 +221,7 @@ export const AttendancePage: React.FC = () => {
 
                       <div className="flex items-center gap-2">
                         {alreadyCheckedIn ? (
-                          <span className="text-xs text-emerald-600 font-medium px-2 py-1 bg-emerald-50 rounded-lg border border-emerald-200">
+                          <span className="text-xs text-emerald-400 font-medium px-2 py-1 bg-emerald-500/15 rounded-lg border border-emerald-500/30">
                             Already In Today
                           </span>
                         ) : (

@@ -19,9 +19,11 @@ import {
   X,
   Sparkles,
   LogOut,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { DEMO_GYMS } from '../../data/demoData';
+import { GymStackIcon } from '../common/GymStackLogo';
 
 interface SidebarProps {
   isMobileOpen: boolean;
@@ -40,20 +42,25 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
 
   const currentRole = userProfile?.role || 'owner';
 
-  const allNavItems = [
+  const operationalNavItems = [
     { label: 'Overview', to: '/', icon: LayoutDashboard, roles: ['owner', 'manager', 'staff', 'trainer'] },
     { label: 'Members', to: '/members', icon: Users, roles: ['owner', 'manager', 'staff', 'trainer'] },
     { label: 'Workout Plans', to: '/plans', icon: Tags, roles: ['owner', 'manager', 'trainer'] },
-    { label: 'Billing', to: '/memberships', icon: CreditCard, roles: ['owner', 'manager', 'staff', 'trainer'] },
     { label: 'Attendance', to: '/attendance', icon: UserCheck, roles: ['owner', 'manager', 'staff', 'trainer'] },
-    { label: 'Payments', to: '/payments', icon: Receipt, roles: ['owner', 'manager', 'staff', 'trainer'] },
-    { label: 'Subscription Settings', to: '/settings', icon: Settings, roles: ['owner', 'manager', 'trainer'] },
-    { label: 'Expenses', to: '/expenses', icon: TrendingDown, roles: ['owner', 'manager', 'trainer'] },
-    { label: 'Staff', to: '/staff', icon: UserCog, roles: ['owner', 'trainer'] },
-    { label: 'Reports', to: '/reports', icon: BarChart3, roles: ['owner', 'manager', 'trainer'] },
   ];
 
-  const navItems = allNavItems.filter((item) => item.roles.includes(currentRole));
+  const commercialNavItems = [
+    { label: 'Billing', to: '/memberships', icon: CreditCard, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'Payments', to: '/payments', icon: Receipt, roles: ['owner', 'manager', 'staff', 'trainer'] },
+    { label: 'WhatsApp Alerts', to: '/notifications', icon: MessageSquare, roles: ['owner', 'manager', 'trainer'] },
+    { label: 'Subscription Settings', to: '/settings', icon: Settings, roles: ['owner'] },
+    { label: 'Expenses', to: '/expenses', icon: TrendingDown, roles: ['owner', 'manager'] },
+    { label: 'Staff', to: '/staff', icon: UserCog, roles: ['owner'] },
+    { label: 'Reports', to: '/reports', icon: BarChart3, roles: ['owner', 'manager'] },
+  ];
+
+  const allowedOperational = operationalNavItems.filter((item) => item.roles.includes(currentRole));
+  const allowedCommercial = commercialNavItems.filter((item) => item.roles.includes(currentRole));
 
   const handleTenantSwitch = (gymId: string) => {
     switchDemoTenant(gymId);
@@ -61,25 +68,27 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
   };
 
   const navContent = (
-    <div className="flex flex-col h-full bg-navy-900 text-white select-none">
+    <div className="flex flex-col h-full bg-[#100F17] text-white select-none">
       {/* Brand Header */}
-      <div className="p-5 border-b border-navy-800">
+      <div className="p-5 border-b border-[#302B3C]">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-600 to-brand-500 flex items-center justify-center font-bold text-white shadow-lg tracking-wider text-sm ring-2 ring-brand-500/20">
-              SR
-            </div>
+            <GymStackIcon size="lg" variant="gradient" className="shadow-violet-subtle" />
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-bold tracking-tight text-white text-sm">SR CODE LABS</span>
+                <span className="font-extrabold tracking-tight text-white text-base font-sans">
+                  Gym<span className="text-brand-400">Stack</span>
+                </span>
               </div>
-              <span className="text-[11px] text-navy-400 font-medium block">FitCore Gym SaaS</span>
+              <span className="text-[10px] text-navy-400 font-bold tracking-wider uppercase block">
+                Gym Management
+              </span>
             </div>
           </div>
           {/* Close for mobile */}
           <button
             onClick={() => setIsMobileOpen(false)}
-            className="md:hidden p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-navy-800 transition-colors"
+            className="md:hidden p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -93,14 +102,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
                 setGymDropdownOpen(!gymDropdownOpen);
               }
             }}
-            className={`w-full flex items-center justify-between p-2.5 rounded-xl bg-navy-800/80 border border-navy-700/60 transition-all text-left ${
-              isDemoMode ? 'cursor-pointer hover:bg-navy-800 group' : 'cursor-default'
+            className={`w-full flex items-center justify-between p-2.5 rounded-xl bg-[#17151F] border border-[#302B3C] transition-all text-left ${
+              isDemoMode ? 'cursor-pointer hover:bg-[#201D2B] hover:border-brand-500/40 group shadow-subtle' : 'cursor-default'
             }`}
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-brand-500/10 border border-brand-500/30 flex items-center justify-center text-brand-500 flex-shrink-0">
-                <Building2 className="w-4 h-4" />
-              </div>
+              {currentGym?.logoUrl ? (
+                <div className="w-8 h-8 rounded-lg bg-[#100F17] border border-[#302B3C] flex items-center justify-center p-1 flex-shrink-0 overflow-hidden shadow-sm">
+                  <img
+                    src={currentGym.logoUrl}
+                    alt={currentGym.name}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                </div>
+              ) : (
+                <div className="w-8 h-8 rounded-lg bg-brand-500/15 border border-brand-500/30 flex items-center justify-center text-brand-400 flex-shrink-0 font-bold text-xs">
+                  {currentGym?.code || 'GS'}
+                </div>
+              )}
               <div className="truncate">
                 <p className="text-xs font-semibold text-white truncate leading-tight">
                   {currentGym?.name || 'Select Gym'}
@@ -117,11 +136,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
 
           {/* Tenant Switcher Dropdown (Strictly available in Demo Preview Mode only) */}
           {isDemoMode && gymDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-2 bg-navy-800 rounded-xl border border-navy-700 shadow-xl z-30 p-1.5">
+            <div className="absolute top-full left-0 right-0 mt-2 bg-[#201D2B] rounded-xl border border-[#302B3C] shadow-2xl z-30 p-1.5">
               <div className="px-2.5 py-1 text-[10px] font-semibold text-navy-400 uppercase tracking-wider flex items-center justify-between">
                 <span>Demo Tenants</span>
                 {isDemoMode && (
-                  <span className="text-[9px] bg-brand-500/20 text-brand-400 px-1.5 py-0.5 rounded font-mono">
+                  <span className="text-[9px] bg-brand-500/20 text-brand-300 px-1.5 py-0.5 rounded font-mono border border-brand-500/30">
                     LIVE DEMO
                   </span>
                 )}
@@ -132,12 +151,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
                   onClick={() => handleTenantSwitch(gym.id)}
                   className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all ${
                     currentGym?.id === gym.id
-                      ? 'bg-brand-500 text-white'
-                      : 'text-navy-300 hover:bg-navy-700/80 hover:text-white'
+                      ? 'bg-brand-500 text-white shadow-violet-subtle'
+                      : 'text-navy-300 hover:bg-[#292536] hover:text-white'
                   }`}
                 >
                   <div className="flex items-center gap-2 truncate">
-                    <span className="font-mono text-[10px] uppercase font-bold opacity-80">{gym.code}</span>
+                    {gym.logoUrl ? (
+                      <div className="w-5 h-5 rounded bg-[#100F17] p-0.5 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        <img src={gym.logoUrl} alt={gym.name} className="max-w-full max-h-full object-contain" />
+                      </div>
+                    ) : (
+                      <span className="font-mono text-[10px] uppercase font-bold opacity-80">{gym.code}</span>
+                    )}
                     <span className="truncate">{gym.name}</span>
                   </div>
                   {currentGym?.id === gym.id && <Check className="w-3.5 h-3.5" />}
@@ -149,45 +174,79 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
       </div>
 
       {/* Navigation Items */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-navy-400">
-          Management
-        </div>
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              onClick={() => setIsMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all group ${
-                  isActive
-                    ? 'bg-brand-500 text-white shadow-subtle'
-                    : 'text-navy-300 hover:text-white hover:bg-navy-800'
-                }`
-              }
-            >
-              <Icon className="w-4 h-4 flex-shrink-0" />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
+        {/* Operations Section */}
+        {allowedOperational.length > 0 && (
+          <div className="space-y-1">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">
+              Operations
+            </div>
+            {allowedOperational.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setIsMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all group ${
+                      isActive
+                        ? 'bg-brand-500/20 text-white border-l-2 border-brand-400 font-semibold shadow-violet-subtle'
+                        : 'text-navy-300 hover:text-white hover:bg-[#201D2B]'
+                    }`
+                  }
+                >
+                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Commercial & Governance Section */}
+        {allowedCommercial.length > 0 && (
+          <div className="space-y-1">
+            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-navy-400">
+              Commercial & Finance
+            </div>
+            {allowedCommercial.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setIsMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all group ${
+                      isActive
+                        ? 'bg-brand-500/20 text-white border-l-2 border-brand-400 font-semibold shadow-violet-subtle'
+                        : 'text-navy-300 hover:text-white hover:bg-[#201D2B]'
+                    }`
+                  }
+                >
+                  <Icon className="w-4 h-4 flex-shrink-0" />
+                  <span>{item.label}</span>
+                </NavLink>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* Support & Footer */}
-      <div className="p-3 border-t border-navy-800 space-y-2">
+      <div className="p-3 border-t border-[#302B3C] space-y-2">
         {isDemoMode && (
           <button
             onClick={handleExitDemo}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 text-brand-400 hover:text-brand-300 border border-navy-700 text-xs font-semibold transition-all shadow-subtle group"
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-[#201D2B] hover:bg-[#292536] text-brand-300 border border-[#302B3C] text-xs font-semibold transition-all shadow-subtle group"
           >
             <LogOut className="w-3.5 h-3.5 text-brand-400 group-hover:translate-x-0.5 transition-transform" />
             <span>Exit Demo Mode</span>
           </button>
         )}
 
-        <div className="p-3 rounded-xl bg-gradient-to-br from-navy-800 to-navy-800/40 border border-navy-700/60">
+        <div className="p-3 rounded-xl bg-[#17151F] border border-[#302B3C]">
           <div className="flex items-center gap-2 text-brand-400 text-xs font-semibold">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Multi-Tenant Ready</span>
@@ -197,12 +256,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
           </p>
         </div>
 
-        <div className="flex items-center justify-between px-3 py-2 text-xs text-navy-400">
-          <span className="flex items-center gap-2">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Support v1.0</span>
+        <div className="flex items-center justify-between px-3 py-2 text-[11px] text-navy-400">
+          <span className="flex items-center gap-1.5 font-medium text-navy-300">
+            <span className="w-1.5 h-1.5 rounded-full bg-brand-400 shadow-violet-subtle" />
+            <span>GymStack v2.0</span>
           </span>
-          <span className="font-mono text-[10px] text-navy-500">SR CL</span>
+          <span className="text-[10px] text-navy-500">
+            by <strong className="font-semibold text-navy-400">SR CODE LABS</strong>
+          </span>
         </div>
       </div>
     </div>
@@ -211,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen 
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 flex-col flex-shrink-0 h-screen sticky top-0 border-r border-navy-800 z-20">
+      <aside className="hidden md:flex w-64 flex-col flex-shrink-0 h-[100dvh] max-h-screen sticky top-0 border-r border-[#302B3C] z-20">
         {navContent}
       </aside>
 

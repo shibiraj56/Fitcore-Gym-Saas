@@ -2,7 +2,7 @@ import { Member } from '../types/member';
 import { demoStore } from '../data/demoStore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
-import { collection, doc, getDocs, getDoc, addDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, getDoc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 
 export const memberService = {
   async getMembers(gymId: string): Promise<Member[]> {
@@ -26,25 +26,50 @@ export const memberService = {
 
   async addMember(
     gymId: string,
-    data: Omit<Member, 'id' | 'gymId' | 'memberNumber' | 'createdAt'>
+    data: Omit<Member, 'id' | 'gymId' | 'createdAt'> & { memberNumber: string }
   ): Promise<Member> {
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addMember(gymId, data);
+    const rawMemberNumber = data.memberNumber?.trim();
+    if (!rawMemberNumber) {
+      throw new Error('Member ID is required.');
     }
 
-    // Get current members to generate sequential member ID
-    const gymMembers = await this.getMembers(gymId);
-    const seq = 1000 + gymMembers.length + 1;
-    const memberNumber = `MEM-${seq}`;
+    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+      return demoStore.addMember(gymId, { ...data, memberNumber: rawMemberNumber });
+    }
 
+    // 1. Tenant-scoped pre-check for duplicate Member ID within this gym
     const colRef = collection(db, 'gyms', gymId, 'members');
-    const newMemberData = {
+    const existingSnap = await getDocs(colRef);
+    const isDuplicate = existingSnap.docs.some((d) => {
+      const num = (d.data() as Member).memberNumber;
+      return typeof num === 'string' && num.trim().toLowerCase() === rawMemberNumber.toLowerCase();
+    });
+
+    if (isDuplicate) {
+      throw new Error(`A member with ID "${rawMemberNumber}" already exists in this gym.`);
+    }
+
+    // 2. Deterministic document reference for transaction-level concurrency control
+    const sanitizedKey = encodeURIComponent(rawMemberNumber.toUpperCase()).replace(/%/g, '_');
+    const docId = `mem_${sanitizedKey}`;
+    const docRef = doc(db, 'gyms', gymId, 'members', docId);
+
+    const newMemberData: Omit<Member, 'id'> = {
       ...data,
       gymId,
-      memberNumber,
+      memberNumber: rawMemberNumber, // Preserve exact user input
       createdAt: new Date().toISOString(),
     };
-    const docRef = await addDoc(colRef, newMemberData);
+
+    // 3. Atomic transaction write to guarantee uniqueness and prevent race conditions
+    await runTransaction(db, async (transaction) => {
+      const existingDoc = await transaction.get(docRef);
+      if (existingDoc.exists()) {
+        throw new Error(`A member with ID "${rawMemberNumber}" already exists in this gym.`);
+      }
+      transaction.set(docRef, newMemberData);
+    });
+
     return { id: docRef.id, ...newMemberData } as Member;
   },
 

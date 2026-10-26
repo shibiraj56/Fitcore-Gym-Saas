@@ -28,7 +28,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed select-none active:scale-[0.99]';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-all focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-offset-[#0B0A10] disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.99]';
 
     const sizeStyles = {
       sm: 'text-xs px-3 py-1.5 gap-1.5 h-8',
@@ -38,15 +38,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
     const variantStyles = {
       primary:
-        'bg-brand-500 hover:bg-brand-600 text-white shadow-subtle focus:ring-brand-500 border border-brand-600/30',
+        'bg-gradient-to-r from-brand-600 to-brand-500 hover:from-brand-500 hover:to-brand-400 text-white shadow-violet-subtle hover:shadow-violet-glow focus:ring-brand-500/50 border border-brand-400/30',
       secondary:
-        'bg-navy-900 hover:bg-navy-800 text-white shadow-subtle focus:ring-navy-900',
+        'bg-surface-elevated hover:bg-surface-hover text-navy-50 border border-surface-border hover:border-brand-500/30 shadow-subtle focus:ring-surface-border',
       outline:
-        'border border-surface-border bg-white hover:bg-surface-hover text-navy-800 shadow-subtle focus:ring-navy-400',
+        'border border-surface-border bg-surface-card hover:bg-surface-hover text-navy-50 hover:border-brand-500/40 shadow-subtle focus:ring-brand-500/30',
       ghost:
-        'bg-transparent hover:bg-surface-hover text-navy-700 focus:ring-navy-300',
+        'bg-transparent hover:bg-surface-hover text-navy-200 hover:text-white focus:ring-brand-500/20',
       danger:
-        'bg-rose-600 hover:bg-rose-700 text-white shadow-subtle focus:ring-rose-500',
+        'bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 hover:border-rose-500/50 shadow-subtle focus:ring-rose-500/40',
     };
 
     return (

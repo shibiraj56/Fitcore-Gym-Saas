@@ -24,6 +24,8 @@ export interface Member {
   activePlanName?: string;
   planExpiryDate?: string; // YYYY-MM-DD
   notes?: string;
+  whatsappOptOut?: boolean;
+  whatsappOptOutDate?: string;
   createdAt: string;
   updatedAt?: string;
 }

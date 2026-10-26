@@ -7,6 +7,10 @@ export const AUTHORITATIVE_GYM_IDS: readonly string[];
 
 export function setFirebaseAdminForTesting(instance: any): void;
 
+export function parseServiceAccountCredential(input: any): any;
+
+export function ensureLocalEnvLoaded(): void;
+
 export function getFirebaseAdmin(): any;
 
 export interface PasswordComplexityResult {

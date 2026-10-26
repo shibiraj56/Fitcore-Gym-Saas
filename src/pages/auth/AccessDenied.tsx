@@ -8,19 +8,19 @@ export const AccessDenied: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-surface-bg flex items-center justify-center p-4">
-      <div className="max-w-md w-full bg-white rounded-2xl shadow-dropdown border border-surface-border p-8 text-center">
-        <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center mx-auto mb-4">
+      <div className="max-w-md w-full bg-surface-elevated rounded-2xl shadow-dropdown border border-surface-border p-8 text-center">
+        <div className="w-14 h-14 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto mb-4">
           <ShieldAlert className="w-8 h-8" />
         </div>
-        <h2 className="text-xl font-bold text-navy-900">Access Restricted</h2>
-        <p className="text-xs text-navy-600 mt-2 leading-relaxed">
+        <h2 className="text-xl font-bold text-white">Access Restricted</h2>
+        <p className="text-xs text-navy-300 mt-2 leading-relaxed">
           {error ||
             'Your authenticated account is not authorized to access this tenant, or your account profile is missing or inactive.'}
         </p>
 
-        <div className="mt-6 p-4 rounded-xl bg-surface-bg border border-surface-border text-left text-xs space-y-1.5 text-navy-600">
-          <p className="font-semibold text-navy-800">Why am I seeing this?</p>
-          <ul className="list-disc pl-4 space-y-1 text-navy-500">
+        <div className="mt-6 p-4 rounded-xl bg-surface-card border border-surface-border text-left text-xs space-y-1.5 text-navy-300">
+          <p className="font-semibold text-white">Why am I seeing this?</p>
+          <ul className="list-disc pl-4 space-y-1 text-navy-400">
             <li>Your user record in Firestore has no valid gym assignment (`gymId`).</li>
             <li>Your account status is marked as inactive by the gym owner.</li>
             <li>Direct client-controlled gym switching is strictly prohibited for security.</li>

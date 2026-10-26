@@ -180,9 +180,9 @@ export const AddEditStaffModal: React.FC<AddEditStaffModalProps> = ({
             id="staffActive"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="rounded border-surface-border text-brand-500 focus:ring-brand-500"
+            className="rounded border-surface-border bg-surface-elevated text-brand-500 focus:ring-brand-500"
           />
-          <label htmlFor="staffActive" className="text-xs font-semibold text-navy-800 cursor-pointer">
+          <label htmlFor="staffActive" className="text-xs font-semibold text-navy-200 cursor-pointer">
             Active employee on duty
           </label>
         </div>

@@ -328,6 +328,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reloadProfile = async () => {
     if (isDemoMode && currentGym) {
       loadDemoUserAndGym(currentGym.id);
+    } else if (isFirebaseConfigured && db && currentGym) {
+      try {
+        const gymRef = doc(db, 'gyms', currentGym.id);
+        const snap = await getDoc(gymRef);
+        if (snap.exists()) {
+          setCurrentGym(snap.data() as Gym);
+        }
+      } catch (err) {
+        console.error('Failed to reload gym settings:', err);
+      }
     }
   };
 

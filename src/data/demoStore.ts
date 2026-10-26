@@ -4,6 +4,7 @@ import { AttendanceRecord } from '../types/attendance';
 import { Payment, Expense } from '../types/finance';
 import { StaffMember } from '../types/staff';
 import { Gym } from '../types/gym';
+import { WhatsAppNotificationConfig, WhatsAppNotificationRecord } from '../types/notification';
 import {
   DEMO_GYMS,
   INITIAL_MEMBERS,
@@ -13,6 +14,8 @@ import {
   INITIAL_PAYMENTS,
   INITIAL_EXPENSES,
   INITIAL_STAFF,
+  INITIAL_WHATSAPP_CONFIGS,
+  INITIAL_NOTIFICATIONS,
 } from './demoData';
 
 const STORAGE_KEY_PREFIX = 'sr_gym_saas_';
@@ -35,7 +38,16 @@ function setStoredItem<T>(key: string, data: T): void {
 }
 
 class DemoDataStore {
-  private gyms: Gym[] = getStoredItem('gyms', DEMO_GYMS);
+  private gyms: Gym[] = (() => {
+    const stored = getStoredItem<Gym[]>('gyms', DEMO_GYMS);
+    return stored.map((g) => {
+      const defaultGym = DEMO_GYMS.find((dg) => dg.id === g.id);
+      if (defaultGym && !g.logoUrl && defaultGym.logoUrl) {
+        return { ...g, logoUrl: defaultGym.logoUrl };
+      }
+      return g;
+    });
+  })();
   private members: Member[] = getStoredItem('members', INITIAL_MEMBERS);
   private plans: MembershipPlan[] = getStoredItem('plans', INITIAL_PLANS);
   private memberships: MemberMembership[] = getStoredItem('memberships', INITIAL_MEMBERSHIPS);
@@ -43,6 +55,14 @@ class DemoDataStore {
   private payments: Payment[] = getStoredItem('payments', INITIAL_PAYMENTS);
   private expenses: Expense[] = getStoredItem('expenses', INITIAL_EXPENSES);
   private staff: StaffMember[] = getStoredItem('staff', INITIAL_STAFF);
+  private whatsappConfigs: Record<string, WhatsAppNotificationConfig> = getStoredItem(
+    'whatsapp_configs',
+    INITIAL_WHATSAPP_CONFIGS
+  );
+  private notifications: WhatsAppNotificationRecord[] = getStoredItem(
+    'notifications',
+    INITIAL_NOTIFICATIONS
+  );
 
   // GYMS
   getGym(gymId: string): Gym | undefined {
@@ -54,7 +74,10 @@ class DemoDataStore {
     return [...this.gyms];
   }
 
-  updateGym(gymId: string, updates: Partial<Gym>): Gym {
+  updateGym(gymId: string, updates: Partial<Gym>, operatorRole?: string): Gym {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to update gym settings.');
+    }
     this.gyms = this.gyms.map((g) => (g.id === gymId ? { ...g, ...updates, updatedAt: new Date().toISOString() } : g));
     setStoredItem('gyms', this.gyms);
     const updated = this.getGym(gymId);
@@ -71,18 +94,26 @@ class DemoDataStore {
     return this.members.find((m) => m.gymId === gymId && m.id === memberId);
   }
 
-  addMember(gymId: string, memberData: Omit<Member, 'id' | 'gymId' | 'memberNumber' | 'createdAt'>): Member {
-    const gym = this.getGym(gymId);
-    const prefix = gym?.memberPrefix || 'MEM';
-    const gymMembers = this.getMembers(gymId);
-    const nextSeq = 1000 + gymMembers.length + 1;
-    const memberNumber = `${prefix}-${nextSeq}`;
+  addMember(gymId: string, memberData: Omit<Member, 'id' | 'gymId' | 'createdAt'> & { memberNumber: string }): Member {
+    const rawMemberNumber = memberData.memberNumber?.trim();
+    if (!rawMemberNumber) {
+      throw new Error('Member ID is required.');
+    }
 
+    // Tenant-scoped duplicate check within the current gym
+    const duplicate = this.members.find(
+      (m) => m.gymId === gymId && m.memberNumber.trim().toLowerCase() === rawMemberNumber.toLowerCase()
+    );
+    if (duplicate) {
+      throw new Error(`A member with ID "${rawMemberNumber}" already exists in this gym.`);
+    }
+
+    const sanitizedKey = encodeURIComponent(rawMemberNumber.toUpperCase()).replace(/%/g, '_');
     const newMember: Member = {
       ...memberData,
-      id: `mem-${Date.now()}`,
+      id: `mem_${sanitizedKey}`,
       gymId,
-      memberNumber,
+      memberNumber: rawMemberNumber, // Preserved exact user input
       createdAt: new Date().toISOString(),
     };
 
@@ -92,9 +123,15 @@ class DemoDataStore {
   }
 
   updateMember(gymId: string, memberId: string, updates: Partial<Member>): Member {
+    const safeUpdates = { ...updates };
+    delete safeUpdates.id;
+    delete safeUpdates.gymId;
+    delete safeUpdates.memberNumber; // Locked: never allow changing memberNumber on existing members
+    delete safeUpdates.createdAt;
+
     this.members = this.members.map((m) =>
       m.gymId === gymId && m.id === memberId
-        ? { ...m, ...updates, updatedAt: new Date().toISOString() }
+        ? { ...m, ...safeUpdates, updatedAt: new Date().toISOString() }
         : m
     );
     setStoredItem('members', this.members);
@@ -230,11 +267,17 @@ class DemoDataStore {
   }
 
   // EXPENSES
-  getExpenses(gymId: string): Expense[] {
+  getExpenses(gymId: string, operatorRole?: string): Expense[] {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to access operating expenses.');
+    }
     return this.expenses.filter((e) => e.gymId === gymId);
   }
 
-  addExpense(gymId: string, data: Omit<Expense, 'id' | 'gymId' | 'createdAt'>): Expense {
+  addExpense(gymId: string, data: Omit<Expense, 'id' | 'gymId' | 'createdAt'>, operatorRole?: string): Expense {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to record operating expenses.');
+    }
     const newExpense: Expense = {
       ...data,
       id: `exp-${Date.now()}`,
@@ -247,11 +290,17 @@ class DemoDataStore {
   }
 
   // STAFF
-  getStaff(gymId: string): StaffMember[] {
+  getStaff(gymId: string, operatorRole?: string): StaffMember[] {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to access staff records.');
+    }
     return this.staff.filter((s) => s.gymId === gymId);
   }
 
-  addStaff(gymId: string, data: Omit<StaffMember, 'id' | 'gymId'>): StaffMember {
+  addStaff(gymId: string, data: Omit<StaffMember, 'id' | 'gymId'>, operatorRole?: string): StaffMember {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to add staff records.');
+    }
     const newStaff: StaffMember = {
       ...data,
       id: `stf-${Date.now()}`,
@@ -262,12 +311,95 @@ class DemoDataStore {
     return newStaff;
   }
 
-  updateStaff(gymId: string, staffId: string, updates: Partial<StaffMember>): StaffMember {
+  updateStaff(gymId: string, staffId: string, updates: Partial<StaffMember>, operatorRole?: string): StaffMember {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to update staff records.');
+    }
     this.staff = this.staff.map((s) => (s.gymId === gymId && s.id === staffId ? { ...s, ...updates } : s));
     setStoredItem('staff', this.staff);
     const updated = this.staff.find((s) => s.gymId === gymId && s.id === staffId);
     if (!updated) throw new Error('Staff not found');
     return updated;
+  }
+
+  // WHATSAPP NOTIFICATIONS
+  getWhatsAppConfig(gymId: string): WhatsAppNotificationConfig {
+    const normalized = gymId.replace(/_/g, '-');
+    return (
+      this.whatsappConfigs[gymId] ||
+      this.whatsappConfigs[normalized] || {
+        gymId,
+        isEnabled: false,
+        renewalRemindersEnabled: true,
+        paymentRemindersEnabled: true,
+        provider: 'mock_test_mode',
+        schedule: {
+          daysBeforeExpiry: [7, 3, 1],
+          onExpiry: true,
+          overdueDays: [3, 7],
+          paymentDaysBeforeDue: [3, 1],
+          onPaymentDue: true,
+          paymentOverdueDays: [3, 7],
+        },
+        quietHours: { enabled: true, start: '21:00', end: '08:00' },
+        timezone: 'Asia/Kolkata',
+        isVerified: false,
+      }
+    );
+  }
+
+  saveWhatsAppConfig(gymId: string, updates: Partial<WhatsAppNotificationConfig>): WhatsAppNotificationConfig {
+    const existing = this.getWhatsAppConfig(gymId);
+    const updated: WhatsAppNotificationConfig = {
+      ...existing,
+      ...updates,
+      gymId,
+      updatedAt: new Date().toISOString(),
+    };
+    this.whatsappConfigs = { ...this.whatsappConfigs, [gymId]: updated };
+    setStoredItem('whatsapp_configs', this.whatsappConfigs);
+    return updated;
+  }
+
+  getNotifications(gymId: string): WhatsAppNotificationRecord[] {
+    const normalized = gymId.replace(/_/g, '-');
+    return this.notifications.filter((n) => n.gymId === gymId || n.gymId === normalized);
+  }
+
+  addNotification(
+    gymId: string,
+    record: Omit<WhatsAppNotificationRecord, 'id' | 'gymId' | 'createdAt'>
+  ): WhatsAppNotificationRecord {
+    const newNotif: WhatsAppNotificationRecord = {
+      ...record,
+      id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      gymId,
+      createdAt: new Date().toISOString(),
+    };
+    this.notifications = [newNotif, ...this.notifications];
+    setStoredItem('notifications', this.notifications);
+    return newNotif;
+  }
+
+  updateNotification(
+    gymId: string,
+    notificationId: string,
+    updates: Partial<WhatsAppNotificationRecord>
+  ): WhatsAppNotificationRecord {
+    this.notifications = this.notifications.map((n) =>
+      n.id === notificationId ? { ...n, ...updates } : n
+    );
+    setStoredItem('notifications', this.notifications);
+    const updated = this.notifications.find((n) => n.id === notificationId);
+    if (!updated) throw new Error('Notification record not found');
+    return updated;
+  }
+
+  toggleMemberOptOut(gymId: string, memberId: string, optOut: boolean): Member {
+    return this.updateMember(gymId, memberId, {
+      whatsappOptOut: optOut,
+      whatsappOptOutDate: optOut ? new Date().toISOString() : undefined,
+    });
   }
 
   // RESET
@@ -281,6 +413,8 @@ class DemoDataStore {
     this.payments = INITIAL_PAYMENTS;
     this.expenses = INITIAL_EXPENSES;
     this.staff = INITIAL_STAFF;
+    this.whatsappConfigs = INITIAL_WHATSAPP_CONFIGS;
+    this.notifications = INITIAL_NOTIFICATIONS;
   }
 }
 

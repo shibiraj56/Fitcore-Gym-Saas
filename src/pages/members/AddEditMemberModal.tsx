@@ -12,6 +12,7 @@ interface AddEditMemberModalProps {
   onSave: (data: Partial<Member>) => Promise<void>;
   member?: Member | null;
   plans: MembershipPlan[];
+  existingMembers?: Member[];
 }
 
 export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
@@ -20,7 +21,9 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   onSave,
   member,
   plans,
+  existingMembers = [],
 }) => {
+  const [memberNumber, setMemberNumber] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -39,6 +42,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
 
   useEffect(() => {
     if (member) {
+      setMemberNumber(member.memberNumber);
       setFullName(member.fullName);
       setPhone(member.phone);
       setEmail(member.email || '');
@@ -53,6 +57,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       setActivePlanId(member.activePlanId || '');
       setNotes(member.notes || '');
     } else {
+      setMemberNumber('');
       setFullName('');
       setPhone('');
       setEmail('');
@@ -73,6 +78,19 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
+
+    if (!member) {
+      const trimmedMemberNumber = memberNumber.trim();
+      if (!trimmedMemberNumber) {
+        newErrors.memberNumber = 'Member ID is required';
+      } else if (
+        existingMembers.some(
+          (m) => m.memberNumber.trim().toLowerCase() === trimmedMemberNumber.toLowerCase()
+        )
+      ) {
+        newErrors.memberNumber = `A member with ID "${trimmedMemberNumber}" already exists in this gym.`;
+      }
+    }
 
     if (!fullName.trim()) newErrors.fullName = 'Full name is required';
     if (!phone.trim()) {
@@ -99,6 +117,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       }
 
       await onSave({
+        ...(member ? {} : { memberNumber: memberNumber.trim() }),
         fullName: fullName.trim(),
         phone: phone.trim(),
         email: email.trim() || undefined,
@@ -121,8 +140,15 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         joinDate: member?.joinDate || new Date().toISOString().split('T')[0],
       });
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      const msg = err?.message || 'Could not save member details.';
+      if (
+        msg.includes('already exists') ||
+        msg.toLowerCase().includes('duplicate') ||
+        msg.includes('Member ID')
+      ) {
+        setErrors((prev) => ({ ...prev, memberNumber: msg }));
+      }
     } finally {
       setLoading(false);
     }
@@ -153,6 +179,30 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Member ID"
+            value={memberNumber}
+            onChange={(e) => {
+              setMemberNumber(e.target.value);
+              if (errors.memberNumber) {
+                setErrors((prev) => {
+                  const updated = { ...prev };
+                  delete updated.memberNumber;
+                  return updated;
+                });
+              }
+            }}
+            placeholder="e.g. YF-0250, TRP001"
+            error={errors.memberNumber}
+            required={!member}
+            disabled={!!member}
+            helperText={
+              member
+                ? 'Member ID is locked and cannot be changed.'
+                : 'Enter gym member code or custom ID (e.g. YF-0250, TRP001)'
+            }
+          />
+
           <Input
             label="Full Name"
             value={fullName}
@@ -217,7 +267,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
 
         {/* Membership Details */}
         <div className="pt-2 border-t border-surface-border">
-          <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wide mb-3">
+          <h4 className="text-xs font-bold text-brand-300 uppercase tracking-wide mb-3">
             Membership Assignment
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -244,7 +294,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
 
         {/* Emergency Contact */}
         <div className="pt-2 border-t border-surface-border">
-          <h4 className="text-xs font-bold text-navy-800 uppercase tracking-wide mb-3">
+          <h4 className="text-xs font-bold text-brand-300 uppercase tracking-wide mb-3">
             Emergency Contact
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -270,7 +320,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         </div>
 
         <div className="pt-2 border-t border-surface-border">
-          <label className="block text-xs font-semibold text-navy-700 mb-1">
+          <label className="block text-xs font-semibold text-navy-200 mb-1">
             Notes & Health Considerations
           </label>
           <textarea
@@ -278,7 +328,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Training goals, previous injuries, medical conditions..."
-            className="w-full rounded-lg border border-surface-border p-3 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-3 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </form>

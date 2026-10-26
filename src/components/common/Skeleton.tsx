@@ -1,7 +1,7 @@
 import React from 'react';
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => {
-  return <div className={`animate-pulse bg-slate-200/80 rounded-md ${className}`} />;
+  return <div className={`animate-pulse bg-surface-elevated border border-surface-border/50 rounded-md ${className}`} />;
 };
 
 export const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({

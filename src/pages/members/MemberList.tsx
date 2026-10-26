@@ -10,11 +10,13 @@ import {
   Trash2,
   CreditCard,
   UserCheck,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { memberService } from '../../services/memberService';
 import { planService } from '../../services/planService';
 import { attendanceService } from '../../services/attendanceService';
+import { notificationService } from '../../services/notificationService';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
 import { Button } from '../../components/common/Button';
@@ -74,12 +76,43 @@ export const MemberList: React.FC = () => {
         await memberService.updateMember(gymId, selectedMember.id, data);
         success('Member Updated', `${data.fullName || 'Member'} has been updated successfully.`);
       } else {
-        await memberService.addMember(gymId, data as any);
-        success('Member Registered', `${data.fullName} is now registered in ${currentGym?.name}.`);
+        const newMember = await memberService.addMember(gymId, data as any);
+        success(
+          'Member Registered',
+          `${data.fullName} (${data.memberNumber}) is now registered in ${currentGym?.name}.`
+        );
+        // Automatically trigger welcome message if active package is assigned
+        if (newMember?.id) {
+          notificationService.triggerMemberWelcome({
+            gymId,
+            memberId: newMember.id,
+          });
+        }
       }
       fetchMembersAndPlans();
-    } catch (err) {
-      error('Save Failed', 'Could not save member details.');
+    } catch (err: any) {
+      const msg = err?.message || 'Could not save member details.';
+      error('Save Failed', msg);
+      throw err;
+    }
+  };
+
+  const handleSendWelcomeWhatsApp = async (m: Member) => {
+    try {
+      const res = await notificationService.sendSingleReminder({
+        gymId,
+        memberId: m.id,
+        type: 'welcome_message',
+      });
+      if (res.success) {
+        success('Welcome Confirmation Sent', `WhatsApp welcome confirmation delivered to ${m.fullName}.`);
+      } else if (res.status === 'skipped') {
+        error('Notice', res.skippedReason || 'Member has opted out of WhatsApp alerts.');
+      } else {
+        error('Failed', res.error || 'Could not send WhatsApp message.');
+      }
+    } catch (err: any) {
+      error('Send Failed', err.message || 'Could not dispatch WhatsApp message.');
     }
   };
 
@@ -116,7 +149,7 @@ export const MemberList: React.FC = () => {
       header: 'Member',
       render: (m) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-600 flex items-center justify-center font-bold text-xs flex-shrink-0">
+          <div className="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-violet-subtle">
             {m.fullName.charAt(0)}
           </div>
           <div>
@@ -125,11 +158,11 @@ export const MemberList: React.FC = () => {
                 setSelectedMember(m);
                 setIsDetailOpen(true);
               }}
-              className="font-semibold text-navy-900 hover:text-brand-600 transition-colors text-left leading-tight"
+              className="font-semibold text-white hover:text-brand-400 transition-colors text-left leading-tight"
             >
               {m.fullName}
             </button>
-            <p className="text-[11px] text-navy-500 font-mono mt-0.5">{m.memberNumber}</p>
+            <p className="text-[11px] text-navy-400 font-mono mt-0.5">{m.memberNumber}</p>
           </div>
         </div>
       ),
@@ -139,8 +172,8 @@ export const MemberList: React.FC = () => {
       header: 'Contact',
       render: (m) => (
         <div className="text-xs">
-          <p className="text-navy-800 font-medium">{formatPhone(m.phone)}</p>
-          <p className="text-navy-500 text-[11px] truncate max-w-[140px]">{m.email || '—'}</p>
+          <p className="text-navy-200 font-medium">{formatPhone(m.phone)}</p>
+          <p className="text-navy-400 text-[11px] truncate max-w-[140px]">{m.email || '—'}</p>
         </div>
       ),
     },
@@ -149,9 +182,9 @@ export const MemberList: React.FC = () => {
       header: 'Assigned Plan',
       render: (m) => (
         <div className="text-xs">
-          <p className="font-semibold text-navy-800">{m.activePlanName || 'No Plan'}</p>
+          <p className="font-semibold text-navy-200">{m.activePlanName || 'No Plan'}</p>
           {m.planExpiryDate && (
-            <p className="text-[10px] text-navy-500">Exp: {formatDate(m.planExpiryDate)}</p>
+            <p className="text-[10px] text-navy-400">Exp: {formatDate(m.planExpiryDate)}</p>
           )}
         </div>
       ),
@@ -165,7 +198,7 @@ export const MemberList: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <Badge variant={m.status}>{m.status}</Badge>
             {m.status === 'expiring' && days !== null && (
-              <span className="text-[10px] text-amber-600 font-medium">({days}d)</span>
+              <span className="text-[10px] text-amber-400 font-medium">({days}d)</span>
             )}
           </div>
         );
@@ -174,7 +207,7 @@ export const MemberList: React.FC = () => {
     {
       key: 'joinDate',
       header: 'Joined On',
-      render: (m) => <span className="text-xs text-navy-600">{formatDate(m.joinDate)}</span>,
+      render: (m) => <span className="text-xs text-navy-400">{formatDate(m.joinDate)}</span>,
     },
     {
       key: 'actions',
@@ -185,7 +218,7 @@ export const MemberList: React.FC = () => {
           <button
             onClick={() => handleQuickCheckIn(m.id)}
             title="Fast Check-in"
-            className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 transition-colors"
+            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-colors"
           >
             <UserCheck className="w-4 h-4" />
           </button>
@@ -195,7 +228,7 @@ export const MemberList: React.FC = () => {
               setIsAssignPlanOpen(true);
             }}
             title="Renew / Assign Plan"
-            className="p-1.5 rounded-lg text-brand-600 hover:bg-brand-50 transition-colors"
+            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-500/10 transition-colors"
           >
             <CreditCard className="w-4 h-4" />
           </button>
@@ -205,9 +238,16 @@ export const MemberList: React.FC = () => {
               setIsDetailOpen(true);
             }}
             title="View Details"
-            className="p-1.5 rounded-lg text-navy-500 hover:bg-surface-hover transition-colors"
+            className="p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
           >
             <Eye className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleSendWelcomeWhatsApp(m)}
+            title="Send WhatsApp Welcome & Plan Confirmation"
+            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+          >
+            <MessageSquare className="w-4 h-4" />
           </button>
           <button
             onClick={() => {
@@ -215,7 +255,7 @@ export const MemberList: React.FC = () => {
               setIsAddEditOpen(true);
             }}
             title="Edit Member"
-            className="p-1.5 rounded-lg text-navy-500 hover:bg-surface-hover transition-colors"
+            className="p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
           >
             <Edit2 className="w-4 h-4" />
           </button>
@@ -229,8 +269,8 @@ export const MemberList: React.FC = () => {
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Members Management</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Members Management</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Registered customer directory for {currentGym?.name} ({members.length} total)
           </p>
         </div>
@@ -246,7 +286,7 @@ export const MemberList: React.FC = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-xl border border-surface-border shadow-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-card p-3 rounded-xl border border-surface-border shadow-subtle">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'active', 'expiring', 'expired', 'inactive'] as const).map((st) => (
             <button
@@ -254,8 +294,8 @@ export const MemberList: React.FC = () => {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
                 statusFilter === st
-                  ? 'bg-navy-900 text-white shadow-subtle'
-                  : 'text-navy-600 hover:bg-surface-hover'
+                  ? 'bg-brand-500 text-white shadow-violet-subtle'
+                  : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
               }`}
             >
               {st}
@@ -270,11 +310,11 @@ export const MemberList: React.FC = () => {
 
         {/* Plan Filter */}
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-navy-500">Filter by Plan:</span>
+          <span className="text-navy-400">Filter by Plan:</span>
           <select
             value={selectedPlanFilter}
             onChange={(e) => setSelectedPlanFilter(e.target.value)}
-            className="rounded-lg border border-surface-border bg-white px-2.5 py-1 text-xs text-navy-800 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="rounded-lg border border-surface-border bg-surface-elevated px-2.5 py-1 text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             <option value="all">All Plans</option>
             {plans.map((p) => (
@@ -315,6 +355,7 @@ export const MemberList: React.FC = () => {
         onSave={handleSaveMember}
         member={selectedMember}
         plans={plans}
+        existingMembers={members}
       />
 
       {/* Detail Modal */}

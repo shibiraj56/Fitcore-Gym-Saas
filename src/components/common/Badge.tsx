@@ -31,16 +31,16 @@ export const Badge: React.FC<BadgeProps> = ({
   };
 
   const variantClasses = {
-    active: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
-    paid: 'bg-emerald-50 text-emerald-700 border border-emerald-200/60',
-    expiring: 'bg-amber-50 text-amber-700 border border-amber-200/60',
-    pending: 'bg-amber-50 text-amber-700 border border-amber-200/60',
-    expired: 'bg-rose-50 text-rose-700 border border-rose-200/60',
-    inactive: 'bg-slate-100 text-slate-600 border border-slate-200',
-    refunded: 'bg-purple-50 text-purple-700 border border-purple-200/60',
-    cancelled: 'bg-slate-100 text-slate-600 border border-slate-200 line-through',
-    neutral: 'bg-surface-hover text-navy-700 border border-surface-border',
-    primary: 'bg-emerald-500/10 text-brand-700 border border-brand-500/20',
+    active: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30',
+    paid: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30',
+    expiring: 'bg-amber-500/10 text-amber-400 border border-amber-500/30',
+    pending: 'bg-amber-500/10 text-amber-400 border border-amber-500/30',
+    expired: 'bg-rose-500/10 text-rose-400 border border-rose-500/30',
+    inactive: 'bg-surface-elevated text-navy-400 border border-surface-border',
+    refunded: 'bg-brand-500/10 text-brand-300 border border-brand-500/30',
+    cancelled: 'bg-surface-elevated text-navy-400 border border-surface-border line-through',
+    neutral: 'bg-surface-hover text-navy-200 border border-surface-border',
+    primary: 'bg-brand-500/15 text-brand-300 border border-brand-500/30 shadow-violet-subtle',
   };
 
   return (

@@ -5,9 +5,12 @@ import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc } from 'firebase/firestore';
 
 export const expenseService = {
-  async getExpenses(gymId: string): Promise<Expense[]> {
+  async getExpenses(gymId: string, operatorRole?: string): Promise<Expense[]> {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to access operating expenses.');
+    }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.getExpenses(gymId);
+      return demoStore.getExpenses(gymId, operatorRole);
     }
     const colRef = collection(db, 'gyms', gymId, 'expenses');
     const snap = await getDocs(colRef);
@@ -16,10 +19,14 @@ export const expenseService = {
 
   async addExpense(
     gymId: string,
-    data: Omit<Expense, 'id' | 'gymId' | 'createdAt'>
+    data: Omit<Expense, 'id' | 'gymId' | 'createdAt'>,
+    operatorRole?: string
   ): Promise<Expense> {
+    if (operatorRole === 'trainer') {
+      throw new Error('403 Forbidden: Trainers are not permitted to record operating expenses.');
+    }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addExpense(gymId, data);
+      return demoStore.addExpense(gymId, data, operatorRole);
     }
 
     const colRef = collection(db, 'gyms', gymId, 'expenses');

@@ -24,7 +24,13 @@ export const ExpensesList: React.FC = () => {
 
   const gymId = currentGym?.id || 'young-fitness';
 
+  const isTrainer = userProfile?.role === 'trainer';
+
   const fetchData = async () => {
+    if (isTrainer) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [expList, payList] = await Promise.all([
@@ -43,9 +49,13 @@ export const ExpensesList: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [gymId]);
+  }, [gymId, isTrainer]);
 
   const handleAddExpense = async (data: any) => {
+    if (isTrainer) {
+      error('403 Forbidden', 'Trainers are not authorized to record operating expenses.');
+      return;
+    }
     try {
       await expenseService.addExpense(gymId, {
         ...data,
@@ -72,9 +82,9 @@ export const ExpensesList: React.FC = () => {
       header: 'Expense Item',
       render: (e) => (
         <div>
-          <p className="font-semibold text-navy-900 leading-tight">{e.title}</p>
+          <p className="font-semibold text-white leading-tight">{e.title}</p>
           {e.description && (
-            <p className="text-[11px] text-navy-500 mt-0.5 max-w-sm truncate">{e.description}</p>
+            <p className="text-[11px] text-navy-400 mt-0.5 max-w-sm truncate">{e.description}</p>
           )}
         </div>
       ),
@@ -83,7 +93,7 @@ export const ExpensesList: React.FC = () => {
       key: 'category',
       header: 'Category',
       render: (e) => (
-        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize bg-surface-bg border border-surface-border text-navy-700">
+        <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize bg-surface-elevated border border-surface-border text-navy-200">
           {e.category}
         </span>
       ),
@@ -92,34 +102,48 @@ export const ExpensesList: React.FC = () => {
       key: 'amount',
       header: 'Amount',
       render: (e) => (
-        <span className="font-bold text-navy-900 text-xs">{formatCurrency(e.amount)}</span>
+        <span className="font-bold text-white text-xs">{formatCurrency(e.amount)}</span>
       ),
     },
     {
       key: 'reference',
       header: 'Reference #',
       render: (e) => (
-        <span className="font-mono text-xs text-navy-600">{e.reference || '—'}</span>
+        <span className="font-mono text-xs text-navy-400">{e.reference || '—'}</span>
       ),
     },
     {
       key: 'date',
       header: 'Date',
-      render: (e) => <span className="text-xs text-navy-600">{formatDate(e.date)}</span>,
+      render: (e) => <span className="text-xs text-navy-400">{formatDate(e.date)}</span>,
     },
     {
       key: 'recordedBy',
       header: 'Recorded By',
-      render: (e) => <span className="text-xs text-navy-500">{e.recordedBy}</span>,
+      render: (e) => <span className="text-xs text-navy-400">{e.recordedBy}</span>,
     },
   ];
+
+  if (isTrainer) {
+    return (
+      <div className="p-8 text-center bg-surface-card rounded-2xl border border-surface-border shadow-subtle max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-rose-500/15 text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-rose-500/30">
+          403
+        </div>
+        <h2 className="text-lg font-bold text-white mb-1">Access Restricted</h2>
+        <p className="text-xs text-navy-400 mb-4">
+          Trainers are not authorized to view, create, or manage operating expenses.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-navy-900 tracking-tight">Operating Expenses</h2>
-          <p className="text-xs text-navy-500 mt-0.5">
+          <h2 className="text-xl font-bold text-white tracking-tight">Operating Expenses</h2>
+          <p className="text-xs text-navy-400 mt-0.5">
             Facility overheads, rent, maintenance, and staff costs for {currentGym?.name}
           </p>
         </div>
@@ -133,37 +157,37 @@ export const ExpensesList: React.FC = () => {
 
       {/* Financial Health Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-          <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">Total Revenue</p>
-          <p className="text-2xl font-extrabold text-emerald-600 mt-2">{formatCurrency(totalRevenue)}</p>
-          <p className="text-xs text-navy-500 mt-1">Verified gross collections</p>
+        <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+          <p className="text-xs font-semibold uppercase tracking-wider text-navy-400">Total Revenue</p>
+          <p className="text-2xl font-extrabold text-emerald-400 mt-2">{formatCurrency(totalRevenue)}</p>
+          <p className="text-xs text-navy-400 mt-1">Verified gross collections</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-          <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">Total Expenses</p>
-          <p className="text-2xl font-extrabold text-rose-600 mt-2">{formatCurrency(totalExpenses)}</p>
-          <p className="text-xs text-navy-500 mt-1">Operational overhead disbursements</p>
+        <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+          <p className="text-xs font-semibold uppercase tracking-wider text-navy-400">Total Expenses</p>
+          <p className="text-2xl font-extrabold text-rose-400 mt-2">{formatCurrency(totalExpenses)}</p>
+          <p className="text-xs text-navy-400 mt-1">Operational overhead disbursements</p>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white border border-surface-border shadow-subtle">
-          <p className="text-xs font-semibold uppercase tracking-wider text-navy-500">Net Operating Balance</p>
-          <p className={`text-2xl font-extrabold mt-2 ${netOperatingBalance >= 0 ? 'text-navy-900' : 'text-rose-600'}`}>
+        <div className="p-5 rounded-2xl bg-surface-card border border-surface-border shadow-subtle">
+          <p className="text-xs font-semibold uppercase tracking-wider text-navy-400">Net Operating Balance</p>
+          <p className={`text-2xl font-extrabold mt-2 ${netOperatingBalance >= 0 ? 'text-white' : 'text-rose-400'}`}>
             {formatCurrency(netOperatingBalance)}
           </p>
-          <p className="text-xs text-navy-500 mt-1">Net facility margin</p>
+          <p className="text-xs text-navy-400 mt-1">Net facility margin</p>
         </div>
       </div>
 
       {/* Category Filter */}
-      <div className="flex flex-wrap items-center gap-1.5 bg-white p-3 rounded-xl border border-surface-border shadow-subtle">
+      <div className="flex flex-wrap items-center gap-1.5 bg-surface-card p-3 rounded-xl border border-surface-border shadow-subtle">
         {(['all', 'rent', 'utilities', 'salary', 'maintenance', 'marketing'] as const).map((cat) => (
           <button
             key={cat}
             onClick={() => setCategoryFilter(cat)}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
               categoryFilter === cat
-                ? 'bg-navy-900 text-white shadow-subtle'
-                : 'text-navy-600 hover:bg-surface-hover'
+                ? 'bg-brand-500 text-white shadow-violet-subtle'
+                : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
             }`}
           >
             {cat}

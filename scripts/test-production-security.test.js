@@ -43,6 +43,7 @@ import {
   setFirebaseAdminForTesting,
   logAuditEvent,
   AUTHORITATIVE_GYM_IDS,
+  ensureLocalEnvLoaded,
 } from '../server/trainerAuth.js';
 
 import handler from '../api/auth/trainer-login.ts';
@@ -83,8 +84,23 @@ function createMockRateLimitStore() {
   const store = new Map();
   return {
     firestore: () => ({
+      runTransaction: async (updateFunction) => {
+        const transaction = {
+          get: async (docRef) => docRef.get(),
+          set: (docRef, data, options) => {
+            const key = docRef.id ? `system_rate_limits/${docRef.id}` : 'system_rate_limits/unknown';
+            if (options?.merge && store.has(key)) {
+              store.set(key, { ...store.get(key), ...data });
+            } else {
+              store.set(key, { ...data });
+            }
+          },
+        };
+        return await updateFunction(transaction);
+      },
       collection: (colName) => ({
         doc: (id) => ({
+          id,
           get: async () => ({
             exists: store.has(`${colName}/${id}`),
             data: () => store.get(`${colName}/${id}`),
@@ -424,7 +440,23 @@ await runAsyncTest('15. Origin Validation: CORS allowlist rejects unapproved bro
   await handler(optBadReq, optBadRes);
   assert.strictEqual(optBadRes.statusCode, 403, 'OPTIONS preflight from unapproved origin must return 403');
 
-  // 3. Approved origin (Production FitCore domain) is allowed
+  // 3. Approved origin (Production GymStack domain) is allowed
+  const { req: gymstackReq, res: gymstackRes } = createMockHttp({
+    method: 'OPTIONS',
+    headers: {
+      origin: 'https://gymstack.srcodelab.space',
+    },
+  });
+
+  await handler(gymstackReq, gymstackRes);
+  assert.strictEqual(gymstackRes.statusCode, 204, 'OPTIONS preflight for GymStack origin must return 204 No Content');
+  assert.strictEqual(
+    gymstackRes.headers['access-control-allow-origin'],
+    'https://gymstack.srcodelab.space',
+    'Must set Access-Control-Allow-Origin to GymStack production origin'
+  );
+
+  // 4. Approved origin (Production FitCore domain) is allowed
   const { req: prodReq, res: prodRes } = createMockHttp({
     method: 'OPTIONS',
     headers: {
@@ -440,7 +472,7 @@ await runAsyncTest('15. Origin Validation: CORS allowlist rejects unapproved bro
     'Must set Access-Control-Allow-Origin to approved origin'
   );
 
-  // 4. Approved origin (Local development domain) is allowed
+  // 5. Approved origin (Local development domain) is allowed
   const { req: localReq, res: localRes } = createMockHttp({
     method: 'OPTIONS',
     headers: {
@@ -452,7 +484,7 @@ await runAsyncTest('15. Origin Validation: CORS allowlist rejects unapproved bro
   assert.strictEqual(localRes.statusCode, 204);
   assert.strictEqual(localRes.headers['access-control-allow-origin'], 'http://localhost:5173');
 
-  // 5. Non-browser request without Origin header is accepted (not 403)
+  // 6. Non-browser request without Origin header is accepted (not 403)
   const { req: nonBrowserReq, res: nonBrowserRes } = createMockHttp({
     method: 'OPTIONS',
     headers: {}, // No Origin header
@@ -865,6 +897,78 @@ runTest('20. CLI Contract: Validates parameter names and password complexity rul
   assert.strictEqual(validatePasswordComplexity('NOLOWERCASE123!').valid, false, 'Must reject missing lowercase');
   assert.strictEqual(validatePasswordComplexity('NoDigitsOrSpecialChars').valid, false, 'Must reject missing digit/symbol');
   assert.strictEqual(validatePasswordComplexity('ValidPass2026!').valid, true, 'Must accept strong password');
+});
+
+// ====================================================================
+// Test 21: Local Environment Loading & Vite Dev Server Invariant
+// ====================================================================
+runTest('21. Local Dev Configuration: Vite config loads env files into process.env & uses TypeScript SSR module loader', () => {
+  const viteConfigContent = fs.readFileSync(path.resolve('vite.config.ts'), 'utf8');
+  assert.ok(
+    viteConfigContent.includes('loadEnv('),
+    'vite.config.ts must invoke loadEnv() to inject local environment variables into process.env'
+  );
+  assert.ok(
+    viteConfigContent.includes('server.ssrLoadModule('),
+    'vite.config.ts must use server.ssrLoadModule to load trainer-login.ts directly without stale .js'
+  );
+  assert.strictEqual(
+    fs.existsSync(path.resolve('vite.config.js')),
+    false,
+    'Stale vite.config.js must be removed so Vite uses vite.config.ts'
+  );
+});
+
+// ====================================================================
+// Test 22: Firestore Concurrency-Safe Transaction Verification
+// ====================================================================
+await runAsyncTest('22. Concurrency Safety: Verifies atomic db.runTransaction in rate limiter', async () => {
+  let transactionExecuted = false;
+  const store = new Map();
+
+  const mockAdminWithTransaction = {
+    firestore: () => ({
+      runTransaction: async (updateFunction) => {
+        transactionExecuted = true;
+        const transaction = {
+          get: async (docRef) => docRef.get(),
+          set: (docRef, data, options) => {
+            const key = `system_rate_limits/${docRef.id}`;
+            if (options?.merge && store.has(key)) {
+              store.set(key, { ...store.get(key), ...data });
+            } else {
+              store.set(key, { ...data });
+            }
+          },
+        };
+        return await updateFunction(transaction);
+      },
+      collection: (colName) => ({
+        doc: (id) => ({
+          id,
+          get: async () => ({
+            exists: store.has(`${colName}/${id}`),
+            data: () => store.get(`${colName}/${id}`),
+          }),
+        }),
+      }),
+    }),
+    auth: () => ({}),
+  };
+
+  setFirebaseAdminForTesting(mockAdminWithTransaction);
+
+  try {
+    const key = `test_tx_key_${Date.now()}`;
+    await recordFailedAttempt(key, 60000);
+    assert.strictEqual(transactionExecuted, true, 'recordFailedAttempt must execute atomic db.runTransaction when available');
+    assert.strictEqual(store.get(`system_rate_limits/${key}`)?.attempts, 1, 'Transaction must record 1 attempt');
+
+    await recordFailedAttempt(key, 60000);
+    assert.strictEqual(store.get(`system_rate_limits/${key}`)?.attempts, 2, 'Transaction must increment attempts to 2');
+  } finally {
+    setFirebaseAdminForTesting(null);
+  }
 });
 
 console.log('\n================================================================');

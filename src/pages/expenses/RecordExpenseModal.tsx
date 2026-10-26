@@ -138,13 +138,13 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-navy-700 mb-1">Description / Memo</label>
+          <label className="block text-xs font-semibold text-navy-200 mb-1">Description / Memo</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Vendor info, payment reference, reason for expense..."
-            className="w-full rounded-lg border border-surface-border p-2.5 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2.5 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </form>

@@ -141,13 +141,13 @@ export const RecordPaymentModal: React.FC<RecordPaymentModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-navy-700 mb-1">Remarks</label>
+          <label className="block text-xs font-semibold text-navy-200 mb-1">Remarks</label>
           <input
             type="text"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             placeholder="e.g. Annual renewal payment, installment 1"
-            className="w-full rounded-lg border border-surface-border p-2.5 text-xs text-navy-900 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2.5 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
         </div>
       </form>

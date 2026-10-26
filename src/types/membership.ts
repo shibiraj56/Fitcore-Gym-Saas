@@ -25,6 +25,7 @@ export interface MemberMembership {
   endDate: string; // YYYY-MM-DD
   price: number;
   paidAmount: number;
+  dueDate?: string; // YYYY-MM-DD
   status: MembershipStatus;
   paymentStatus: 'paid' | 'partial' | 'unpaid';
   createdAt: string;

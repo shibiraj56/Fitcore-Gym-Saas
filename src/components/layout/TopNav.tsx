@@ -54,12 +54,14 @@ export const TopNav: React.FC<TopNavProps> = ({
         return { title: 'Staff & Trainers', subtitle: 'Team directory, roles, and shift assignments' };
       case '/reports':
         return { title: 'Business Reports', subtitle: 'Revenue, attendance, and membership audits' };
+      case '/notifications':
+        return { title: 'WhatsApp Notifications', subtitle: 'Automated renewal alerts, pending balances & delivery log' };
       case '/settings':
         return { title: 'Subscription Settings', subtitle: 'Facility profile, tax settings & branding' };
       case '/profile':
         return { title: 'My Account', subtitle: 'User credentials and security profile' };
       default:
-        return { title: 'SR CODE LABS Gym SaaS', subtitle: 'FitCore Management Platform' };
+        return { title: 'GymStack', subtitle: 'Gym Management Platform' };
     }
   };
 
@@ -87,22 +89,22 @@ export const TopNav: React.FC<TopNavProps> = ({
   ];
 
   return (
-    <header className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b border-surface-border">
+    <header className="sticky top-0 z-10 bg-[#100F17]/90 backdrop-blur-md border-b border-[#302B3C]">
       <div className="flex items-center justify-between px-4 sm:px-6 py-3.5">
         {/* Left: Mobile Toggle & Page Title */}
         <div className="flex items-center gap-3">
           <button
             onClick={onToggleMobileMenu}
-            className="md:hidden p-2 rounded-lg text-navy-600 hover:bg-surface-hover hover:text-navy-900 transition-colors"
+            className="md:hidden p-2 rounded-lg text-navy-400 hover:bg-[#201D2B] hover:text-white transition-colors"
             title="Open Menu"
           >
             <Menu className="w-5 h-5" />
           </button>
           <div>
-            <h1 className="text-base sm:text-lg font-bold text-navy-900 leading-tight">
+            <h1 className="text-base sm:text-lg font-bold text-white leading-tight">
               {pageInfo.title}
             </h1>
-            <p className="hidden sm:block text-xs text-navy-500 mt-0.5">
+            <p className="hidden sm:block text-xs text-navy-400 mt-0.5">
               {pageInfo.subtitle}
             </p>
           </div>
@@ -114,14 +116,14 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="hidden lg:flex items-center gap-2">
             <button
               onClick={() => navigate('/attendance')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-surface-bg hover:bg-surface-hover border border-surface-border text-navy-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#201D2B] hover:bg-[#292536] border border-[#302B3C] text-navy-200 hover:text-white transition-colors"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-brand-400" />
               <span>Fast Check-in</span>
             </button>
             <button
               onClick={() => navigate('/members')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-500 hover:bg-brand-600 text-white shadow-violet-subtle transition-all active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Member</span>
@@ -132,10 +134,10 @@ export const TopNav: React.FC<TopNavProps> = ({
                   signOut();
                   navigate('/login');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 transition-colors"
                 title="Exit Demo Mode"
               >
-                <LogOut className="w-3.5 h-3.5 text-amber-700" />
+                <LogOut className="w-3.5 h-3.5 text-amber-400" />
                 <span>Exit Demo</span>
               </button>
             )}
@@ -145,32 +147,35 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="relative">
             <button
               onClick={() => setHelpOpen(!helpOpen)}
-              className="p-2 rounded-lg text-navy-500 hover:text-navy-800 hover:bg-surface-hover transition-colors"
+              className="p-2 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
               title="Help & System Info"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
 
             {helpOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-dropdown border border-surface-border p-4 z-30">
-                <h4 className="text-xs font-bold text-navy-900 uppercase tracking-wide">
-                  SR CODE LABS SaaS Info
-                </h4>
-                <p className="text-xs text-navy-600 mt-1.5 leading-relaxed">
-                  FitCore Multi-tenant SaaS is engineered for commercial gyms. Each gym tenant's data is strictly partitioned.
+              <div className="absolute right-0 mt-2 w-72 bg-[#201D2B] rounded-xl shadow-dropdown border border-[#302B3C] p-4 z-30">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full bg-brand-400 shadow-violet-subtle" />
+                  <h4 className="text-xs font-bold text-white uppercase tracking-wide">
+                    GymStack Platform Info
+                  </h4>
+                </div>
+                <p className="text-xs text-navy-300 mt-1 leading-relaxed">
+                  Your Gym. Everything Connected. Multi-tenant SaaS engineered for commercial gyms and studios. Powered by SR CODE LABS.
                 </p>
-                <div className="mt-3 pt-3 border-t border-surface-border space-y-1.5 text-xs text-navy-500">
+                <div className="mt-3 pt-3 border-t border-[#302B3C] space-y-1.5 text-xs text-navy-400">
                   <div className="flex justify-between">
                     <span>Active Tenant:</span>
-                    <span className="font-semibold text-navy-800">{currentGym?.name}</span>
+                    <span className="font-semibold text-white">{currentGym?.name}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Currency:</span>
-                    <span className="font-semibold text-navy-800">INR (₹)</span>
+                    <span className="font-semibold text-white">INR (₹)</span>
                   </div>
                   <div className="flex justify-between">
                     <span>Architecture:</span>
-                    <span className="font-semibold text-emerald-600">Multi-Tenant v1.0</span>
+                    <span className="font-semibold text-brand-400">Multi-Tenant v2.0</span>
                   </div>
                 </div>
               </div>
@@ -181,31 +186,31 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="relative">
             <button
               onClick={() => setNotificationsOpen(!notificationsOpen)}
-              className="relative p-2 rounded-lg text-navy-500 hover:text-navy-800 hover:bg-surface-hover transition-colors"
+              className="relative p-2 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
               title="Notifications"
             >
               <Bell className="w-4 h-4" />
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand-500 ring-2 ring-white" />
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-brand-400 ring-2 ring-[#100F17]" />
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-dropdown border border-surface-border p-2 z-30">
-                <div className="flex items-center justify-between px-3 py-2 border-b border-surface-border">
-                  <span className="text-xs font-bold text-navy-900">Notifications</span>
-                  <span className="text-[10px] font-semibold text-brand-600 bg-brand-50 px-2 py-0.5 rounded-full">
+              <div className="absolute right-0 mt-2 w-80 bg-[#201D2B] rounded-xl shadow-dropdown border border-[#302B3C] p-2 z-30">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[#302B3C]">
+                  <span className="text-xs font-bold text-white">Notifications</span>
+                  <span className="text-[10px] font-semibold text-brand-300 bg-brand-500/20 px-2 py-0.5 rounded-full border border-brand-500/30">
                     1 New
                   </span>
                 </div>
-                <div className="divide-y divide-surface-border">
+                <div className="divide-y divide-[#302B3C]">
                   {notifications.map((notif) => (
                     <div
                       key={notif.id}
-                      className={`p-3 text-xs hover:bg-surface-hover transition-colors rounded-lg ${
-                        notif.unread ? 'bg-brand-50/40' : ''
+                      className={`p-3 text-xs hover:bg-[#292536] transition-colors rounded-lg ${
+                        notif.unread ? 'bg-brand-500/10' : ''
                       }`}
                     >
-                      <p className="font-medium text-navy-900">{notif.title}</p>
-                      <p className="text-[10px] text-navy-500 mt-0.5">{notif.time}</p>
+                      <p className="font-medium text-white">{notif.title}</p>
+                      <p className="text-[10px] text-navy-400 mt-0.5">{notif.time}</p>
                     </div>
                   ))}
                 </div>
@@ -217,27 +222,27 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="relative">
             <button
               onClick={() => setUserDropdownOpen(!userDropdownOpen)}
-              className="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-surface-hover border border-transparent hover:border-surface-border transition-all"
+              className="flex items-center gap-2.5 p-1 sm:px-2 sm:py-1 rounded-xl hover:bg-[#201D2B] border border-transparent hover:border-[#302B3C] transition-all"
             >
-              <div className="w-8 h-8 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-600 flex items-center justify-center font-bold text-xs">
+              <div className="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/40 text-brand-300 flex items-center justify-center font-bold text-xs shadow-violet-subtle">
                 {userProfile?.displayName ? userProfile.displayName.charAt(0) : 'U'}
               </div>
               <div className="hidden sm:block text-left">
-                <p className="text-xs font-semibold text-navy-900 leading-tight">
+                <p className="text-xs font-semibold text-white leading-tight">
                   {userProfile?.displayName || 'Gym Admin'}
                 </p>
-                <p className="text-[10px] text-navy-500 capitalize">
+                <p className="text-[10px] text-navy-400 capitalize">
                   {userProfile?.role || 'Owner'}
                 </p>
               </div>
             </button>
 
             {userDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-dropdown border border-surface-border p-1.5 z-30">
-                <div className="px-3 py-2 border-b border-surface-border">
-                  <p className="text-xs font-bold text-navy-900">{userProfile?.displayName}</p>
-                  <p className="text-[11px] text-navy-500 truncate">{userProfile?.email}</p>
-                  <span className="inline-block mt-1 text-[10px] font-medium bg-surface-bg text-navy-700 px-2 py-0.5 rounded border border-surface-border">
+              <div className="absolute right-0 mt-2 w-56 bg-[#201D2B] rounded-xl shadow-dropdown border border-[#302B3C] p-1.5 z-30">
+                <div className="px-3 py-2 border-b border-[#302B3C]">
+                  <p className="text-xs font-bold text-white">{userProfile?.displayName}</p>
+                  <p className="text-[11px] text-navy-400 truncate">{userProfile?.email}</p>
+                  <span className="inline-block mt-1 text-[10px] font-medium bg-[#17151F] text-navy-300 px-2 py-0.5 rounded border border-[#302B3C]">
                     {currentGym?.name}
                   </span>
                 </div>
@@ -247,33 +252,33 @@ export const TopNav: React.FC<TopNavProps> = ({
                       setUserDropdownOpen(false);
                       navigate('/profile');
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-700 hover:bg-surface-hover rounded-lg transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-300 hover:text-white hover:bg-[#292536] rounded-lg transition-colors"
                   >
                     <User className="w-4 h-4 text-navy-400" />
                     <span>My Profile</span>
                   </button>
-                  {['owner', 'manager', 'trainer'].includes(userProfile?.role || 'owner') && (
+                  {['owner', 'manager'].includes(userProfile?.role || 'owner') && (
                     <button
                       onClick={() => {
                         setUserDropdownOpen(false);
                         navigate('/settings');
                       }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-700 hover:bg-surface-hover rounded-lg transition-colors"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-navy-300 hover:text-white hover:bg-[#292536] rounded-lg transition-colors"
                     >
                       <Settings className="w-4 h-4 text-navy-400" />
                       <span>Subscription Settings</span>
                     </button>
                   )}
                 </div>
-                <div className="pt-1 border-t border-surface-border">
+                <div className="pt-1 border-t border-[#302B3C]">
                   <button
                     onClick={() => {
                       setUserDropdownOpen(false);
                       signOut();
                     }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
                   >
-                    <LogOut className="w-4 h-4 text-rose-500" />
+                    <LogOut className="w-4 h-4 text-rose-400" />
                     <span>{isDemoMode ? 'Exit Demo Sandbox' : 'Sign Out'}</span>
                   </button>
                 </div>

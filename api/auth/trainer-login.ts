@@ -18,8 +18,9 @@ import {
   getVerifiedClientIp,
 } from '../../server/trainerAuth.js';
 
-// Approved origins: local development + production FitCore domains
+// Approved origins: local development + production GymStack & FitCore domains
 const APPROVED_ORIGINS = new Set([
+  'https://gymstack.srcodelab.space',
   'https://fitcore-gym-saas.vercel.app',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
@@ -73,6 +74,10 @@ export default async function handler(req: any, res: any) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
 
+  if (process.env.NODE_ENV !== 'production') {
+    console.log(`[TrainerLogin Dev] Processing POST /api/auth/trainer-login from origin: ${origin || 'direct'}`);
+  }
+
   // 3. Validate Request Body Structure
   let body = req.body;
   if (typeof body === 'string') {
@@ -119,7 +124,9 @@ export default async function handler(req: any, res: any) {
       checkRateLimit(ipRateLimitKey, 10, 15 * 60 * 1000), // Max 10 attempts per IP per 15 min
       checkRateLimit(userRateLimitKey, 5, 15 * 60 * 1000), // Max 5 attempts per Trainer ID per 15 min
     ]);
-  } catch (rateLimitErr) {
+  } catch (rateLimitErr: any) {
+    // Server-side logging without exposing client secrets or credentials
+    console.error('[RateLimiter Check Error]:', rateLimitErr?.message || 'Rate limit store unavailable');
     // FAIL CLOSED: If the rate limiter is unavailable or returns an error, do NOT continue authentication
     return res.status(503).json({
       error: 'Authentication service rate limiter is temporarily unavailable. Please try again later.',
@@ -167,7 +174,9 @@ export default async function handler(req: any, res: any) {
         recordFailedAttempt(ipRateLimitKey, 15 * 60 * 1000),
         recordFailedAttempt(userRateLimitKey, 15 * 60 * 1000),
       ]);
-    } catch {
+    } catch (recordErr: any) {
+      // Server-side logging without exposing client secrets or credentials
+      console.error('[RateLimiter Record Error]:', recordErr?.message || 'Rate limit update failed');
       // Fail closed with 503 if failed attempt could not be recorded
       return res.status(503).json({
         error: 'Authentication service rate limiter is temporarily unavailable. Please try again later.',

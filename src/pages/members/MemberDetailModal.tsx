@@ -84,7 +84,7 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
                 onClose();
                 onCheckIn(member.id);
               }}
-              leftIcon={<CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />}
+              leftIcon={<CheckCircle2 className="w-3.5 h-3.5 text-brand-400" />}
             >
               Check In
             </Button>
@@ -104,28 +104,28 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
     >
       <div className="space-y-5">
         {/* Top Status Card */}
-        <div className="p-4 rounded-xl bg-surface-bg border border-surface-border flex items-center justify-between">
+        <div className="p-4 rounded-xl bg-[#17151F] border border-[#302B3C] flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-brand-500/10 border border-brand-500/20 text-brand-600 flex items-center justify-center font-bold text-lg">
+            <div className="w-12 h-12 rounded-xl bg-brand-500/20 border border-brand-500/40 text-brand-300 flex items-center justify-center font-bold text-lg shadow-violet-subtle">
               {member.fullName.charAt(0)}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-navy-900 text-base">{member.fullName}</span>
+                <span className="font-bold text-white text-base">{member.fullName}</span>
                 <Badge variant={member.status}>{member.status}</Badge>
               </div>
-              <p className="text-xs text-navy-500 font-mono mt-0.5">{member.memberNumber}</p>
+              <p className="text-xs text-navy-400 font-mono mt-0.5">{member.memberNumber}</p>
             </div>
           </div>
 
           <div className="text-right">
-            <p className="text-xs text-navy-500">Plan Validity</p>
-            <p className="text-sm font-bold text-navy-900">
+            <p className="text-xs text-navy-400">Plan Validity</p>
+            <p className="text-sm font-bold text-white">
               {daysUntilExpiry !== null ? (
                 daysUntilExpiry > 0 ? (
-                  <span className="text-emerald-600">{daysUntilExpiry} days left</span>
+                  <span className="text-emerald-400">{daysUntilExpiry} days left</span>
                 ) : (
-                  <span className="text-rose-600">Expired</span>
+                  <span className="text-rose-400">Expired</span>
                 )
               ) : (
                 'No Active Plan'
@@ -136,67 +136,67 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
 
         {/* Contact & Personal Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div className="space-y-3 p-4 rounded-xl border border-surface-border bg-white">
-            <h4 className="font-bold text-navy-900 uppercase tracking-wider text-[11px] flex items-center gap-2">
-              <User className="w-3.5 h-3.5 text-brand-600" />
+          <div className="space-y-3 p-4 rounded-xl border border-[#302B3C] bg-[#17151F]">
+            <h4 className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
+              <User className="w-3.5 h-3.5 text-brand-400" />
               <span>Contact Information</span>
             </h4>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-navy-500">Phone:</span>
-                <span className="font-medium text-navy-800">{formatPhone(member.phone)}</span>
+                <span className="text-navy-400">Phone:</span>
+                <span className="font-medium text-navy-100">{formatPhone(member.phone)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Email:</span>
-                <span className="font-medium text-navy-800">{member.email || '—'}</span>
+                <span className="text-navy-400">Email:</span>
+                <span className="font-medium text-navy-100">{member.email || '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Gender / DOB:</span>
-                <span className="font-medium text-navy-800 capitalize">
+                <span className="text-navy-400">Gender / DOB:</span>
+                <span className="font-medium text-navy-100 capitalize">
                   {member.gender} {member.dob ? `(${formatDate(member.dob)})` : ''}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Blood Group:</span>
-                <span className="font-medium text-navy-800">{member.bloodGroup || '—'}</span>
+                <span className="text-navy-400">Blood Group:</span>
+                <span className="font-medium text-navy-100">{member.bloodGroup || '—'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Address:</span>
-                <span className="font-medium text-navy-800 truncate max-w-[180px]">{member.address || '—'}</span>
+                <span className="text-navy-400">Address:</span>
+                <span className="font-medium text-navy-100 truncate max-w-[180px]">{member.address || '—'}</span>
               </div>
             </div>
           </div>
 
-          <div className="space-y-3 p-4 rounded-xl border border-surface-border bg-white">
-            <h4 className="font-bold text-navy-900 uppercase tracking-wider text-[11px] flex items-center gap-2">
-              <CreditCard className="w-3.5 h-3.5 text-brand-600" />
+          <div className="space-y-3 p-4 rounded-xl border border-[#302B3C] bg-[#17151F]">
+            <h4 className="font-bold text-white uppercase tracking-wider text-[11px] flex items-center gap-2">
+              <CreditCard className="w-3.5 h-3.5 text-brand-400" />
               <span>Current Membership</span>
             </h4>
             <div className="space-y-2">
               <div className="flex justify-between">
-                <span className="text-navy-500">Active Package:</span>
-                <span className="font-bold text-navy-900">{member.activePlanName || 'None'}</span>
+                <span className="text-navy-400">Active Package:</span>
+                <span className="font-bold text-brand-300">{member.activePlanName || 'None'}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Expiry Date:</span>
-                <span className="font-medium text-navy-800">{formatDate(member.planExpiryDate)}</span>
+                <span className="text-navy-400">Expiry Date:</span>
+                <span className="font-medium text-navy-100">{formatDate(member.planExpiryDate)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-navy-500">Joined On:</span>
-                <span className="font-medium text-navy-800">{formatDate(member.joinDate)}</span>
+                <span className="text-navy-400">Joined On:</span>
+                <span className="font-medium text-navy-100">{formatDate(member.joinDate)}</span>
               </div>
             </div>
 
             {member.emergencyContact && (
-              <div className="pt-2 border-t border-surface-border">
-                <h5 className="font-semibold text-navy-800 text-[11px] flex items-center gap-1.5 mb-1.5">
-                  <Heart className="w-3.5 h-3.5 text-rose-500" />
+              <div className="pt-2 border-t border-[#302B3C]">
+                <h5 className="font-semibold text-navy-200 text-[11px] flex items-center gap-1.5 mb-1.5">
+                  <Heart className="w-3.5 h-3.5 text-rose-400" />
                   <span>Emergency Contact</span>
                 </h5>
-                <p className="text-navy-700">
+                <p className="text-navy-100">
                   {member.emergencyContact.name} ({member.emergencyContact.relationship})
                 </p>
-                <p className="text-navy-500 font-mono mt-0.5">
+                <p className="text-navy-400 font-mono mt-0.5">
                   {formatPhone(member.emergencyContact.phone)}
                 </p>
               </div>
@@ -206,9 +206,9 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
 
         {/* Member Notes */}
         {member.notes && (
-          <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/60 text-xs">
-            <span className="font-semibold text-amber-900 block mb-1">Trainer / Operational Notes:</span>
-            <p className="text-amber-800 leading-relaxed">{member.notes}</p>
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs">
+            <span className="font-semibold text-amber-300 block mb-1">Trainer / Operational Notes:</span>
+            <p className="text-amber-200 leading-relaxed">{member.notes}</p>
           </div>
         )}
       </div>

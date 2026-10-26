@@ -5,6 +5,7 @@ export interface Gym {
   name: string;
   code: string; // e.g., 'YF', 'YZF'
   tagline?: string;
+  logoUrl?: string;
   address: string;
   city: string;
   state: string;
