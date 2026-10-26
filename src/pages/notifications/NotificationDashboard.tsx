@@ -43,11 +43,12 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 type ActiveTab = 'renewals' | 'payments' | 'history' | 'queue';
 
 export const NotificationDashboard: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
   const gymName = currentGym?.name || 'GymStack Facility';
   const gymPhone = currentGym?.phone || '+91 98765 43210';
 

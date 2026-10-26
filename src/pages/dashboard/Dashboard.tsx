@@ -14,6 +14,7 @@ import {
   Building,
   Dumbbell,
   Receipt,
+  Activity,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -25,14 +26,12 @@ import {
   PieChart,
   Pie,
   Cell,
-  BarChart,
-  Bar,
 } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { memberService } from '../../services/memberService';
-import { membershipService } from '../../services/membershipService';
 import { attendanceService } from '../../services/attendanceService';
 import { paymentService } from '../../services/paymentService';
+import { expenseService } from '../../services/expenseService';
 import { formatCurrency, formatDate, formatTime, getDaysUntilExpiry } from '../../utils/formatters';
 import { StatCard } from '../../components/common/StatCard';
 import { Badge } from '../../components/common/Badge';
@@ -41,7 +40,18 @@ import { Card } from '../../components/common/Card';
 import { GymStackIcon } from '../../components/common/GymStackLogo';
 import { Member } from '../../types/member';
 import { AttendanceRecord } from '../../types/attendance';
-import { Payment } from '../../types/finance';
+import { Payment, Expense } from '../../types/finance';
+import {
+  getResolvedTenantId,
+  computeMemberLifecycleCounts,
+  computeDonutDistribution,
+  computeFinancialSummaries,
+  computeDashboardTimeframeSeries,
+  getExpiringMembersList,
+  getRecentAttendanceList,
+  getRecentPaymentsList,
+  MONTH_NAMES,
+} from '../../utils/dashboardMetrics';
 
 interface MembershipTooltipProps {
   active?: boolean;
@@ -116,103 +126,114 @@ const MembershipTooltip: React.FC<MembershipTooltipProps> = ({ active, payload }
 };
 
 export const Dashboard: React.FC = () => {
-  const { currentGym, userProfile, isDemoMode } = useAuth();
+  const { currentGym, userProfile, isDemoMode, loading: authLoading } = useAuth();
   const navigate = useNavigate();
 
   const [members, setMembers] = useState<Member[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [expenses, setExpenses] = useState<Expense[]>([]);
   const [timeframe, setTimeframe] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
   const [loading, setLoading] = useState(true);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = getResolvedTenantId(userProfile, currentGym, isDemoMode);
   const isTrainer = userProfile?.role === 'trainer';
 
   useEffect(() => {
+    // If auth is still resolving or tenant ID is empty, wait
+    if (authLoading || (!gymId && !isDemoMode)) {
+      setLoading(false);
+      return;
+    }
+
+    let isSubscribed = true;
+
     async function loadData() {
       setLoading(true);
       try {
         if (isTrainer) {
+          // Role-based restrictions: trainers cannot query financial collections
           const [mList, aList] = await Promise.all([
             memberService.getMembers(gymId),
             attendanceService.getAttendance(gymId),
           ]);
-          setMembers(mList);
-          setAttendance(aList);
+          if (isSubscribed) {
+            setMembers(mList);
+            setAttendance(aList);
+            setPayments([]);
+            setExpenses([]);
+          }
         } else {
-          const [mList, aList, pList] = await Promise.all([
+          // Owners and managers load members, attendance, recorded payments, and expenses
+          const [mList, aList, pList, eList] = await Promise.all([
             memberService.getMembers(gymId),
             attendanceService.getAttendance(gymId),
             paymentService.getPayments(gymId),
+            expenseService.getExpenses(gymId, userProfile?.role).catch(() => []),
           ]);
-          setMembers(mList);
-          setAttendance(aList);
-          setPayments(pList);
+          if (isSubscribed) {
+            setMembers(mList);
+            setAttendance(aList);
+            setPayments(pList);
+            setExpenses(eList);
+          }
         }
       } catch (err) {
-        console.error('Error loading dashboard data:', err);
+        console.error(`[Dashboard Error] Failed to load records for tenant "${gymId}":`, err);
       } finally {
-        setLoading(false);
+        if (isSubscribed) {
+          setLoading(false);
+        }
       }
     }
+
     loadData();
-  }, [gymId, isTrainer]);
 
-  // Derived KPI metrics
-  const totalMembersCount = members.length;
-  const activeMembershipsCount = members.filter((m) => m.status === 'active' || m.status === 'expiring').length;
-  
+    return () => {
+      isSubscribed = false;
+    };
+  }, [gymId, isTrainer, authLoading, isDemoMode, userProfile?.role]);
+
+  // Derived KPI metrics using deterministic utilities
+  const memberCounts = computeMemberLifecycleCounts(members);
+  const financials = computeFinancialSummaries(payments, expenses);
+
   const today = new Date().toISOString().split('T')[0];
-  const todayAttendanceCount = attendance.filter((a) => a.date === today).length;
-
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const monthlyRevenue = payments
-    .filter((p) => {
-      const pDate = new Date(p.date);
-      return pDate.getMonth() === currentMonth && pDate.getFullYear() === currentYear && p.status === 'paid';
-    })
-    .reduce((sum, p) => sum + p.amount, 0);
+  const todayAttendanceCount = attendance.filter((a) => (a.date || '').split('T')[0] === today).length;
 
   // Expiring soon members (in next 14 days)
-  const expiringMembers = members
-    .filter((m) => {
-      if (!m.planExpiryDate) return false;
-      const days = getDaysUntilExpiry(m.planExpiryDate);
-      return days !== null && days >= 0 && days <= 14;
-    })
-    .slice(0, 5);
+  const expiringMembers = getExpiringMembersList(members, 14, 5);
 
-  // Revenue chart dataset depending on timeframe
-  const revenueChartData = [
-    { period: 'May', revenue: 78000, attendance: 210 },
-    { period: 'Jun', revenue: 84000, attendance: 245 },
-    { period: 'Jul', revenue: 92000, attendance: 280 },
-    { period: 'Aug', revenue: 104000, attendance: 310 },
-    { period: 'Sep', revenue: 118000, attendance: 340 },
-    { period: 'Oct', revenue: monthlyRevenue || 82500, attendance: 365 },
-  ];
+  // Timeframe chart dataset grouped strictly from actual payments, attendance & expenses
+  const chartData = computeDashboardTimeframeSeries({
+    payments,
+    attendance,
+    expenses,
+    timeframe,
+    isTrainer,
+  });
+
+  const hasChartData = chartData.some((d) =>
+    isTrainer ? d.attendance > 0 : d.revenue > 0 || d.expenses > 0 || d.attendance > 0
+  );
+
+  // Timeframe financial totals for the card header
+  const timeframeRevenue = chartData.reduce((sum, d) => sum + d.revenue, 0);
+  const timeframeExpenses = chartData.reduce((sum, d) => sum + d.expenses, 0);
+  const timeframeNet = timeframeRevenue - timeframeExpenses;
 
   // Membership distribution donut data
-  const statusCounts = {
-    active: members.filter((m) => m.status === 'active').length,
-    expiring: members.filter((m) => m.status === 'expiring').length,
-    expired: members.filter((m) => m.status === 'expired').length,
-    inactive: members.filter((m) => m.status === 'inactive').length,
-  };
+  // Color configuration:
+  // name: 'Active', color: '#10B981'
+  // name: 'Expiring', color: '#F59E0B'
+  // name: 'Expired', color: '#EF4444'
+  // name: 'Inactive', color: '#94A3B8'
+  const donutData = computeDonutDistribution(members);
 
-  const donutData = [
-    { name: 'Active', value: statusCounts.active || (members.length === 0 ? 1 : 0), color: '#10B981' },
-    { name: 'Expiring', value: statusCounts.expiring || 0, color: '#F59E0B' },
-    { name: 'Expired', value: statusCounts.expired || 0, color: '#EF4444' },
-    { name: 'Inactive', value: statusCounts.inactive || 0, color: '#94A3B8' },
-  ].filter((d) => d.value > 0);
-
-  // Recent attendance (last 5 records)
-  const recentAttendance = attendance.slice(0, 5);
-
-  // Recent payments
-  const recentPayments = payments.slice(0, 5);
+  // Recent attendance & payments
+  const recentAttendance = getRecentAttendanceList(attendance, 5);
+  const recentPayments = getRecentPaymentsList(payments, 5);
 
   const formattedCurrentDate = new Intl.DateTimeFormat('en-IN', {
     weekday: 'long',
@@ -220,6 +241,27 @@ export const Dashboard: React.FC = () => {
     month: 'short',
     year: 'numeric',
   }).format(new Date());
+
+  if (authLoading || (loading && members.length === 0 && payments.length === 0)) {
+    return (
+      <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8">
+        <div className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-400 rounded-full animate-spin mb-3 shadow-violet-subtle" />
+        <p className="text-xs font-semibold text-navy-300">Loading tenant analytics...</p>
+      </div>
+    );
+  }
+
+  if (!gymId && !isDemoMode) {
+    return (
+      <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8 bg-[#17151F] border border-[#302B3C] rounded-2xl">
+        <AlertCircle className="w-10 h-10 text-amber-400 mb-3" />
+        <h3 className="text-lg font-bold text-white">No Gym Tenant Assigned</h3>
+        <p className="text-xs text-navy-400 max-w-md mt-1 leading-relaxed">
+          Your authenticated account is not associated with an authorized gym tenant. Please contact your gym administrator.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -265,7 +307,7 @@ export const Dashboard: React.FC = () => {
               Welcome back, {userProfile?.displayName?.split(' ')[0] || 'Partner'}
             </h2>
             <p className="text-xs sm:text-sm text-navy-400 mt-1 max-w-xl">
-              You are managing <span className="font-semibold text-brand-300">{currentGym?.name}</span> ({currentGym?.code}). Here is today's real-time facility performance.
+              You are managing <span className="font-semibold text-brand-300">{currentGym?.name || 'Assigned Gym'}</span> ({currentGym?.code || 'GYM'}). Here is today's real-time facility performance.
             </p>
           </div>
         </div>
@@ -312,18 +354,16 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Total Registered Members"
-          value={totalMembersCount}
+          value={memberCounts.total}
           icon={<Users className="w-5 h-5 text-brand-400" />}
-          comparison="vs total capacity 500"
-          trend="up"
-          trendValue="+12% MoM"
+          comparison="registered member profiles"
         />
 
         <StatCard
           title="Active Memberships"
-          value={activeMembershipsCount}
+          value={memberCounts.activeTotal}
           icon={<CreditCard className="w-5 h-5 text-emerald-400" />}
-          badge={`${totalMembersCount > 0 ? Math.round((activeMembershipsCount / totalMembersCount) * 100) : 0}% Active`}
+          badge={`${memberCounts.activePercentage}% Active`}
           comparison="valid passes in system"
         />
 
@@ -331,15 +371,13 @@ export const Dashboard: React.FC = () => {
           title="Today's Check-ins"
           value={todayAttendanceCount}
           icon={<UserCheck className="w-5 h-5 text-brand-400" />}
-          comparison="peak time 06:00 - 09:00"
-          trend="up"
-          trendValue="Morning Rush"
+          comparison="front desk check-ins"
         />
 
         {isTrainer ? (
           <StatCard
             title="Floor Check-in Rate"
-            value={`${activeMembershipsCount > 0 ? Math.round((todayAttendanceCount / activeMembershipsCount) * 100) : 0}%`}
+            value={`${memberCounts.activeTotal > 0 ? Math.round((todayAttendanceCount / memberCounts.activeTotal) * 100) : 0}%`}
             icon={<UserCheck className="w-5 h-5 text-emerald-400" />}
             comparison="active member attendance"
             trend="up"
@@ -348,11 +386,9 @@ export const Dashboard: React.FC = () => {
         ) : (
           <StatCard
             title="Revenue This Month"
-            value={formatCurrency(monthlyRevenue)}
+            value={formatCurrency(financials.currentMonthRevenue)}
             icon={<TrendingUp className="w-5 h-5 text-emerald-400" />}
-            comparison="October receipts"
-            trend="up"
-            trendValue="+8.4%"
+            comparison={`${MONTH_NAMES[new Date().getMonth()]} receipts`}
           />
         )}
       </div>
@@ -363,7 +399,17 @@ export const Dashboard: React.FC = () => {
         <Card
           className="lg:col-span-2"
           title={isTrainer ? "Floor Check-ins & Attendance Trend" : "Revenue Performance & Cash Flow"}
-          subtitle={isTrainer ? "Monthly gym floor check-in volume" : "Monthly collections breakdown in INR (₹)"}
+          subtitle={
+            isTrainer ? (
+              `${timeframe.charAt(0).toUpperCase() + timeframe.slice(1)} gym floor check-in volume`
+            ) : (
+              <span className="text-[11px] text-navy-400">
+                Collections: <strong className="text-white font-medium">{formatCurrency(timeframeRevenue)}</strong>
+                {' • '}Expenses: <strong className="text-rose-400 font-medium">{formatCurrency(timeframeExpenses)}</strong>
+                {' • '}Net Flow: <strong className={timeframeNet >= 0 ? 'text-emerald-400 font-medium' : 'text-rose-400 font-medium'}>{formatCurrency(timeframeNet)}</strong>
+              </span>
+            )
+          }
           action={
             <div className="flex items-center gap-1 bg-[#201D2B] p-1 rounded-lg border border-surface-border text-xs">
               {(['weekly', 'monthly', 'yearly'] as const).map((t) => (
@@ -383,54 +429,68 @@ export const Dashboard: React.FC = () => {
           }
         >
           <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={revenueChartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
-                    <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <XAxis
-                  dataKey="period"
-                  stroke="#777184"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: '#302B3C' }}
-                />
-                <YAxis
-                  stroke="#777184"
-                  fontSize={12}
-                  tickLine={false}
-                  axisLine={{ stroke: '#302B3C' }}
-                  tickFormatter={isTrainer ? (val) => `${val}` : (val) => `₹${val / 1000}k`}
-                />
-                <Tooltip
-                  formatter={isTrainer 
-                    ? (val: number) => [`${val} check-ins`, 'Attendance'] 
-                    : (val: number) => [formatCurrency(val), 'Revenue']
-                  }
-                  contentStyle={{
-                    backgroundColor: '#201D2B',
-                    borderColor: '#302B3C',
-                    borderRadius: '8px',
-                    color: '#F5F3FF',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.4)',
-                  }}
-                  itemStyle={{ color: '#A78BFA', fontWeight: 600 }}
-                  labelStyle={{ color: '#F5F3FF', fontWeight: 600 }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey={isTrainer ? "attendance" : "revenue"}
-                  stroke="#8B5CF6"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#colorRev)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+            {hasChartData ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="period"
+                    stroke="#777184"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={{ stroke: '#302B3C' }}
+                  />
+                  <YAxis
+                    stroke="#777184"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={{ stroke: '#302B3C' }}
+                    tickFormatter={isTrainer ? (val) => `${val}` : (val) => (val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`)}
+                  />
+                  <Tooltip
+                    formatter={(val: number) => [
+                      isTrainer ? `${val} check-ins` : formatCurrency(val),
+                      isTrainer ? 'Floor Attendance' : 'Collections',
+                    ]}
+                    contentStyle={{
+                      backgroundColor: '#201D2B',
+                      borderColor: '#302B3C',
+                      borderRadius: '8px',
+                      color: '#F5F3FF',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.4)',
+                    }}
+                    itemStyle={{ color: '#A78BFA', fontWeight: 600 }}
+                    labelStyle={{ color: '#F5F3FF', fontWeight: 600 }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey={isTrainer ? "attendance" : "revenue"}
+                    stroke="#8B5CF6"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#colorRev)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full w-full flex flex-col items-center justify-center text-center p-6 bg-[#100F17]/30 rounded-xl border border-dashed border-[#302B3C]">
+                <Receipt className="w-8 h-8 text-navy-500 mb-2 opacity-60" />
+                <p className="text-xs font-semibold text-navy-300">
+                  No {isTrainer ? 'check-in' : 'revenue'} activity recorded for this {timeframe} period
+                </p>
+                <p className="text-[11px] text-navy-500 mt-1 max-w-sm">
+                  {isTrainer
+                    ? 'Member front-desk check-ins will generate floor analytics automatically.'
+                    : 'Collections and disbursements recorded during this period will appear here in real time.'}
+                </p>
+              </div>
+            )}
           </div>
         </Card>
 
@@ -440,65 +500,69 @@ export const Dashboard: React.FC = () => {
           subtitle="Proportion of member lifecycle statuses"
         >
           <div className="h-48 w-full flex items-center justify-center">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={donutData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={52}
-                  outerRadius={75}
-                  paddingAngle={4}
-                  dataKey="value"
-                >
-                  {donutData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Tooltip
-                  content={<MembershipTooltip />}
-                  allowEscapeViewBox={{ x: true, y: true }}
-                  offset={10}
-                  wrapperStyle={{ outline: 'none', zIndex: 50, pointerEvents: 'none' }}
-                  contentStyle={{
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E5E7EB',
-                    borderRadius: '8px',
-                    color: '#111827',
-                    fontSize: '12px',
-                    boxShadow: '0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04)',
-                  }}
-                  itemStyle={{ color: '#111827' }}
-                  labelStyle={{ color: '#111827', fontWeight: 700 }}
-                  formatter={(val: number, name: string) => [
-                    `${val} ${val === 1 ? 'member' : 'members'}`,
-                    name,
-                  ]}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            {donutData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={75}
+                    paddingAngle={4}
+                    dataKey="value"
+                  >
+                    {donutData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip
+                    content={<MembershipTooltip />}
+                    allowEscapeViewBox={{ x: true, y: true }}
+                    offset={10}
+                    wrapperStyle={{ outline: 'none', zIndex: 50, pointerEvents: 'none' }}
+                    contentStyle={{
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#E5E7EB',
+                      borderRadius: '8px',
+                      color: '#111827',
+                      fontSize: '12px',
+                      boxShadow: '0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04)',
+                    }}
+                    itemStyle={{ color: '#111827' }}
+                    labelStyle={{ color: '#111827', fontWeight: 700 }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            ) : (
+              <div className="h-full w-full flex flex-col items-center justify-center text-center p-4 text-navy-400">
+                <Users className="w-8 h-8 text-navy-500 mb-2 opacity-60" />
+                <p className="text-xs font-semibold text-navy-300">No member lifecycle records</p>
+                <p className="text-[11px] text-navy-500 mt-0.5">Register members to view distribution.</p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-surface-border text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
               <span className="text-navy-400">Active:</span>
-              <span className="font-semibold text-white ml-auto">{statusCounts.active}</span>
+              <span className="font-semibold text-white ml-auto">{memberCounts.active}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
               <span className="text-navy-400">Expiring:</span>
-              <span className="font-semibold text-white ml-auto">{statusCounts.expiring}</span>
+              <span className="font-semibold text-white ml-auto">{memberCounts.expiring}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
               <span className="text-navy-400">Expired:</span>
-              <span className="font-semibold text-white ml-auto">{statusCounts.expired}</span>
+              <span className="font-semibold text-white ml-auto">{memberCounts.expired}</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
               <span className="text-navy-400">Inactive:</span>
-              <span className="font-semibold text-white ml-auto">{statusCounts.inactive}</span>
+              <span className="font-semibold text-white ml-auto">{memberCounts.inactive}</span>
             </div>
           </div>
         </Card>
@@ -535,7 +599,7 @@ export const Dashboard: React.FC = () => {
                     <div>
                       <p className="font-semibold text-white leading-tight">{member.fullName}</p>
                       <p className="text-[11px] text-navy-400 mt-0.5 font-mono">
-                        {member.memberNumber} • {member.activePlanName}
+                        {member.memberNumber} • {member.activePlanName || 'Membership'}
                       </p>
                     </div>
                     <div className="text-right">

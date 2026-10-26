@@ -67,7 +67,7 @@ export const GymSettings: React.FC = () => {
   const navigate = useNavigate();
   const [waConfig, setWaConfig] = useState<WhatsAppNotificationConfig>({
     ...DEFAULT_WHATSAPP_CONFIG,
-    gymId: currentGym?.id || 'young-fitness',
+    gymId: currentGym?.id || userProfile?.gymId || '',
   });
   const [testPhoneNumber, setTestPhoneNumber] = useState('');
   const [isSendingTest, setIsSendingTest] = useState(false);

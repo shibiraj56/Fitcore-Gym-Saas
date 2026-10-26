@@ -13,7 +13,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
 export const ExpensesList: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -22,7 +22,8 @@ export const ExpensesList: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [isRecordOpen, setIsRecordOpen] = useState(false);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   const isTrainer = userProfile?.role === 'trainer';
 

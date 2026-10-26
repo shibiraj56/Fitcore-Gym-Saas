@@ -40,7 +40,7 @@ import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
 import { GymStackChartTooltip } from '../../components/common/ChartTooltip';
 
 export const ReportsPage: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const isTrainer = userProfile?.role === 'trainer';
@@ -52,10 +52,15 @@ export const ReportsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'financial' | 'members' | 'attendance'>('financial');
   const [loading, setLoading] = useState(true);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   useEffect(() => {
     if (isTrainer) {
+      setLoading(false);
+      return;
+    }
+    if (!gymId && !isDemoMode) {
       setLoading(false);
       return;
     }

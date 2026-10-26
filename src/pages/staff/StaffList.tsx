@@ -11,7 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatCurrency, formatDate, formatPhone } from '../../utils/formatters';
 
 export const StaffList: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const isTrainer = userProfile?.role === 'trainer';
@@ -21,7 +21,8 @@ export const StaffList: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedStaff, setSelectedStaff] = useState<StaffMember | null>(null);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   const fetchStaff = async () => {
     if (isTrainer) {

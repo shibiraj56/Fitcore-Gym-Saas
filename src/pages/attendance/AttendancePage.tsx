@@ -22,7 +22,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatDate, formatTime, formatPhone } from '../../utils/formatters';
 
 export const AttendancePage: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error, warning } = useToast();
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -31,7 +31,8 @@ export const AttendancePage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(true);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   const fetchData = async () => {
     setLoading(true);

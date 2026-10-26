@@ -11,7 +11,7 @@ import { useToast } from '../../context/ToastContext';
 import { formatCurrency } from '../../utils/formatters';
 
 export const PlansList: React.FC = () => {
-  const { currentGym } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -19,7 +19,8 @@ export const PlansList: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<MembershipPlan | null>(null);
 
-  const gymId = currentGym?.id || 'young-fitness';
+  // Strict tenant resolution: never fall back to hardcoded default gym in live mode
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   const fetchPlans = async () => {
     setLoading(true);
