@@ -26,6 +26,7 @@ import { Table, Column } from '../../components/common/Table';
 import { AddEditMemberModal } from './AddEditMemberModal';
 import { MemberDetailModal } from './MemberDetailModal';
 import { AssignPlanModal } from '../memberships/AssignPlanModal';
+import { WhatsAppDraftModal } from '../../components/common/WhatsAppDraftModal';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate, getTodayDateStr } from '../../utils/formatters';
 
@@ -45,8 +46,10 @@ export const MemberList: React.FC = () => {
   const [isAddEditOpen, setIsAddEditOpen] = useState(false);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAssignPlanOpen, setIsAssignPlanOpen] = useState(false);
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [whatsAppMember, setWhatsAppMember] = useState<Member | null>(null);
 
   const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
 
@@ -142,24 +145,12 @@ export const MemberList: React.FC = () => {
     }
   };
 
-  const handleSendWelcomeWhatsApp = async (m: Member) => {
-    try {
-      const res = await notificationService.sendSingleReminder({
-        gymId,
-        memberId: m.id,
-        type: 'welcome_message',
-      });
-      if (res.success) {
-        success('Welcome Confirmation Sent', `WhatsApp welcome confirmation delivered to ${m.fullName}.`);
-      } else if (res.status === 'skipped') {
-        error('Notice', res.skippedReason || 'Member has opted out of WhatsApp alerts.');
-      } else {
-        error('Failed', res.error || 'Could not send WhatsApp message.');
-      }
-    } catch (err: any) {
-      error('Send Failed', err.message || 'Could not dispatch WhatsApp message.');
-    }
+  const handleOpenWhatsAppModal = (m: Member) => {
+    setWhatsAppMember(m);
+    setIsWhatsAppOpen(true);
   };
+
+  const handleSendWelcomeWhatsApp = handleOpenWhatsAppModal;
 
   const handleDeleteMember = async (memberId: string) => {
     try {
@@ -432,6 +423,17 @@ export const MemberList: React.FC = () => {
           }}
         />
       )}
+
+      {/* Free WhatsApp Draft Modal */}
+      <WhatsAppDraftModal
+        isOpen={isWhatsAppOpen}
+        onClose={() => {
+          setIsWhatsAppOpen(false);
+          setWhatsAppMember(null);
+        }}
+        member={whatsAppMember}
+        initialType="general"
+      />
     </div>
   );
 };

@@ -40,6 +40,15 @@ import { Input } from '../../components/common/Input';
 import { Modal } from '../../components/common/Modal';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
+import {
+  isValidWhatsAppPhone,
+  normalizeWhatsAppPhone,
+  openWhatsAppDraft,
+} from '../../utils/whatsappDraft';
+import { WhatsAppDraftModal } from '../../components/common/WhatsAppDraftModal';
+import { memberService } from '../../services/memberService';
+import { Member } from '../../types/member';
+
 type ActiveTab = 'renewals' | 'payments' | 'history' | 'queue';
 
 export const NotificationDashboard: React.FC = () => {
@@ -57,6 +66,9 @@ export const NotificationDashboard: React.FC = () => {
   const [renewals, setRenewals] = useState<UpcomingRenewalSummary[]>([]);
   const [pendingPayments, setPendingPayments] = useState<PendingPaymentSummary[]>([]);
   const [notifications, setNotifications] = useState<WhatsAppNotificationRecord[]>([]);
+  const [allMembers, setAllMembers] = useState<Member[]>([]);
+  const [composeMember, setComposeMember] = useState<Member | null>(null);
+  const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [processingBatch, setProcessingBatch] = useState(false);
 
@@ -110,16 +122,18 @@ export const NotificationDashboard: React.FC = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [cfg, renewList, pendList, notifList] = await Promise.all([
+      const [cfg, renewList, pendList, notifList, memList] = await Promise.all([
         notificationService.getConfig(gymId),
         notificationService.getUpcomingRenewals(gymId),
         notificationService.getPendingPayments(gymId),
         notificationService.getNotifications(gymId),
+        memberService.getMembers(gymId),
       ]);
       setConfig(cfg);
       setRenewals(renewList);
       setPendingPayments(pendList);
       setNotifications(notifList);
+      setAllMembers(memList);
     } catch (err: any) {
       console.error('Failed to load notification dashboard data:', err);
       error('Load Error', 'Could not retrieve notification records.');
@@ -207,7 +221,58 @@ export const NotificationDashboard: React.FC = () => {
     setPreviewModalOpen(true);
   };
 
-  // Execute Dispatch from Modal
+  // Direct WhatsApp Draft Handler (wa.me)
+  const handleOpenWhatsAppDraft = async () => {
+    if (!previewData) return;
+
+    if (previewData.isOptedOut) {
+      error('Blocked', 'This member has opted out of WhatsApp reminders.');
+      return;
+    }
+
+    if (!isValidWhatsAppPhone(previewData.phone)) {
+      error('Invalid Mobile', 'Member has no valid 10-digit mobile number on record.');
+      return;
+    }
+
+    const res = openWhatsAppDraft(previewData.phone, previewData.messageBody);
+    if (!res.success) {
+      error('Failed to Open', res.error || 'Could not prepare WhatsApp draft.');
+      return;
+    }
+
+    // Record local draft audit event
+    if (gymId) {
+      try {
+        await notificationService.recordDraftOpened(gymId, {
+          memberId: previewData.memberId,
+          memberName: previewData.memberName,
+          memberNumber: previewData.memberNumber,
+          recipientPhone: previewData.phone,
+          type: previewData.type,
+          messageBody: previewData.messageBody,
+          planName: previewData.planName,
+          expiryDate: previewData.expiryDate,
+          totalAmount: previewData.totalAmount,
+          paidAmount: previewData.paidAmount,
+          pendingAmount: previewData.pendingAmount,
+          dueDate: previewData.dueDate,
+        });
+      } catch (err) {
+        console.warn('Draft record deferred:', err);
+      }
+    }
+
+    success(
+      'WhatsApp Draft Opened',
+      `Prepared message for ${previewData.memberName} in WhatsApp. Review and tap Send.`
+    );
+
+    setPreviewModalOpen(false);
+    await loadData();
+  };
+
+  // Execute Dispatch via Meta Cloud API if configured
   const handleConfirmSend = async () => {
     if (!previewData) return;
 
@@ -291,6 +356,19 @@ export const NotificationDashboard: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {allMembers.length > 0 && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setComposeMember(allMembers[0]);
+                setIsComposeOpen(true);
+              }}
+              leftIcon={<MessageSquare className="w-4 h-4 text-emerald-400" />}
+            >
+              Compose Draft
+            </Button>
+          )}
+
           <Button
             variant="outline"
             size="sm"
@@ -676,6 +754,7 @@ export const NotificationDashboard: React.FC = () => {
                 className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-elevated text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="all">All Statuses</option>
+                <option value="draft_opened">Drafts Opened</option>
                 <option value="delivered">Delivered</option>
                 <option value="sent">Sent</option>
                 <option value="skipped">Skipped</option>
@@ -688,6 +767,7 @@ export const NotificationDashboard: React.FC = () => {
                 className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-elevated text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
               >
                 <option value="all">All Types</option>
+                <option value="general_message">General Notes</option>
                 <option value="renewal_reminder">Renewal Alerts</option>
                 <option value="payment_reminder">Payment Alerts</option>
                 <option value="welcome_message">Welcome & Confirmations</option>
@@ -727,7 +807,11 @@ export const NotificationDashboard: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        {n.type === 'renewal_reminder' ? (
+                        {n.type === 'general_message' ? (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                            General Note
+                          </span>
+                        ) : n.type === 'renewal_reminder' ? (
                           <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                             Renewal Alert
                           </span>
@@ -751,20 +835,24 @@ export const NotificationDashboard: React.FC = () => {
                       </td>
                       <td className="py-3 px-3">
                         {n.status === 'delivered' ? (
-                          <span className="text-emerald-700 font-bold flex items-center gap-1 text-[11px]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Delivered
+                          <span className="text-emerald-400 font-bold flex items-center gap-1 text-[11px]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Delivered
                           </span>
                         ) : n.status === 'sent' ? (
-                          <span className="text-brand-700 font-bold flex items-center gap-1 text-[11px]">
-                            <Send className="w-3.5 h-3.5 text-brand-600" /> Sent
+                          <span className="text-brand-300 font-bold flex items-center gap-1 text-[11px]">
+                            <Send className="w-3.5 h-3.5 text-brand-400" /> Sent
+                          </span>
+                        ) : n.status === 'draft_opened' ? (
+                          <span className="text-violet-300 font-bold flex items-center gap-1 text-[11px]">
+                            <MessageSquare className="w-3.5 h-3.5 text-violet-400" /> Draft Opened
                           </span>
                         ) : n.status === 'skipped' ? (
-                          <span className="text-navy-500 font-semibold flex items-center gap-1 text-[11px]">
+                          <span className="text-navy-400 font-semibold flex items-center gap-1 text-[11px]">
                             <AlertCircle className="w-3.5 h-3.5 text-navy-400" /> Skipped
                           </span>
                         ) : (
-                          <span className="text-rose-600 font-bold flex items-center gap-1 text-[11px]">
-                            <X className="w-3.5 h-3.5 text-rose-500" /> Failed
+                          <span className="text-rose-400 font-bold flex items-center gap-1 text-[11px]">
+                            <X className="w-3.5 h-3.5 text-rose-400" /> Failed
                             {n.retryCount ? ` (${n.retryCount} retries)` : ''}
                           </span>
                         )}
@@ -821,31 +909,53 @@ export const NotificationDashboard: React.FC = () => {
           isOpen={previewModalOpen}
           onClose={() => setPreviewModalOpen(false)}
           title="Preview WhatsApp Notification"
-          description={`Verify details for ${previewData.memberName} before dispatching`}
+          description={`Verify details for ${previewData.memberName} before opening WhatsApp`}
           size="md"
           footer={
             <div className="flex items-center justify-between w-full">
               <Button variant="outline" size="sm" onClick={() => setPreviewModalOpen(false)}>
                 Cancel
               </Button>
-              <Button
-                size="sm"
-                onClick={handleConfirmSend}
-                isLoading={isSending}
-                disabled={previewData.isOptedOut}
-                leftIcon={<Send className="w-4 h-4" />}
-              >
-                Send WhatsApp Now
-              </Button>
+              <div className="flex items-center gap-2">
+                {config?.provider === 'meta_cloud_api' && config?.isVerified && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleConfirmSend}
+                    isLoading={isSending}
+                    disabled={previewData.isOptedOut}
+                    leftIcon={<Send className="w-4 h-4 text-brand-400" />}
+                  >
+                    Send via Cloud API
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  onClick={handleOpenWhatsAppDraft}
+                  disabled={previewData.isOptedOut || !isValidWhatsAppPhone(previewData.phone)}
+                  leftIcon={<MessageSquare className="w-4 h-4 text-emerald-400" />}
+                >
+                  Open WhatsApp
+                </Button>
+              </div>
             </div>
           }
         >
           <div className="space-y-4">
             {previewData.isOptedOut && (
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
                 <span>
-                  Member has opted out of WhatsApp alerts. Automated and manual messages are blocked.
+                  Member has opted out of WhatsApp alerts. Automated and draft messages are blocked.
+                </span>
+              </div>
+            )}
+
+            {!isValidWhatsAppPhone(previewData.phone) && (
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+                <span>
+                  Member has no valid 10-digit mobile number on record. Please update their profile before sending.
                 </span>
               </div>
             )}
@@ -854,28 +964,36 @@ export const NotificationDashboard: React.FC = () => {
             <div className="grid grid-cols-2 gap-3 text-xs p-3 rounded-xl bg-surface-bg border border-surface-border">
               <div>
                 <span className="text-navy-400 text-[10px] uppercase font-bold">Recipient</span>
-                <p className="font-semibold text-navy-900">{previewData.memberName}</p>
-                <p className="font-mono text-navy-500">{previewData.memberNumber}</p>
+                <p className="font-semibold text-white">{previewData.memberName}</p>
+                <p className="font-mono text-navy-400">{previewData.memberNumber}</p>
               </div>
               <div>
                 <span className="text-navy-400 text-[10px] uppercase font-bold">Destination</span>
-                <p className="font-mono font-semibold text-navy-900 flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-brand-600" /> {previewData.phone}
+                <p className="font-mono font-semibold text-white flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-brand-400" /> {previewData.phone || 'Missing'}
                 </p>
-                <p className="text-[10px] text-emerald-600 font-bold uppercase">WhatsApp Verified</p>
+                {isValidWhatsAppPhone(previewData.phone) ? (
+                  <p className="text-[10px] text-emerald-400 font-bold uppercase flex items-center gap-1 mt-0.5">
+                    <Check className="w-3 h-3" /> Valid (+{normalizeWhatsAppPhone(previewData.phone)})
+                  </p>
+                ) : (
+                  <p className="text-[10px] text-rose-400 font-bold uppercase flex items-center gap-1 mt-0.5">
+                    <AlertTriangle className="w-3 h-3" /> Invalid Number
+                  </p>
+                )}
               </div>
             </div>
 
             {/* Simulated WhatsApp Chat Bubble */}
             <div>
-              <span className="text-navy-500 text-[10px] uppercase font-bold block mb-1.5">
+              <span className="text-navy-400 text-[10px] uppercase font-bold block mb-1.5">
                 Message Preview
               </span>
               <div className="p-4 rounded-2xl bg-[#0B0A10] border border-surface-border text-xs text-navy-50 font-sans shadow-inner">
                 <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-surface-border">
                   <p>{previewData.messageBody}</p>
                   <div className="text-[10px] text-right text-navy-400 flex items-center justify-end gap-1">
-                    <span>{new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span>{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
                     <CheckCircle2 className="w-3 h-3 text-brand-400" />
                   </div>
                 </div>
@@ -918,18 +1036,20 @@ export const NotificationDashboard: React.FC = () => {
               </div>
               <div>
                 <span className="text-[10px] text-navy-500 uppercase font-bold">Status</span>
-                <p className="font-bold capitalize text-navy-900 mt-0.5 flex items-center gap-1">
+                <p className="font-bold capitalize text-white mt-0.5 flex items-center gap-1">
                   {viewingRecord.status === 'delivered' ? (
-                    <span className="text-emerald-700">Delivered</span>
+                    <span className="text-emerald-400">Delivered</span>
                   ) : viewingRecord.status === 'sent' ? (
-                    <span className="text-brand-700">Sent</span>
+                    <span className="text-brand-300">Sent</span>
+                  ) : viewingRecord.status === 'draft_opened' ? (
+                    <span className="text-violet-300">Draft Opened in WhatsApp</span>
                   ) : viewingRecord.status === 'skipped' ? (
-                    <span className="text-navy-600">Skipped</span>
+                    <span className="text-navy-400">Skipped</span>
                   ) : (
-                    <span className="text-rose-600">Failed</span>
+                    <span className="text-rose-400">Failed</span>
                   )}
                 </p>
-                <p className="text-[10px] text-navy-500 font-mono">
+                <p className="text-[10px] text-navy-400 font-mono">
                   {viewingRecord.sentAt ? new Date(viewingRecord.sentAt).toLocaleString('en-IN') : formatDate(viewingRecord.createdAt)}
                 </p>
               </div>
@@ -938,7 +1058,7 @@ export const NotificationDashboard: React.FC = () => {
             {viewingRecord.providerMessageId && (
               <div className="p-2.5 rounded-lg bg-surface-bg border border-surface-border text-xs">
                 <span className="text-[10px] text-navy-500 uppercase font-bold block mb-0.5">Meta Provider Message ID</span>
-                <p className="font-mono text-[11px] text-navy-800 break-all select-all">{viewingRecord.providerMessageId}</p>
+                <p className="font-mono text-[11px] text-navy-300 break-all select-all">{viewingRecord.providerMessageId}</p>
               </div>
             )}
 
@@ -955,7 +1075,7 @@ export const NotificationDashboard: React.FC = () => {
                 <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-surface-border">
                   <p>{viewingRecord.messageBody}</p>
                   <div className="text-[10px] text-right text-navy-400 flex items-center justify-end gap-1">
-                    <span>{viewingRecord.sentAt ? new Date(viewingRecord.sentAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Delivered'}</span>
+                    <span>{viewingRecord.sentAt ? new Date(viewingRecord.sentAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Drafted'}</span>
                     <CheckCircle2 className="w-3 h-3 text-brand-400" />
                   </div>
                 </div>
@@ -963,6 +1083,20 @@ export const NotificationDashboard: React.FC = () => {
             </div>
           </div>
         </Modal>
+      )}
+
+      {/* Free WhatsApp Direct Draft Modal */}
+      {composeMember && (
+        <WhatsAppDraftModal
+          isOpen={isComposeOpen}
+          onClose={() => {
+            setIsComposeOpen(false);
+            setComposeMember(null);
+          }}
+          member={composeMember}
+          initialType="general"
+          onSuccess={loadData}
+        />
       )}
     </div>
   );

@@ -4,14 +4,16 @@ export type WhatsAppNotificationType =
   | 'renewal_reminder'
   | 'payment_reminder'
   | 'test_message'
-  | 'custom_alert';
+  | 'custom_alert'
+  | 'general_message';
 
 export type WhatsAppNotificationStatus =
   | 'queued'
   | 'sent'
   | 'delivered'
   | 'failed'
-  | 'skipped';
+  | 'skipped'
+  | 'draft_opened';
 
 export interface WhatsAppReminderSchedule {
   daysBeforeExpiry: number[]; // e.g., [7, 3, 1]

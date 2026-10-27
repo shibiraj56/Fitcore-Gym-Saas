@@ -132,6 +132,19 @@ export const PaymentsList: React.FC = () => {
     });
 
     if (draftRes.success) {
+      if (gymId) {
+        notificationService.recordDraftOpened(gymId, {
+          memberId: member.id,
+          memberName: member.fullName,
+          memberNumber: member.memberNumber,
+          recipientPhone: member.phone,
+          type: 'invoice_receipt',
+          messageBody: draftRes.messageBody || '',
+          receiptNumber: p.receiptNumber,
+          paidAmount: p.amount,
+          planName: p.planName,
+        }).catch(() => {});
+      }
       success('WhatsApp Draft Opened', `Prepared receipt draft for ${member.fullName} in WhatsApp. Review and tap Send.`);
     } else {
       error('Cannot Open WhatsApp', draftRes.error || 'Failed to prepare WhatsApp message.');

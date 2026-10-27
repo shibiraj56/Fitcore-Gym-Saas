@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   User,
   Phone,
@@ -12,12 +12,14 @@ import {
   Trash2,
   PlusCircle,
   CheckCircle2,
+  MessageSquare,
 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { Member } from '../../types/member';
 import { formatDate, formatPhone, getDaysUntilExpiry } from '../../utils/formatters';
+import { WhatsAppDraftModal } from '../../components/common/WhatsAppDraftModal';
 
 interface MemberDetailModalProps {
   isOpen: boolean;
@@ -40,6 +42,7 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
 }) => {
   if (!member) return null;
 
+  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
   const daysUntilExpiry = getDaysUntilExpiry(member.planExpiryDate);
 
   return (
@@ -66,6 +69,14 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
           </Button>
 
           <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsWhatsAppOpen(true)}
+              leftIcon={<MessageSquare className="w-3.5 h-3.5 text-emerald-400" />}
+            >
+              WhatsApp
+            </Button>
             <Button
               variant="outline"
               size="sm"
@@ -142,9 +153,18 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
               <span>Contact Information</span>
             </h4>
             <div className="space-y-2">
-              <div className="flex justify-between">
+              <div className="flex justify-between items-center">
                 <span className="text-navy-400">Phone:</span>
-                <span className="font-medium text-navy-100">{formatPhone(member.phone)}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-medium text-navy-100">{formatPhone(member.phone)}</span>
+                  <button
+                    onClick={() => setIsWhatsAppOpen(true)}
+                    title="Open WhatsApp Draft"
+                    className="p-1 rounded text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 transition-colors"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
               <div className="flex justify-between">
                 <span className="text-navy-400">Email:</span>
@@ -212,6 +232,14 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* Free WhatsApp Draft Modal */}
+      <WhatsAppDraftModal
+        isOpen={isWhatsAppOpen}
+        onClose={() => setIsWhatsAppOpen(false)}
+        member={member}
+        initialType="general"
+      />
     </Modal>
   );
 };

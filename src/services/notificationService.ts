@@ -14,7 +14,15 @@ import { demoStore } from '../data/demoStore';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { db, isFirebaseConfigured, auth } from '../config/firebase';
 import { collection, doc, getDoc, getDocs, setDoc, query, orderBy, where } from 'firebase/firestore';
-import { normalizeWhatsAppPhone } from '../utils/formatters';
+import {
+  normalizeWhatsAppPhone,
+  isValidWhatsAppPhone,
+  openWhatsAppDraft,
+  formatGeneralMessage,
+  formatPaymentConfirmationMessage,
+  formatRenewalMessage as formatRenewalDraftMessage,
+  formatPaymentMessage as formatPaymentDraftMessage,
+} from '../utils/whatsappDraft';
 import { memberService } from './memberService';
 import { membershipService } from './membershipService';
 import { paymentService } from './paymentService';
@@ -555,6 +563,232 @@ export const notificationService = {
       },
       { merge: true }
     );
+  },
+
+  /**
+   * Records a client-side WhatsApp draft opened event in the audit trail.
+   * Tracks solely that a draft was opened; never claims message delivery.
+   */
+  async recordDraftOpened(
+    gymId: string,
+    params: {
+      memberId: string;
+      memberName: string;
+      memberNumber?: string;
+      recipientPhone: string;
+      type: WhatsAppNotificationType;
+      messageBody: string;
+      planName?: string;
+      expiryDate?: string;
+      receiptNumber?: string;
+      paidAmount?: number;
+      pendingAmount?: number;
+      totalAmount?: number;
+      dueDate?: string;
+    }
+  ): Promise<WhatsAppNotificationRecord> {
+    const recordPayload = {
+      memberId: params.memberId,
+      memberName: params.memberName,
+      memberNumber: params.memberNumber || '',
+      recipientPhone: params.recipientPhone,
+      type: params.type,
+      status: 'draft_opened' as const,
+      messageBody: params.messageBody,
+      planName: params.planName,
+      expiryDate: params.expiryDate,
+      receiptNumber: params.receiptNumber,
+      paidAmount: params.paidAmount,
+      pendingAmount: params.pendingAmount,
+      totalAmount: params.totalAmount,
+      dueDate: params.dueDate,
+      idempotencyKey: `draft_${params.memberId}_${Date.now()}`,
+    };
+
+    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+      return demoStore.addNotification(gymId, recordPayload);
+    }
+
+    try {
+      const colRef = collection(db, 'gyms', gymId, 'notifications');
+      const docId = `notif_draft_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+      const docRef = doc(colRef, docId);
+      const fullRecord: WhatsAppNotificationRecord = {
+        ...recordPayload,
+        id: docId,
+        gymId,
+        createdAt: new Date().toISOString(),
+      };
+      await setDoc(docRef, fullRecord);
+      return fullRecord;
+    } catch (err) {
+      console.warn('Could not persist draft audit record to Firestore:', err);
+      return {
+        ...recordPayload,
+        id: `local_${Date.now()}`,
+        gymId,
+        createdAt: new Date().toISOString(),
+      };
+    }
+  },
+
+  /**
+   * Opens a prefilled WhatsApp Click-to-Chat draft for a gym member with one of the 4 supported message types:
+   *  - 'general_message': Custom or general member check-in
+   *  - 'renewal_reminder': Upcoming or past expiry reminder
+   *  - 'payment_reminder': Outstanding balance due alert
+   *  - 'invoice_receipt' / 'welcome_message': Plan onboarding confirmation
+   */
+  async openMemberWhatsAppDraft(params: {
+    gymId: string;
+    member: {
+      id: string;
+      fullName: string;
+      memberNumber?: string;
+      phone?: string;
+      whatsappOptOut?: boolean;
+    };
+    type: 'general_message' | 'renewal_reminder' | 'payment_reminder' | 'invoice_receipt' | 'welcome_message';
+    gymName?: string;
+    gymPhone?: string;
+    customText?: string;
+    planName?: string;
+    expiryDate?: string;
+    totalAmount?: number;
+    paidAmount?: number;
+    pendingAmount?: number;
+    dueDate?: string;
+    receiptNumber?: string;
+    paymentMethod?: string;
+    receiptUrl?: string;
+    recordAudit?: boolean;
+  }): Promise<{
+    success: boolean;
+    status: 'draft_opened' | 'error';
+    error?: string;
+    url?: string;
+    messageBody?: string;
+  }> {
+    const {
+      gymId,
+      member,
+      type,
+      gymName = 'GymStack Facility',
+      gymPhone = '',
+      customText,
+      planName,
+      expiryDate,
+      totalAmount,
+      paidAmount,
+      pendingAmount,
+      dueDate,
+      receiptNumber,
+      paymentMethod,
+      receiptUrl,
+      recordAudit = true,
+    } = params;
+
+    if (member.whatsappOptOut) {
+      return {
+        success: false,
+        status: 'error',
+        error: `${member.fullName} has opted out of WhatsApp messages.`,
+      };
+    }
+
+    if (!isValidWhatsAppPhone(member.phone)) {
+      return {
+        success: false,
+        status: 'error',
+        error: `Member "${member.fullName}" has no valid 10-digit mobile number on record.`,
+      };
+    }
+
+    let messageBody = '';
+    if (type === 'general_message') {
+      messageBody = formatGeneralMessage({
+        memberName: member.fullName,
+        memberNumber: member.memberNumber,
+        gymName,
+        gymPhone,
+        customText,
+      });
+    } else if (type === 'renewal_reminder') {
+      messageBody = formatRenewalDraftMessage({
+        memberName: member.fullName,
+        gymName,
+        expiryDate,
+        planName,
+        gymPhone,
+      });
+    } else if (type === 'payment_reminder') {
+      messageBody = formatPaymentDraftMessage({
+        memberName: member.fullName,
+        gymName,
+        totalAmount,
+        paidAmount,
+        pendingAmount: pendingAmount || 0,
+        dueDate,
+      });
+    } else if (type === 'invoice_receipt') {
+      messageBody = formatPaymentConfirmationMessage({
+        memberName: member.fullName,
+        memberNumber: member.memberNumber,
+        gymName,
+        gymPhone,
+        receiptNumber,
+        planName,
+        paidAmount: paidAmount || 0,
+        pendingAmount: pendingAmount || 0,
+        totalAmount: totalAmount || paidAmount || 0,
+        paymentMethod,
+        receiptUrl,
+      });
+    } else if (type === 'welcome_message') {
+      messageBody = formatWelcomeMessage({
+        memberName: member.fullName,
+        memberNumber: member.memberNumber || '',
+        gymName,
+        gymPhone,
+        planName: planName || 'General Fitness Pass',
+        startDate: new Date().toISOString().split('T')[0],
+        expiryDate: expiryDate || 'Ongoing',
+      });
+    }
+
+    const openRes = openWhatsAppDraft(member.phone, messageBody);
+    if (!openRes.success) {
+      return {
+        success: false,
+        status: 'error',
+        error: openRes.error,
+      };
+    }
+
+    if (recordAudit && gymId) {
+      await this.recordDraftOpened(gymId, {
+        memberId: member.id,
+        memberName: member.fullName,
+        memberNumber: member.memberNumber,
+        recipientPhone: member.phone || '',
+        type,
+        messageBody,
+        planName,
+        expiryDate,
+        receiptNumber,
+        paidAmount,
+        pendingAmount,
+        totalAmount,
+        dueDate,
+      });
+    }
+
+    return {
+      success: true,
+      status: 'draft_opened',
+      url: openRes.url,
+      messageBody,
+    };
   },
 
   /**
