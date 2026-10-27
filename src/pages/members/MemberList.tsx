@@ -27,7 +27,7 @@ import { AddEditMemberModal } from './AddEditMemberModal';
 import { MemberDetailModal } from './MemberDetailModal';
 import { AssignPlanModal } from '../memberships/AssignPlanModal';
 import { useToast } from '../../context/ToastContext';
-import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate } from '../../utils/formatters';
+import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate, getTodayDateStr } from '../../utils/formatters';
 
 export const MemberList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -81,7 +81,7 @@ export const MemberList: React.FC = () => {
         if (data.activePlanId && data.activePlanId !== selectedMember.activePlanId) {
           const plan = plans.find((p) => p.id === data.activePlanId);
           if (plan) {
-            const startDate = new Date().toISOString().split('T')[0];
+            const startDate = getTodayDateStr();
             const endDate = data.planExpiryDate || calculateEndDate(startDate, plan.durationDays);
             await membershipService.assignMembership(gymId, {
               memberId: selectedMember.id,
@@ -108,7 +108,8 @@ export const MemberList: React.FC = () => {
         // Automatically create initial membership record when plan is assigned at registration
         if (newMember?.id && data.activePlanId) {
           const plan = plans.find((p) => p.id === data.activePlanId);
-          const startDate = data.joinDate || new Date().toISOString().split('T')[0];
+          // Membership start date is today (registration date), keeping joining date and membership start date logically separate
+          const startDate = getTodayDateStr();
           const endDate = data.planExpiryDate || calculateEndDate(startDate, plan?.durationDays || 30);
           await membershipService.assignMembership(gymId, {
             memberId: newMember.id,

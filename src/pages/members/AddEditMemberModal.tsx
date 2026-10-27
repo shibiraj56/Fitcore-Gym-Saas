@@ -5,7 +5,7 @@ import { Select } from '../../components/common/Select';
 import { Button } from '../../components/common/Button';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
-import { calculateEndDate } from '../../utils/formatters';
+import { calculateEndDate, getTodayDateStr } from '../../utils/formatters';
 
 interface AddEditMemberModalProps {
   isOpen: boolean;
@@ -25,6 +25,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   existingMembers = [],
 }) => {
   const [memberNumber, setMemberNumber] = useState('');
+  const [joinDate, setJoinDate] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -42,8 +43,10 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
+    const todayStr = getTodayDateStr();
     if (member) {
       setMemberNumber(member.memberNumber);
+      setJoinDate(member.joinDate || todayStr);
       setFullName(member.fullName);
       setPhone(member.phone);
       setEmail(member.email || '');
@@ -59,6 +62,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       setNotes(member.notes || '');
     } else {
       setMemberNumber('');
+      setJoinDate(todayStr);
       setFullName('');
       setPhone('');
       setEmail('');
@@ -79,6 +83,8 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Record<string, string> = {};
+    const todayStr = getTodayDateStr();
+    const cleanJoinDate = joinDate.trim().split('T')[0];
 
     if (!member) {
       const trimmedMemberNumber = memberNumber.trim();
@@ -91,6 +97,12 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       ) {
         newErrors.memberNumber = `A member with ID "${trimmedMemberNumber}" already exists in this gym.`;
       }
+    }
+
+    if (!cleanJoinDate) {
+      newErrors.joinDate = 'Joining date is required';
+    } else if (cleanJoinDate > todayStr) {
+      newErrors.joinDate = 'Joining date cannot be in the future';
     }
 
     if (!fullName.trim()) newErrors.fullName = 'Full name is required';
@@ -112,8 +124,9 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
 
       // Calculate expiry date if a plan is selected for new member, or changed for existing member
       if (selectedPlan && (!member || member.activePlanId !== selectedPlan.id || !expiryDate)) {
-        const startDate = member?.joinDate || new Date().toISOString().split('T')[0];
-        expiryDate = calculateEndDate(startDate, selectedPlan.durationDays);
+        // Membership validity starts today (onboarding/registration date), logically separate from historical joining date
+        const membershipStartDate = todayStr;
+        expiryDate = calculateEndDate(membershipStartDate, selectedPlan.durationDays);
       }
 
       const memberPayload: Partial<Member> = {
@@ -123,7 +136,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         gender,
         bloodGroup,
         status,
-        joinDate: member?.joinDate || new Date().toISOString().split('T')[0],
+        joinDate: cleanJoinDate,
       };
 
       const trimmedEmail = email.trim();
@@ -227,9 +240,38 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
           />
 
           <Input
+            label="Joining Date"
+            type="date"
+            value={joinDate}
+            max={getTodayDateStr()}
+            onChange={(e) => {
+              setJoinDate(e.target.value);
+              if (errors.joinDate) {
+                setErrors((prev) => {
+                  const updated = { ...prev };
+                  delete updated.joinDate;
+                  return updated;
+                });
+              }
+            }}
+            error={errors.joinDate}
+            required
+            helperText="For existing members, select their original gym joining date."
+          />
+
+          <Input
             label="Full Name"
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => {
+              setFullName(e.target.value);
+              if (errors.fullName) {
+                setErrors((prev) => {
+                  const updated = { ...prev };
+                  delete updated.fullName;
+                  return updated;
+                });
+              }
+            }}
             placeholder="e.g. Rahul Sharma"
             error={errors.fullName}
             required
@@ -239,7 +281,16 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
             label="Phone Number"
             type="tel"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              if (errors.phone) {
+                setErrors((prev) => {
+                  const updated = { ...prev };
+                  delete updated.phone;
+                  return updated;
+                });
+              }
+            }}
             placeholder="9876543210"
             error={errors.phone}
             required

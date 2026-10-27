@@ -120,3 +120,31 @@ export function calculateEndDate(startDateString: string, durationDays: number):
   }
 }
 
+/**
+ * Returns today's date formatted as YYYY-MM-DD in local time to prevent UTC day offsets.
+ */
+export function getTodayDateStr(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Validates that a date string is a valid non-future YYYY-MM-DD date.
+ */
+export function isValidPastOrTodayDate(dateString?: string): boolean {
+  if (!dateString || typeof dateString !== 'string') return false;
+  const trimmed = dateString.trim().split('T')[0];
+  const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!match) return false;
+  const year = parseInt(match[1], 10);
+  const month = parseInt(match[2], 10);
+  const day = parseInt(match[3], 10);
+  if (year < 1900 || month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const d = new Date(year, month - 1, day);
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return false;
+  return trimmed <= getTodayDateStr();
+}
+

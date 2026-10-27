@@ -4,6 +4,7 @@ import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, doc, getDocs, getDoc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 import { sanitizeFirestoreData, normalizeMemberPayload } from '../utils/firestoreSanitizer';
+import { getTodayDateStr } from '../utils/formatters';
 
 export const memberService = {
   async getMembers(gymId: string): Promise<Member[]> {
@@ -34,8 +35,18 @@ export const memberService = {
       throw new Error('Member ID is required.');
     }
 
+    // Validate and format joining date (defaults to today; past dates allowed, future dates rejected)
+    const today = getTodayDateStr();
+    const cleanJoinDate = data.joinDate ? String(data.joinDate).trim().split('T')[0] : today;
+    if (cleanJoinDate > today) {
+      throw new Error('Joining date cannot be in the future.');
+    }
+
     // Normalize payload to safely strip undefined or blank optional fields (email, notes, etc.)
-    const normalizedData = normalizeMemberPayload(data);
+    const normalizedData = normalizeMemberPayload({
+      ...data,
+      joinDate: cleanJoinDate,
+    });
 
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
       return demoStore.addMember(gymId, { ...normalizedData, memberNumber: rawMemberNumber });
@@ -79,6 +90,18 @@ export const memberService = {
   },
 
   async updateMember(gymId: string, memberId: string, updates: Partial<Member>): Promise<Member> {
+    if (updates.joinDate !== undefined) {
+      const today = getTodayDateStr();
+      const cleanJoinDate = String(updates.joinDate).trim().split('T')[0];
+      if (!cleanJoinDate) {
+        throw new Error('Joining date is required.');
+      }
+      if (cleanJoinDate > today) {
+        throw new Error('Joining date cannot be in the future.');
+      }
+      updates = { ...updates, joinDate: cleanJoinDate };
+    }
+
     const normalizedUpdates = normalizeMemberPayload(updates, { isUpdate: true });
 
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {

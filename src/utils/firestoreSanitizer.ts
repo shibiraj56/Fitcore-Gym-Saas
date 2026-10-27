@@ -88,6 +88,9 @@ export function normalizeMemberPayload<T extends Record<string, any>>(
   if (typeof normalized.memberNumber === 'string') {
     normalized.memberNumber = normalized.memberNumber.trim();
   }
+  if (typeof normalized.joinDate === 'string') {
+    normalized.joinDate = normalized.joinDate.trim().split('T')[0];
+  }
 
   // 2. Email field normalization: if blank or undefined, omit the property
   if ('email' in normalized) {

@@ -5,6 +5,7 @@ import { Payment, Expense } from '../types/finance';
 import { StaffMember } from '../types/staff';
 import { Gym } from '../types/gym';
 import { WhatsAppNotificationConfig, WhatsAppNotificationRecord } from '../types/notification';
+import { getTodayDateStr } from '../utils/formatters';
 import {
   DEMO_GYMS,
   INITIAL_MEMBERS,
@@ -108,9 +109,16 @@ class DemoDataStore {
       throw new Error(`A member with ID "${rawMemberNumber}" already exists in this gym.`);
     }
 
+    const today = getTodayDateStr();
+    const cleanJoinDate = memberData.joinDate ? String(memberData.joinDate).trim().split('T')[0] : today;
+    if (cleanJoinDate > today) {
+      throw new Error('Joining date cannot be in the future.');
+    }
+
     const sanitizedKey = encodeURIComponent(rawMemberNumber.toUpperCase()).replace(/%/g, '_');
     const newMember: Member = {
       ...memberData,
+      joinDate: cleanJoinDate,
       id: `mem_${sanitizedKey}`,
       gymId,
       memberNumber: rawMemberNumber, // Preserved exact user input
@@ -123,6 +131,18 @@ class DemoDataStore {
   }
 
   updateMember(gymId: string, memberId: string, updates: Partial<Member>): Member {
+    if (updates.joinDate !== undefined) {
+      const today = getTodayDateStr();
+      const cleanJoinDate = String(updates.joinDate).trim().split('T')[0];
+      if (!cleanJoinDate) {
+        throw new Error('Joining date is required.');
+      }
+      if (cleanJoinDate > today) {
+        throw new Error('Joining date cannot be in the future.');
+      }
+      updates = { ...updates, joinDate: cleanJoinDate };
+    }
+
     const safeUpdates = { ...updates };
     delete safeUpdates.id;
     delete safeUpdates.gymId;
