@@ -53,6 +53,10 @@ export const PlansList: React.FC = () => {
   };
 
   useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  useEffect(() => {
     fetchPlans();
   }, [gymId]);
 
@@ -94,8 +98,8 @@ export const PlansList: React.FC = () => {
         </Button>
       </div>
 
-      {/* Plans Grid - Pricing Card Style */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Plans Grid - Compact Pricing Card Style (Short Box Size, 4-column balanced grid) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {plans.map((plan) => {
           const isMostPopular = mostPopularPlan?.id === plan.id && activePlans.length > 1;
           const features = plan.features?.length > 0 ? plan.features : defaultFeatures;
@@ -104,84 +108,81 @@ export const PlansList: React.FC = () => {
             <Card
               key={plan.id}
               variant={plan.isActive ? (isMostPopular ? 'premium' : 'default') : 'outlined'}
+              noPadding
               className={clsx(
                 'flex flex-col transition-all',
-                plan.isActive && 'hover:border-[var(--brand-primary)]/40 hover:shadow-[0_0_20px_rgba(139,92,246,0.1)]',
-                isMostPopular && 'relative'
+                plan.isActive && 'hover:border-[#7C3AED]/40 hover:shadow-[0_4px_16px_rgba(124,58,237,0.08)]'
               )}
               hoverable={plan.isActive}
             >
+              {/* Top Banner Ribbon - 100% inside card, impossible to clip */}
               {isMostPopular && (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[var(--brand-primary)] text-[var(--text-inverse)] text-[10px] font-bold uppercase tracking-wider shadow-[0_0_20px_var(--brand-glow)]">
-                    <Star className="w-3 h-3" />
-                    Most Popular
-                  </span>
+                <div className="bg-gradient-to-r from-[#7C3AED] to-[#6D28D9] text-white text-[11px] font-bold uppercase tracking-wider py-1.5 px-3 flex items-center justify-center gap-1.5 shadow-xs">
+                  <Star className="w-3.5 h-3.5 fill-white text-white" />
+                  Most Popular Package
                 </div>
               )}
 
-              <div className="flex flex-col flex-1">
-                {/* Plan Header */}
-                <div className="pb-4 border-b border-[var(--border-primary)]">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-xs font-bold text-[var(--brand-primary)] bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 px-2.5 py-0.5 rounded-full shadow-[0_0_20px_var(--brand-glow)]">
-                      {plan.durationDays} Days Pass
-                    </span>
-                    <Badge variant={plan.isActive ? 'active' : 'inactive'}>
+              <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between">
+                <div>
+                  {/* Plan Header */}
+                  <div className="flex items-center justify-between gap-1.5 mb-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-[11px] font-bold text-[#7C3AED] bg-[#F3EEFF] border border-[#7C3AED]/20 px-2 py-0.5 rounded-full">
+                        {plan.durationDays} Days Pass
+                      </span>
+                      {isMostPopular && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#7C3AED] text-white text-[10px] font-extrabold uppercase tracking-wider shadow-sm">
+                          <Star className="w-3 h-3 fill-white text-white" />
+                          Most Popular
+                        </span>
+                      )}
+                    </div>
+                    <Badge variant={plan.isActive ? 'active' : 'inactive'} size="sm">
                       {plan.isActive ? 'Active' : 'Archived'}
                     </Badge>
                   </div>
 
-                  <h3 className="text-lg font-bold text-[var(--text-primary)]">{plan.name}</h3>
-                  <p className="text-xs text-[var(--text-muted)] mt-1 min-h-[36px] line-clamp-2 leading-relaxed">
+                  <h3 className="text-sm font-bold text-[#171827] leading-snug truncate">{plan.name}</h3>
+                  <p className="text-[11px] text-[#667085] mt-0.5 truncate leading-normal">
                     {plan.description || 'Standard membership with floor access.'}
                   </p>
-                </div>
 
-                {/* Price Section */}
-                <div className="py-4 border-b border-[var(--border-primary)] flex items-baseline gap-1">
-                  <span className="text-3xl font-extrabold text-[var(--text-primary)]">
-                    {formatCurrency(plan.price)}
-                  </span>
-                  <span className="text-xs text-[var(--text-muted)] font-medium">/ {plan.durationDays} days</span>
-                  {plan.memberCount && plan.memberCount > 0 && (
-                    <span className="ml-auto text-[10px] text-[var(--text-muted)] bg-[var(--bg-elevated)] px-2 py-0.5 rounded-full">
-                      {plan.memberCount} member{plan.memberCount !== 1 ? 's' : ''}
-                    </span>
-                  )}
-                </div>
+                  {/* Price Section */}
+                  <div className="my-2.5 py-1.5 border-y border-[#E8EAF1] flex items-baseline justify-between">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-xl font-black text-[#171827]">
+                        {formatCurrency(plan.price)}
+                      </span>
+                      <span className="text-xs text-[#667085] font-medium">/{plan.durationDays}d</span>
+                    </div>
+                    {plan.memberCount && plan.memberCount > 0 ? (
+                      <span className="text-[10px] text-[#667085] bg-[#F8F9FC] border border-[#E8EAF1] px-2 py-0.5 rounded-full font-medium">
+                        {plan.memberCount} member{plan.memberCount !== 1 ? 's' : ''}
+                      </span>
+                    ) : null}
+                  </div>
 
-                {/* Features list */}
-                <div className="py-4 flex-1">
-                  <p className="text-[11px] font-bold text-[var(--brand-primary)] uppercase tracking-wider mb-3">
-                    Included Privileges:
-                  </p>
-                  <div className="space-y-2">
-                    {features.slice(0, 6).map((f, i) => {
-                      const featureIcon = planFeatures.find(p => p.label === f)?.icon || Check;
-                      const Icon = featureIcon;
-                      return (
-                        <div key={i} className="flex items-start gap-2.5 text-xs text-[var(--text-secondary)]">
-                          <div className="w-5 h-5 rounded-lg bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 flex items-center justify-center flex-shrink-0 text-[var(--brand-primary)]">
-                            <Icon className="w-3.5 h-3.5" />
-                          </div>
-                          <span>{f}</span>
+                  {/* Features list (compact - 2 items to keep height short) */}
+                  <div className="space-y-1 mb-2.5">
+                    {features.slice(0, 2).map((f, i) => (
+                      <div key={i} className="flex items-center gap-1.5 text-xs text-[#475467]">
+                        <div className="w-3.5 h-3.5 rounded bg-[#F3EEFF] border border-[#7C3AED]/20 flex items-center justify-center flex-shrink-0 text-[#7C3AED]">
+                          <Check className="w-2.5 h-2.5 stroke-[3]" />
                         </div>
-                      );
-                    })}
-                    {features.length > 6 && (
-                      <div className="flex items-start gap-2.5 text-xs text-[var(--text-muted)]">
-                        <span className="w-5 h-5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-primary)] flex items-center justify-center flex-shrink-0 text-[var(--text-muted)]">
-                          <span className="text-[10px] font-bold">+{features.length - 6}</span>
-                        </span>
-                        <span>and {features.length - 6} more benefits</span>
+                        <span className="truncate">{f}</span>
                       </div>
+                    ))}
+                    {features.length > 2 && (
+                      <p className="text-[10px] text-[#667085] pl-5 font-medium">
+                        +{features.length - 2} more privileges
+                      </p>
                     )}
                   </div>
                 </div>
 
                 {/* Action Buttons */}
-                <div className="pt-4 border-t border-[var(--border-primary)] flex items-center justify-end gap-2">
+                <div className="pt-2 border-t border-[#E8EAF1]">
                   <Button
                     variant="outline"
                     size="sm"
@@ -190,23 +191,10 @@ export const PlansList: React.FC = () => {
                       setIsModalOpen(true);
                     }}
                     leftIcon={<Edit2 className="w-3.5 h-3.5" />}
-                    className="flex-1 sm:flex-none"
+                    className="w-full text-xs h-7.5"
                   >
                     Configure
                   </Button>
-                  {isMostPopular && (
-                    <Button
-                      size="sm"
-                      onClick={() => {
-                        setSelectedPlan(plan);
-                        setIsModalOpen(true);
-                      }}
-                      leftIcon={<Star className="w-3.5 h-3.5" />}
-                      className="flex-1 sm:flex-none"
-                    >
-                      Featured
-                    </Button>
-                  )}
                 </div>
               </div>
             </Card>

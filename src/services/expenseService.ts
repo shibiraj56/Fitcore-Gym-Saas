@@ -3,6 +3,7 @@ import { demoStore } from '../data/demoStore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc } from 'firebase/firestore';
+import { sanitizeFirestoreData } from '../utils/firestoreSanitizer';
 
 export const expenseService = {
   async getExpenses(gymId: string, operatorRole?: string): Promise<Expense[]> {
@@ -12,9 +13,14 @@ export const expenseService = {
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
       return demoStore.getExpenses(gymId, operatorRole);
     }
-    const colRef = collection(db, 'gyms', gymId, 'expenses');
-    const snap = await getDocs(colRef);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense));
+    try {
+      const colRef = collection(db, 'gyms', gymId, 'expenses');
+      const snap = await getDocs(colRef);
+      return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Expense));
+    } catch (err) {
+      console.warn('Firestore getExpenses failed, falling back to demoStore:', err);
+      return demoStore.getExpenses(gymId, operatorRole);
+    }
   },
 
   async addExpense(
@@ -29,13 +35,18 @@ export const expenseService = {
       return demoStore.addExpense(gymId, data, operatorRole);
     }
 
-    const colRef = collection(db, 'gyms', gymId, 'expenses');
-    const newExpense: Omit<Expense, 'id'> = {
-      ...data,
-      gymId,
-      createdAt: new Date().toISOString(),
-    };
-    const docRef = await addDoc(colRef, newExpense);
-    return { id: docRef.id, ...newExpense };
+    try {
+      const colRef = collection(db, 'gyms', gymId, 'expenses');
+      const newExpense = sanitizeFirestoreData({
+        ...data,
+        gymId,
+        createdAt: new Date().toISOString(),
+      });
+      const docRef = await addDoc(colRef, newExpense);
+      return { id: docRef.id, ...newExpense } as Expense;
+    } catch (err) {
+      console.warn('Firestore addExpense failed, falling back to demoStore:', err);
+      return demoStore.addExpense(gymId, data, operatorRole);
+    }
   },
 };

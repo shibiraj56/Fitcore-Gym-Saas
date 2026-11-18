@@ -45,14 +45,26 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
 
     setLoading(true);
     try {
-      await onSave({
+      const payload: {
+        title: string;
+        category: ExpenseCategory;
+        amount: number;
+        date: string;
+        description?: string;
+        reference?: string;
+      } = {
         title: title.trim(),
         category,
         amount: Number(amount),
         date,
-        description: description.trim() || undefined,
-        reference: reference.trim() || undefined,
-      });
+      };
+      if (description.trim()) {
+        payload.description = description.trim();
+      }
+      if (reference.trim()) {
+        payload.reference = reference.trim();
+      }
+      await onSave(payload);
       setTitle('');
       setDescription('');
       setReference('');
@@ -138,13 +150,13 @@ export const RecordExpenseModal: React.FC<RecordExpenseModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-navy-200 mb-1">Description / Memo</label>
+          <label className="block text-xs font-semibold text-[#344054] mb-1">Description / Memo</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Vendor info, payment reference, reason for expense..."
-            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2.5 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2.5 text-xs text-[#171827] placeholder-[#98A2B3] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
           />
         </div>
       </form>

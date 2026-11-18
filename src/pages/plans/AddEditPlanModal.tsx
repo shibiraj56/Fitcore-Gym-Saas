@@ -120,7 +120,7 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-navy-200 mb-1.5">
+            <label className="block text-xs font-semibold text-[#171827] mb-1.5">
               Duration (Preset or Custom Days)
             </label>
             <div className="flex gap-2">
@@ -152,19 +152,19 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-navy-200 mb-1">Description</label>
+          <label className="block text-xs font-semibold text-[#171827] mb-1">Description</label>
           <textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             rows={2}
             placeholder="Short package summary visible to members and front desk staff..."
-            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2.5 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2.5 text-xs text-[#171827] placeholder-[#98A2B3] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
           />
         </div>
 
         {/* Features tag manager */}
         <div>
-          <label className="block text-xs font-semibold text-navy-200 mb-1.5">Included Features</label>
+          <label className="block text-xs font-semibold text-[#171827] mb-1.5">Included Features</label>
           <div className="flex gap-2 mb-2">
             <input
               type="text"
@@ -177,7 +177,7 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
                 }
               }}
               placeholder="e.g. Steam & Sauna, Diet Consultation"
-              className="flex-1 rounded-lg border border-surface-border bg-surface-elevated px-3 py-1.5 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="flex-1 rounded-lg border border-[#E8EAF1] bg-white px-3 py-1.5 text-xs text-[#171827] placeholder-[#98A2B3] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
             />
             <Button type="button" variant="outline" size="sm" onClick={addFeature} leftIcon={<Plus className="w-3.5 h-3.5" />}>
               Add
@@ -188,13 +188,13 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
             {features.map((feat, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-surface-elevated border border-surface-border text-xs text-navy-200"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F3EEFF] border border-[#DDD6FE] text-xs text-[#7C3AED] font-medium"
               >
                 <span>{feat}</span>
                 <button
                   type="button"
                   onClick={() => removeFeature(idx)}
-                  className="text-navy-400 hover:text-rose-400"
+                  className="text-[#7C3AED]/70 hover:text-red-500 transition-colors"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -209,9 +209,9 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
             id="planIsActive"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="rounded border-surface-border bg-surface-elevated text-brand-500 focus:ring-brand-500"
+            className="rounded border-[#E8EAF1] text-[#7C3AED] focus:ring-[#7C3AED]"
           />
-          <label htmlFor="planIsActive" className="text-xs font-medium text-navy-200 cursor-pointer">
+          <label htmlFor="planIsActive" className="text-xs font-medium text-[#171827] cursor-pointer">
             Plan is active and available for member assignments
           </label>
         </div>

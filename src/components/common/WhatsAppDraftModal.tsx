@@ -230,18 +230,18 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
     >
       <div className="space-y-4">
         {/* Recipient Details & Phone Validation Alert */}
-        <div className="p-3.5 rounded-xl bg-surface-elevated border border-surface-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="p-3.5 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-500/20 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-sm">
+            <div className="w-10 h-10 rounded-xl bg-[#F3EEFF] border border-[#7C3AED]/30 text-[#7C3AED] flex items-center justify-center font-bold text-sm">
               {member.fullName.charAt(0)}
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-bold text-white text-sm">{member.fullName}</span>
-                <span className="text-[10px] font-mono text-navy-400">({member.memberNumber})</span>
+                <span className="font-bold text-[#171827] text-sm">{member.fullName}</span>
+                <span className="text-[10px] font-mono text-[#667085]">({member.memberNumber})</span>
               </div>
-              <p className="text-navy-300 flex items-center gap-1.5 mt-0.5 font-mono">
-                <Phone className="w-3.5 h-3.5 text-navy-400" />
+              <p className="text-[#475467] flex items-center gap-1.5 mt-0.5 font-mono">
+                <Phone className="w-3.5 h-3.5 text-[#667085]" />
                 {rawPhone || 'No phone number'}
               </p>
             </div>
@@ -249,16 +249,16 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
 
           <div>
             {!hasValidPhone ? (
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3 text-rose-400" /> Invalid Mobile
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] flex items-center gap-1">
+                <AlertTriangle className="w-3 h-3 text-[#DC2626]" /> Invalid Mobile
               </span>
             ) : isOptedOut ? (
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
                 Opted Out
               </span>
             ) : (
-              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-                <CheckCircle2 className="w-3 h-3 text-emerald-400" /> Valid (+{normalizedPhone})
+              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#027A48] border border-[#D1FADF] flex items-center gap-1">
+                <CheckCircle2 className="w-3 h-3 text-[#027A48]" /> Valid (+{normalizedPhone})
               </span>
             )}
           </div>
@@ -266,8 +266,8 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
 
         {/* Warning if phone invalid or opted out */}
         {!hasValidPhone && (
-          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-rose-400 flex-shrink-0" />
+          <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#B42318] text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#DC2626] flex-shrink-0" />
             <span>
               Member has no valid 10-digit Indian mobile number on record. Please update their profile before sending WhatsApp drafts.
             </span>
@@ -275,8 +275,8 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
         )}
 
         {isOptedOut && (
-          <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+          <div className="p-3 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-[#B54708] text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-[#D97706] flex-shrink-0" />
             <span>
               This member has opted out of WhatsApp alerts. Automated and draft messages are blocked.
             </span>
@@ -285,59 +285,59 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
 
         {/* Action Type Selector Tabs */}
         <div>
-          <label className="block text-xs font-semibold text-navy-200 mb-2">
+          <label className="block text-xs font-semibold text-[#344054] mb-2">
             Select Message Type
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => setActionType('general')}
-              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 actionType === 'general'
-                  ? 'bg-brand-500/20 border-brand-500 text-white shadow-violet-subtle'
-                  : 'bg-surface-elevated border-surface-border text-navy-400 hover:text-white hover:border-[#3d374d]'
+                  ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs'
+                  : 'bg-[#F8F9FC] border-[#E8EAF1] text-[#475467] hover:text-[#171827] hover:border-[#7C3AED]/40'
               }`}
             >
-              <MessageSquare className="w-4 h-4 text-brand-400" />
+              <MessageSquare className={`w-4 h-4 ${actionType === 'general' ? 'text-white' : 'text-[#7C3AED]'}`} />
               <span>General Note</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActionType('expiry')}
-              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 actionType === 'expiry'
-                  ? 'bg-brand-500/20 border-brand-500 text-white shadow-violet-subtle'
-                  : 'bg-surface-elevated border-surface-border text-navy-400 hover:text-white hover:border-[#3d374d]'
+                  ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs'
+                  : 'bg-[#F8F9FC] border-[#E8EAF1] text-[#475467] hover:text-[#171827] hover:border-[#7C3AED]/40'
               }`}
             >
-              <Clock className="w-4 h-4 text-amber-400" />
+              <Clock className={`w-4 h-4 ${actionType === 'expiry' ? 'text-white' : 'text-[#D97706]'}`} />
               <span>Expiry Alert</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActionType('payment_due')}
-              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 actionType === 'payment_due'
-                  ? 'bg-brand-500/20 border-brand-500 text-white shadow-violet-subtle'
-                  : 'bg-surface-elevated border-surface-border text-navy-400 hover:text-white hover:border-[#3d374d]'
+                  ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs'
+                  : 'bg-[#F8F9FC] border-[#E8EAF1] text-[#475467] hover:text-[#171827] hover:border-[#7C3AED]/40'
               }`}
             >
-              <CreditCard className="w-4 h-4 text-rose-400" />
+              <CreditCard className={`w-4 h-4 ${actionType === 'payment_due' ? 'text-white' : 'text-[#DC2626]'}`} />
               <span>Payment Due</span>
             </button>
 
             <button
               type="button"
               onClick={() => setActionType('payment_confirmation')}
-              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all ${
+              className={`p-2.5 rounded-xl border text-xs font-medium flex flex-col items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 actionType === 'payment_confirmation'
-                  ? 'bg-brand-500/20 border-brand-500 text-white shadow-violet-subtle'
-                  : 'bg-surface-elevated border-surface-border text-navy-400 hover:text-white hover:border-[#3d374d]'
+                  ? 'bg-[#7C3AED] text-white border-[#7C3AED] shadow-xs'
+                  : 'bg-[#F8F9FC] border-[#E8EAF1] text-[#475467] hover:text-[#171827] hover:border-[#7C3AED]/40'
               }`}
             >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <CheckCircle2 className={`w-4 h-4 ${actionType === 'payment_confirmation' ? 'text-white' : 'text-[#059669]'}`} />
               <span>Confirmation</span>
             </button>
           </div>
@@ -346,7 +346,7 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
         {/* Customizable parameters depending on actionType */}
         {actionType === 'general' && (
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-navy-200">
+            <label className="block text-xs font-semibold text-[#344054]">
               Custom Message Text (Optional)
             </label>
             <textarea
@@ -354,7 +354,7 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
               onChange={(e) => setCustomText(e.target.value)}
               placeholder="e.g. Friendly reminder: Special Sunday strength training workshop at 10 AM!"
               rows={3}
-              className="w-full rounded-xl border border-surface-border bg-surface-elevated p-3 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+              className="w-full rounded-xl border border-[#E8EAF1] bg-white p-3 text-xs text-[#171827] placeholder-[#98A2B3] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
             />
           </div>
         )}
@@ -362,21 +362,21 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
         {actionType === 'expiry' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Plan Name</label>
+              <label className="block text-[#344054] font-semibold mb-1">Plan Name</label>
               <input
                 type="text"
                 value={planName}
                 onChange={(e) => setPlanName(e.target.value)}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Expiration Date</label>
+              <label className="block text-[#344054] font-semibold mb-1">Expiration Date</label>
               <input
                 type="date"
                 value={expiryDate}
                 onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
           </div>
@@ -385,22 +385,22 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
         {actionType === 'payment_due' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Pending Amount (₹)</label>
+              <label className="block text-[#344054] font-semibold mb-1">Pending Amount (₹)</label>
               <input
                 type="number"
                 value={pendingAmount}
                 onChange={(e) => setPendingAmount(Number(e.target.value))}
                 placeholder="1000"
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Payment Due Date</label>
+              <label className="block text-[#344054] font-semibold mb-1">Payment Due Date</label>
               <input
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
           </div>
@@ -409,29 +409,29 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
         {actionType === 'payment_confirmation' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Receipt #</label>
+              <label className="block text-[#344054] font-semibold mb-1">Receipt #</label>
               <input
                 type="text"
                 value={receiptNumber}
                 onChange={(e) => setReceiptNumber(e.target.value)}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Amount Paid (₹)</label>
+              <label className="block text-[#344054] font-semibold mb-1">Amount Paid (₹)</label>
               <input
                 type="number"
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(Number(e.target.value))}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               />
             </div>
             <div>
-              <label className="block text-navy-300 font-semibold mb-1">Payment Mode</label>
+              <label className="block text-[#344054] font-semibold mb-1">Payment Mode</label>
               <select
                 value={paymentMethod}
                 onChange={(e) => setPaymentMethod(e.target.value)}
-                className="w-full rounded-lg border border-surface-border bg-surface-elevated p-2 text-navy-50 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                className="w-full rounded-lg border border-[#E8EAF1] bg-white p-2 text-[#171827] focus:outline-none focus:ring-1 focus:ring-[#7C3AED]"
               >
                 <option value="UPI">UPI</option>
                 <option value="Cash">Cash</option>
@@ -444,15 +444,15 @@ export const WhatsAppDraftModal: React.FC<WhatsAppDraftModalProps> = ({
 
         {/* Live WhatsApp Chat Bubble Preview */}
         <div>
-          <span className="text-[11px] font-bold text-navy-300 uppercase tracking-wider block mb-2">
+          <span className="text-[11px] font-bold text-[#667085] uppercase tracking-wider block mb-2">
             WhatsApp Live Message Preview
           </span>
-          <div className="p-4 rounded-2xl bg-[#0B0A10] border border-surface-border text-xs text-navy-50 font-sans shadow-inner">
-            <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-md border border-surface-border">
-              <p>{messageBody}</p>
-              <div className="text-[10px] text-right text-navy-400 flex items-center justify-end gap-1 pt-1">
+          <div className="p-4 rounded-2xl bg-[#EFEAE2] border border-[#E8EAF1] text-xs text-[#171827] font-sans shadow-inner">
+            <div className="bg-white p-3.5 rounded-xl rounded-tl-none shadow-sm space-y-2 whitespace-pre-wrap leading-relaxed max-w-md border border-[#E0D8CE]">
+              <p className="text-[#171827]">{messageBody}</p>
+              <div className="text-[10px] text-right text-[#667085] flex items-center justify-end gap-1 pt-1">
                 <span>{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
-                <CheckCircle2 className="w-3.5 h-3.5 text-brand-400" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
               </div>
             </div>
           </div>

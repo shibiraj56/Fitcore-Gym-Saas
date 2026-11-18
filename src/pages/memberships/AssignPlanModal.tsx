@@ -201,22 +201,22 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
           />
         </div>
 
-        <div className="p-3 rounded-xl bg-surface-elevated border border-surface-border space-y-3">
+        <div className="p-3 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1] space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-white">Record Payment Immediately</p>
-              <p className="text-[11px] text-navy-400">Issue receipt and mark subscription as fully paid</p>
+              <p className="text-xs font-semibold text-[#171827]">Record Payment Immediately</p>
+              <p className="text-[11px] text-[#667085]">Issue receipt and mark subscription as fully paid</p>
             </div>
             <input
               type="checkbox"
               checked={recordPaymentNow}
               onChange={(e) => setRecordPaymentNow(e.target.checked)}
-              className="h-4 w-4 rounded border-surface-border bg-surface-card text-brand-500 focus:ring-brand-500"
+              className="h-4 w-4 rounded border-[#E8EAF1] bg-white text-[#7C3AED] focus:ring-[#7C3AED]"
             />
           </div>
 
           {recordPaymentNow && (
-            <div className="pt-2 border-t border-surface-border/50 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="pt-2 border-t border-[#E8EAF1] grid grid-cols-1 sm:grid-cols-2 gap-3">
               <Input
                 label="Amount (₹)"
                 type="number"

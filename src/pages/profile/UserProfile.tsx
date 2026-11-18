@@ -44,26 +44,26 @@ export const UserProfilePage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h2 className="text-xl font-bold text-white tracking-tight">Operator Profile</h2>
-        <p className="text-xs text-navy-400 mt-0.5">
+        <h2 className="text-xl font-bold text-[#171827] tracking-tight">Operator Profile</h2>
+        <p className="text-xs text-[#667085] mt-0.5">
           Your credentials and authorized session details
         </p>
       </div>
 
       <Card title="Account Overview" subtitle="User identity & assigned tenant">
-        <div className="flex items-center gap-4 pb-6 border-b border-surface-border">
-          <div className="w-16 h-16 rounded-2xl bg-brand-500/20 border border-brand-500/40 text-brand-300 flex items-center justify-center font-bold text-2xl shadow-violet-subtle">
+        <div className="flex items-center gap-4 pb-6 border-b border-[#E8EAF1]">
+          <div className="w-16 h-16 rounded-2xl bg-[#F3EEFF] border border-[#7C3AED]/30 text-[#7C3AED] flex items-center justify-center font-bold text-2xl shadow-xs">
             {userProfile?.displayName?.charAt(0) || 'U'}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-white">{userProfile?.displayName}</h3>
-              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold uppercase tracking-wider bg-brand-500/20 text-brand-300 border border-brand-500/30 shadow-violet-subtle">
+              <h3 className="text-lg font-bold text-[#171827]">{userProfile?.displayName}</h3>
+              <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold uppercase tracking-wider bg-[#F3EEFF] text-[#7C3AED] border border-[#7C3AED]/30">
                 {userProfile?.role || 'Owner'}
               </span>
             </div>
-            <p className="text-xs text-navy-400 mt-0.5">{userProfile?.email}</p>
-            <p className="text-xs text-brand-400 font-medium mt-1">
+            <p className="text-xs text-[#667085] mt-0.5">{userProfile?.email}</p>
+            <p className="text-xs text-[#7C3AED] font-medium mt-1">
               Authorized Tenant: {currentGym?.name} ({currentGym?.code})
             </p>
           </div>

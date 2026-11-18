@@ -216,33 +216,33 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* Reception Fast Check-in Terminal */}
-      <Card variant="elevated" className="relative overflow-hidden">
+      <Card variant="elevated" noPadding className="relative overflow-hidden">
         {/* Success Animation Overlay */}
         {checkInSuccess && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-[var(--bg-app)]/90 backdrop-blur-sm animate-fade-in">
-            <div className="text-center p-8 animate-scale-in">
-              <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[var(--success-bg)] border border-[var(--success-border)] flex items-center justify-center animate-bounce">
-                <CheckCircle2 className="w-10 h-10 text-[var(--success-main)]" />
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm animate-fade-in">
+            <div className="text-center p-6 animate-scale-in">
+              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center animate-bounce">
+                <CheckCircle2 className="w-8 h-8 text-[#059669]" />
               </div>
-              <h3 className="text-xl font-bold text-[var(--text-primary)] mb-1">Checked In Successfully</h3>
-              <p className="text-[var(--text-secondary)] mb-0.5">{checkInSuccess.member.fullName}</p>
-              <p className="text-xs text-[var(--text-muted)] font-mono">{checkInSuccess.member.memberNumber}</p>
-              <p className="text-xs text-[var(--text-muted)] mt-1">{checkInSuccess.time}</p>
+              <h3 className="text-lg font-bold text-[#171827] mb-1">Checked In Successfully</h3>
+              <p className="text-sm text-[#475467] mb-0.5">{checkInSuccess.member.fullName}</p>
+              <p className="text-xs text-[#667085] font-mono">{checkInSuccess.member.memberNumber}</p>
+              <p className="text-xs text-[#98A2B3] mt-1">{checkInSuccess.time}</p>
             </div>
           </div>
         )}
 
-        <div className="p-6 border-b border-[var(--border-primary)] flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-primary)]">
-            <UserCheck className="w-4 h-4 text-[var(--brand-primary)]" />
+        <div className="px-5 py-3 border-b border-[#E8EAF1] bg-[#FAFAFC] flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7C3AED]">
+            <UserCheck className="w-4 h-4 text-[#7C3AED]" />
             <span>Fast Check-in Terminal</span>
           </div>
-          <span className="text-xs text-[var(--text-muted)]">
-            Today's Check-ins: <strong className="text-[var(--brand-primary)]">{todayRecords.length}</strong>
+          <span className="text-xs text-[#667085]">
+            Today's Check-ins: <strong className="text-[#7C3AED] font-bold">{todayRecords.length}</strong>
           </span>
         </div>
 
-        <div className="p-6">
+        <div className="p-4 sm:p-5">
           <div className="relative max-w-xl mx-auto">
             <Input
               ref={searchInputRef}
@@ -251,26 +251,26 @@ export const AttendancePage: React.FC = () => {
               onChange={(e) => setSearchMemberQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Search member by name, member number (e.g. YF-1001), or phone..."
-              leftIcon={<Search className="w-5 h-5 text-[var(--text-muted)]" />}
+              leftIcon={<Search className="w-4 h-4 text-[#667085]" />}
               rightElement={
                 searchMemberQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchMemberQuery('')}
-                    className="p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
+                    className="p-1 text-[#667085] hover:text-[#171827] transition-colors cursor-pointer"
                     aria-label="Clear search"
                   >
-                    <XCircle className="w-5 h-5" />
+                    <XCircle className="w-4 h-4" />
                   </button>
                 )
               }
-              className="text-base py-4"
+              className="text-sm py-2.5"
               autoFocus
             />
 
             {/* Instant Search Results Dropdown */}
             {searchMemberQuery.trim() && (
-              <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-xl border border-[#E8EAF1] shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-30 max-h-80 overflow-y-auto divide-y divide-[#E8EAF1] animate-fade-in">
+              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-xl border border-[#E8EAF1] shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-30 max-h-80 overflow-y-auto divide-y divide-[#E8EAF1] animate-fade-in">
                 {searchedMembers.length === 0 ? (
                   <div className="p-4 text-center text-xs text-[#667085]">
                     No registered members match &ldquo;{searchMemberQuery}&rdquo;.
@@ -284,7 +284,7 @@ export const AttendancePage: React.FC = () => {
                         onClick={() => handleCheckIn(member)}
                         disabled={alreadyCheckedIn}
                         className={clsx(
-                          'w-full p-3 hover:bg-[#F8F9FC] flex items-center justify-between transition-colors text-xs text-left',
+                          'w-full p-3 hover:bg-[#F8F9FC] flex items-center justify-between transition-colors text-xs text-left cursor-pointer',
                           alreadyCheckedIn && 'opacity-60 cursor-not-allowed'
                         )}
                       >
@@ -324,18 +324,18 @@ export const AttendancePage: React.FC = () => {
             )}
 
             {/* Keyboard Shortcuts Hint */}
-            <div className="mt-4 p-3 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#667085]">
+            <div className="mt-3 p-2.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#667085]">
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827]">Enter</kbd>
+                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Enter</kbd>
                   <span>Quick check-in first match</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827]">Esc</kbd>
+                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Esc</kbd>
                   <span>Clear search</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827]">Tab</kbd>
+                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Tab</kbd>
                   <span>Navigate results</span>
                 </span>
               </div>

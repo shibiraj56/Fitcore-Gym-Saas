@@ -337,20 +337,20 @@ export const NotificationDashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-extrabold text-[#171827] tracking-tight">
               WhatsApp Notifications
             </h1>
             <span
-              className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
+              className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                 config?.isEnabled
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                  : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                  ? 'bg-[#ECFDF5] text-[#027A48] border border-[#D1FADF]'
+                  : 'bg-[#FFFBEB] text-[#B54708] border border-[#FEDF89]'
               }`}
             >
               {config?.isEnabled ? 'Automations Active' : 'Test Sandbox Mode'}
             </span>
           </div>
-          <p className="text-xs text-navy-400 mt-1">
+          <p className="text-xs text-[#667085] mt-1">
             Automated membership renewals, pending balance reminders & verified WhatsApp audit logs
           </p>
         </div>
@@ -363,7 +363,7 @@ export const NotificationDashboard: React.FC = () => {
                 setComposeMember(allMembers[0]);
                 setIsComposeOpen(true);
               }}
-              leftIcon={<MessageSquare className="w-4 h-4 text-emerald-400" />}
+              leftIcon={<MessageSquare className="w-4 h-4 text-[#059669]" />}
             >
               Compose Draft
             </Button>
@@ -374,7 +374,7 @@ export const NotificationDashboard: React.FC = () => {
             size="sm"
             onClick={handleRunBatchReminders}
             isLoading={processingBatch}
-            leftIcon={<RefreshCw className="w-4 h-4 text-brand-400" />}
+            leftIcon={<RefreshCw className="w-4 h-4 text-[#7C3AED]" />}
           >
             Run Reminder Check
           </Button>
@@ -394,7 +394,7 @@ export const NotificationDashboard: React.FC = () => {
         <StatCard
           title="Expiring & Expired Passes"
           value={expiringCount}
-          icon={<Clock className="w-5 h-5 text-amber-400" />}
+          icon={<Clock className="w-5 h-5 text-[#D97706]" />}
           comparison="requires renewal alert"
           trend={expiringCount > 0 ? 'down' : 'up'}
           trendValue={`${renewals.filter((r) => r.isExpired).length} Expired`}
@@ -403,14 +403,14 @@ export const NotificationDashboard: React.FC = () => {
         <StatCard
           title="Members with Pending Dues"
           value={pendingPayments.length}
-          icon={<DollarSign className="w-5 h-5 text-rose-400" />}
+          icon={<DollarSign className="w-5 h-5 text-[#DC2626]" />}
           comparison={`Total Dues: ${formatCurrency(totalPendingDues)}`}
         />
 
         <StatCard
           title="WhatsApp Alerts Sent"
           value={totalSent}
-          icon={<Send className="w-5 h-5 text-brand-400" />}
+          icon={<Send className="w-5 h-5 text-[#7C3AED]" />}
           comparison={`${notifications.length} total logged`}
           badge={config?.provider === 'meta_cloud_api' ? 'Meta Cloud API' : 'Mock Provider'}
         />
@@ -422,48 +422,48 @@ export const NotificationDashboard: React.FC = () => {
               ? `${Math.round((totalSent / (totalSent + totalFailed)) * 100)}%`
               : '100%'
           }
-          icon={<CheckCircle2 className="w-5 h-5 text-emerald-400" />}
+          icon={<CheckCircle2 className="w-5 h-5 text-[#059669]" />}
           comparison={`${totalFailed} failed attempts`}
         />
       </div>
 
       {/* Navigation Tabs */}
-      <div className="border-b border-surface-border">
+      <div className="border-b border-[#E8EAF1]">
         <nav className="flex space-x-6">
           <button
             onClick={() => setActiveTab('renewals')}
-            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 ${
+            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
               activeTab === 'renewals'
-                ? 'text-brand-400 border-b-2 border-brand-500 shadow-violet-subtle'
-                : 'text-navy-400 hover:text-white'
+                ? 'text-[#7C3AED] border-b-2 border-[#7C3AED]'
+                : 'text-[#667085] hover:text-[#171827]'
             }`}
           >
             <span>Upcoming Renewals</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]">
               {renewals.length}
             </span>
           </button>
 
           <button
             onClick={() => setActiveTab('payments')}
-            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 ${
+            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
               activeTab === 'payments'
-                ? 'text-brand-400 border-b-2 border-brand-500 shadow-violet-subtle'
-                : 'text-navy-400 hover:text-white'
+                ? 'text-[#7C3AED] border-b-2 border-[#7C3AED]'
+                : 'text-[#667085] hover:text-[#171827]'
             }`}
           >
             <span>Pending Balance Dues</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300 border border-rose-500/30">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA]">
               {pendingPayments.length}
             </span>
           </button>
 
           <button
             onClick={() => setActiveTab('queue')}
-            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 ${
+            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
               activeTab === 'queue'
-                ? 'text-brand-400 border-b-2 border-brand-500 shadow-violet-subtle'
-                : 'text-navy-400 hover:text-white'
+                ? 'text-[#7C3AED] border-b-2 border-[#7C3AED]'
+                : 'text-[#667085] hover:text-[#171827]'
             }`}
           >
             <span>Automation Schedule</span>
@@ -471,14 +471,14 @@ export const NotificationDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('history')}
-            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 ${
+            className={`pb-3 text-xs font-bold transition-all relative flex items-center gap-2 cursor-pointer ${
               activeTab === 'history'
-                ? 'text-brand-400 border-b-2 border-brand-500 shadow-violet-subtle'
-                : 'text-navy-400 hover:text-white'
+                ? 'text-[#7C3AED] border-b-2 border-[#7C3AED]'
+                : 'text-[#667085] hover:text-[#171827]'
             }`}
           >
             <span>Notification Audit Log</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-brand-500/20 text-brand-300 border border-brand-500/30">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-[#F3EEFF] text-[#7C3AED] border border-[#DDD6FE]">
               {notifications.length}
             </span>
           </button>
@@ -492,14 +492,14 @@ export const NotificationDashboard: React.FC = () => {
           subtitle="Members approaching expiry or expired. Reminders automatically trigger at 7d, 3d, 1d, and on expiry."
         >
           {renewals.length === 0 ? (
-            <div className="text-center py-8 text-navy-500 text-xs">
+            <div className="text-center py-8 text-[#667085] text-xs">
               No active or expiring memberships found for {gymName}.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-surface-border text-navy-500 uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-[#E8EAF1] text-[#667085] uppercase tracking-wider text-[10px] bg-[#FAFAFC]">
                     <th className="py-2.5 px-3">Member</th>
                     <th className="py-2.5 px-3">Plan Package</th>
                     <th className="py-2.5 px-3">Expiry Date</th>
@@ -508,41 +508,41 @@ export const NotificationDashboard: React.FC = () => {
                     <th className="py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-border">
+                <tbody className="divide-y divide-[#E8EAF1]">
                   {renewals.map((r) => (
-                    <tr key={r.membershipId} className="hover:bg-surface-hover/60 transition-colors">
+                    <tr key={r.membershipId} className="hover:bg-[#F8F9FC] transition-colors">
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-white">{r.memberName}</div>
-                        <div className="text-[11px] text-navy-400 font-mono">
+                        <div className="font-semibold text-[#171827]">{r.memberName}</div>
+                        <div className="text-[11px] text-[#667085] font-mono">
                           {r.memberNumber} • {r.phone}
                         </div>
                       </td>
-                      <td className="py-3 px-3 font-medium text-navy-200">{r.planName}</td>
+                      <td className="py-3 px-3 font-medium text-[#475467]">{r.planName}</td>
                       <td className="py-3 px-3">
-                        <div className="font-mono text-white">{formatDate(r.expiryDate)}</div>
+                        <div className="font-mono text-[#171827]">{formatDate(r.expiryDate)}</div>
                       </td>
                       <td className="py-3 px-3">
                         {r.isExpired ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                             Expired {Math.abs(r.daysUntilExpiry)}d ago
                           </span>
                         ) : r.daysUntilExpiry === 0 ? (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/30 text-amber-200 border border-amber-500/40">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
                             Expires Today
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
                             Expires in {r.daysUntilExpiry} days
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-3">
                         {r.whatsappOptOut ? (
-                          <span className="text-[11px] font-semibold text-rose-400 flex items-center gap-1">
+                          <span className="text-[11px] font-semibold text-[#DC2626] flex items-center gap-1">
                             <X className="w-3.5 h-3.5" /> Opted Out
                           </span>
                         ) : (
-                          <span className="text-[11px] font-semibold text-emerald-400 flex items-center gap-1">
+                          <span className="text-[11px] font-semibold text-[#059669] flex items-center gap-1">
                             <Check className="w-3.5 h-3.5" /> Subscribed
                           </span>
                         )}
@@ -552,7 +552,7 @@ export const NotificationDashboard: React.FC = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenRenewalPreview(r)}
-                          leftIcon={<MessageSquare className="w-3.5 h-3.5 text-brand-400" />}
+                          leftIcon={<MessageSquare className="w-3.5 h-3.5 text-[#7C3AED]" />}
                         >
                           Preview & Send
                         </Button>
@@ -573,14 +573,14 @@ export const NotificationDashboard: React.FC = () => {
           subtitle="Calculated from verified payment records. Members with settled balances are automatically excluded."
         >
           {pendingPayments.length === 0 ? (
-            <div className="text-center py-8 text-navy-500 text-xs">
+            <div className="text-center py-8 text-[#667085] text-xs">
               All member invoices in {gymName} are fully settled! Zero pending dues.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-surface-border text-navy-500 uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-[#E8EAF1] text-[#667085] uppercase tracking-wider text-[10px] bg-[#FAFAFC]">
                     <th className="py-2.5 px-3">Member</th>
                     <th className="py-2.5 px-3">Plan / Invoice</th>
                     <th className="py-2.5 px-3">Total Amount</th>
@@ -590,36 +590,36 @@ export const NotificationDashboard: React.FC = () => {
                     <th className="py-2.5 px-3 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-border">
+                <tbody className="divide-y divide-[#E8EAF1]">
                   {pendingPayments.map((p) => (
-                    <tr key={p.membershipId} className="hover:bg-surface-hover/60 transition-colors">
+                    <tr key={p.membershipId} className="hover:bg-[#F8F9FC] transition-colors">
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-navy-900">{p.memberName}</div>
-                        <div className="text-[11px] text-navy-500 font-mono">
+                        <div className="font-semibold text-[#171827]">{p.memberName}</div>
+                        <div className="text-[11px] text-[#667085] font-mono">
                           {p.memberNumber} • {p.phone}
                         </div>
                       </td>
                       <td className="py-3 px-3">
-                        <span className="font-medium text-navy-800">{p.planName}</span>
-                        <div className="text-[10px] text-navy-400 capitalize">
+                        <span className="font-medium text-[#171827]">{p.planName}</span>
+                        <div className="text-[10px] text-[#667085] capitalize">
                           Status: {p.paymentStatus}
                         </div>
                       </td>
-                      <td className="py-3 px-3 font-mono font-semibold text-navy-800">
+                      <td className="py-3 px-3 font-mono font-semibold text-[#171827]">
                         {formatCurrency(p.totalAmount)}
                       </td>
-                      <td className="py-3 px-3 font-mono text-emerald-600 font-semibold">
+                      <td className="py-3 px-3 font-mono text-[#059669] font-semibold">
                         {formatCurrency(p.paidAmount)}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="font-mono font-bold text-rose-600 text-sm">
+                        <span className="font-mono font-bold text-[#DC2626] text-sm">
                           {formatCurrency(p.pendingAmount)}
                         </span>
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-mono text-navy-900">{p.dueDate || 'Upon Receipt'}</div>
+                        <div className="font-mono text-[#171827]">{p.dueDate || 'Upon Receipt'}</div>
                         {p.isOverdue && (
-                          <span className="text-[10px] font-bold text-rose-600">
+                          <span className="text-[10px] font-bold text-[#DC2626]">
                             Overdue by {p.daysOverdue} days
                           </span>
                         )}
@@ -629,7 +629,7 @@ export const NotificationDashboard: React.FC = () => {
                           size="sm"
                           variant="outline"
                           onClick={() => handleOpenPaymentPreview(p)}
-                          leftIcon={<MessageSquare className="w-3.5 h-3.5 text-brand-600" />}
+                          leftIcon={<MessageSquare className="w-3.5 h-3.5 text-[#7C3AED]" />}
                         >
                           Preview & Send
                         </Button>
@@ -652,73 +652,73 @@ export const NotificationDashboard: React.FC = () => {
           >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {/* Renewal Schedule */}
-              <div className="p-4 rounded-xl bg-surface-bg border border-surface-border space-y-3">
+              <div className="p-4 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1] space-y-3">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-brand-400" />
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wide">
+                  <Clock className="w-4 h-4 text-[#7C3AED]" />
+                  <h4 className="text-xs font-bold text-[#171827] uppercase tracking-wide">
                     Membership Renewal Cadence
                   </h4>
                 </div>
-                <div className="space-y-2 text-xs text-navy-300">
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                <div className="space-y-2 text-xs text-[#475467]">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>7 Days Before Expiry</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>3 Days Before Expiry</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>1 Day Before Expiry</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>On Expiry Date</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>Overdue Follow-up</span>
-                    <span className="font-semibold text-emerald-400">+3d, +7d After Expiry</span>
+                    <span className="font-semibold text-[#059669]">+3d, +7d After Expiry</span>
                   </div>
                 </div>
               </div>
 
               {/* Payment Schedule */}
-              <div className="p-4 rounded-xl bg-surface-bg border border-surface-border space-y-3">
+              <div className="p-4 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1] space-y-3">
                 <div className="flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-emerald-400" />
-                  <h4 className="text-xs font-bold text-white uppercase tracking-wide">
+                  <DollarSign className="w-4 h-4 text-[#059669]" />
+                  <h4 className="text-xs font-bold text-[#171827] uppercase tracking-wide">
                     Pending Payment Cadence
                   </h4>
                 </div>
-                <div className="space-y-2 text-xs text-navy-300">
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                <div className="space-y-2 text-xs text-[#475467]">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>3 Days Before Due Date</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>1 Day Before Due Date</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>On Payment Due Date</span>
-                    <span className="font-semibold text-emerald-400">Active</span>
+                    <span className="font-semibold text-[#059669]">Active</span>
                   </div>
-                  <div className="flex items-center justify-between p-2 rounded-lg bg-surface-elevated border border-surface-border">
+                  <div className="flex items-center justify-between p-2 rounded-lg bg-white border border-[#E8EAF1]">
                     <span>Overdue Payment Reminder</span>
-                    <span className="font-semibold text-emerald-400">+3d, +7d Overdue</span>
+                    <span className="font-semibold text-[#059669]">+3d, +7d Overdue</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Quiet Hours & Safeguards Info */}
-            <div className="mt-6 p-4 rounded-xl bg-brand-500/10 border border-brand-500/30 space-y-1.5 text-xs">
-              <div className="flex items-center gap-2 text-brand-300 font-bold">
-                <ShieldCheck className="w-4 h-4 text-brand-400" />
+            <div className="mt-6 p-4 rounded-xl bg-[#F3EEFF] border border-[#DDD6FE] space-y-1.5 text-xs">
+              <div className="flex items-center gap-2 text-[#7C3AED] font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#7C3AED]" />
                 <span>Quiet Hours & Safety Guardrails Active</span>
               </div>
-              <p className="text-navy-300 leading-relaxed">
+              <p className="text-[#5B21B6] leading-relaxed">
                 Quiet hours are in effect from <strong>21:00 to 08:00 ({config?.timezone || 'Asia/Kolkata'})</strong>.
                 Automated reminders never execute during quiet hours to protect member experience.
                 All messages enforce idempotency to prevent duplicate reminders within the same schedule window.
@@ -737,13 +737,13 @@ export const NotificationDashboard: React.FC = () => {
           {/* Filters Bar */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <div className="relative flex-1 max-w-sm">
-              <Search className="w-4 h-4 text-navy-400 absolute left-3 top-2.5" />
+              <Search className="w-4 h-4 text-[#667085] absolute left-3 top-2.5" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by member, number, or phone..."
-                className="w-full pl-9 pr-3.5 py-1.5 rounded-lg border border-surface-border bg-surface-elevated text-xs text-navy-50 placeholder:text-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="w-full pl-9 pr-3.5 py-1.5 rounded-lg border border-[#E8EAF1] bg-white text-xs text-[#171827] placeholder:text-[#98A2B3] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
               />
             </div>
 
@@ -751,7 +751,7 @@ export const NotificationDashboard: React.FC = () => {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-elevated text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="px-2.5 py-1.5 rounded-lg border border-[#E8EAF1] bg-white text-xs text-[#171827] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
               >
                 <option value="all">All Statuses</option>
                 <option value="draft_opened">Drafts Opened</option>
@@ -764,7 +764,7 @@ export const NotificationDashboard: React.FC = () => {
               <select
                 value={typeFilter}
                 onChange={(e) => setTypeFilter(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-surface-border bg-surface-elevated text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+                className="px-2.5 py-1.5 rounded-lg border border-[#E8EAF1] bg-white text-xs text-[#171827] focus:outline-none focus:ring-2 focus:ring-[#7C3AED]"
               >
                 <option value="all">All Types</option>
                 <option value="general_message">General Notes</option>
@@ -778,14 +778,14 @@ export const NotificationDashboard: React.FC = () => {
           </div>
 
           {filteredNotifications.length === 0 ? (
-            <div className="text-center py-8 text-navy-500 text-xs">
+            <div className="text-center py-8 text-[#667085] text-xs">
               No matching notification records found in the audit trail.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-surface-border text-navy-500 uppercase tracking-wider text-[10px]">
+                  <tr className="border-b border-[#E8EAF1] text-[#667085] uppercase tracking-wider text-[10px] bg-[#FAFAFC]">
                     <th className="py-2.5 px-3">Date / Time</th>
                     <th className="py-2.5 px-3">Recipient</th>
                     <th className="py-2.5 px-3">Alert Type</th>
@@ -794,76 +794,76 @@ export const NotificationDashboard: React.FC = () => {
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-surface-border">
+                <tbody className="divide-y divide-[#E8EAF1]">
                   {filteredNotifications.map((n) => (
-                    <tr key={n.id} className="hover:bg-surface-hover/60 transition-colors">
-                      <td className="py-3 px-3 font-mono text-[11px] text-navy-600">
+                    <tr key={n.id} className="hover:bg-[#F8F9FC] transition-colors">
+                      <td className="py-3 px-3 font-mono text-[11px] text-[#667085]">
                         {n.sentAt ? new Date(n.sentAt).toLocaleString('en-IN') : formatDate(n.createdAt)}
                       </td>
                       <td className="py-3 px-3">
-                        <div className="font-semibold text-navy-900">{n.memberName}</div>
-                        <div className="text-[11px] text-navy-500 font-mono">
+                        <div className="font-semibold text-[#171827]">{n.memberName}</div>
+                        <div className="text-[11px] text-[#667085] font-mono">
                           {n.memberNumber} • {n.recipientPhone}
                         </div>
                       </td>
                       <td className="py-3 px-3">
                         {n.type === 'general_message' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-violet-500/15 text-violet-300 border border-violet-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3EEFF] text-[#7C3AED] border border-[#DDD6FE]">
                             General Note
                           </span>
                         ) : n.type === 'renewal_reminder' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
                             Renewal Alert
                           </span>
                         ) : n.type === 'payment_reminder' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
                             Payment Reminder
                           </span>
                         ) : n.type === 'welcome_message' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#EFF8FF] text-[#175CD3] border border-[#B2DDFF]">
                             Welcome Pass
                           </span>
                         ) : n.type === 'invoice_receipt' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#059669] border border-[#A7F3D0]">
                             Invoice Receipt
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-brand-500/15 text-brand-300 border border-brand-500/30">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3EEFF] text-[#7C3AED] border border-[#DDD6FE]">
                             Test Message
                           </span>
                         )}
                       </td>
                       <td className="py-3 px-3">
                         {n.status === 'delivered' ? (
-                          <span className="text-emerald-400 font-bold flex items-center gap-1 text-[11px]">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" /> Delivered
+                          <span className="text-[#059669] font-bold flex items-center gap-1 text-[11px]">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" /> Delivered
                           </span>
                         ) : n.status === 'sent' ? (
-                          <span className="text-brand-300 font-bold flex items-center gap-1 text-[11px]">
-                            <Send className="w-3.5 h-3.5 text-brand-400" /> Sent
+                          <span className="text-[#7C3AED] font-bold flex items-center gap-1 text-[11px]">
+                            <Send className="w-3.5 h-3.5 text-[#7C3AED]" /> Sent
                           </span>
                         ) : n.status === 'draft_opened' ? (
-                          <span className="text-violet-300 font-bold flex items-center gap-1 text-[11px]">
-                            <MessageSquare className="w-3.5 h-3.5 text-violet-400" /> Draft Opened
+                          <span className="text-[#6D28D9] font-bold flex items-center gap-1 text-[11px]">
+                            <MessageSquare className="w-3.5 h-3.5 text-[#6D28D9]" /> Draft Opened
                           </span>
                         ) : n.status === 'skipped' ? (
-                          <span className="text-navy-400 font-semibold flex items-center gap-1 text-[11px]">
-                            <AlertCircle className="w-3.5 h-3.5 text-navy-400" /> Skipped
+                          <span className="text-[#667085] font-semibold flex items-center gap-1 text-[11px]">
+                            <AlertCircle className="w-3.5 h-3.5 text-[#667085]" /> Skipped
                           </span>
                         ) : (
-                          <span className="text-rose-400 font-bold flex items-center gap-1 text-[11px]">
-                            <X className="w-3.5 h-3.5 text-rose-400" /> Failed
+                          <span className="text-[#DC2626] font-bold flex items-center gap-1 text-[11px]">
+                            <X className="w-3.5 h-3.5 text-[#DC2626]" /> Failed
                             {n.retryCount ? ` (${n.retryCount} retries)` : ''}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-navy-600 font-mono text-[10px] max-w-xs truncate">
+                      <td className="py-3 px-3 text-[#667085] font-mono text-[10px] max-w-xs truncate">
                         {n.providerMessageId ? (
                           <span title={n.providerMessageId}>{n.providerMessageId}</span>
                         ) : n.skippedReason ? (
-                          <span className="text-navy-500">{n.skippedReason}</span>
+                          <span>{n.skippedReason}</span>
                         ) : n.error ? (
-                          <span className="text-rose-600" title={n.error}>{n.error}</span>
+                          <span className="text-[#DC2626]" title={n.error}>{n.error}</span>
                         ) : (
                           '—'
                         )}
@@ -876,8 +876,8 @@ export const NotificationDashboard: React.FC = () => {
                               variant="outline"
                               onClick={() => handleRetryNotification(n.id)}
                               isLoading={retryingId === n.id}
-                              leftIcon={<RefreshCw className="w-3 h-3 text-rose-600" />}
-                              className="text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700 h-7 px-2.5 text-[11px]"
+                              leftIcon={<RefreshCw className="w-3 h-3 text-[#DC2626]" />}
+                              className="text-[#DC2626] border-[#FECACA] hover:bg-[#FEF2F2] hover:text-[#B42318] h-7 px-2.5 text-[11px]"
                             >
                               Retry
                             </Button>
@@ -887,7 +887,7 @@ export const NotificationDashboard: React.FC = () => {
                               setViewingRecord(n);
                               setMessageDetailOpen(true);
                             }}
-                            className="p-1 rounded text-navy-500 hover:text-navy-900 hover:bg-surface-hover"
+                            className="p-1.5 rounded-lg text-[#667085] hover:text-[#171827] hover:bg-[#F8F9FC] transition-colors cursor-pointer"
                             title="View message text and metadata"
                           >
                             <Eye className="w-3.5 h-3.5" />
@@ -961,23 +961,23 @@ export const NotificationDashboard: React.FC = () => {
             )}
 
             {/* Recipient Meta */}
-            <div className="grid grid-cols-2 gap-3 text-xs p-3 rounded-xl bg-surface-bg border border-surface-border">
+            <div className="grid grid-cols-2 gap-3 text-xs p-3 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1]">
               <div>
-                <span className="text-navy-400 text-[10px] uppercase font-bold">Recipient</span>
-                <p className="font-semibold text-white">{previewData.memberName}</p>
-                <p className="font-mono text-navy-400">{previewData.memberNumber}</p>
+                <span className="text-[#667085] text-[10px] uppercase font-bold">Recipient</span>
+                <p className="font-semibold text-[#171827]">{previewData.memberName}</p>
+                <p className="font-mono text-[#667085]">{previewData.memberNumber}</p>
               </div>
               <div>
-                <span className="text-navy-400 text-[10px] uppercase font-bold">Destination</span>
-                <p className="font-mono font-semibold text-white flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-brand-400" /> {previewData.phone || 'Missing'}
+                <span className="text-[#667085] text-[10px] uppercase font-bold">Destination</span>
+                <p className="font-mono font-semibold text-[#171827] flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-[#7C3AED]" /> {previewData.phone || 'Missing'}
                 </p>
                 {isValidWhatsAppPhone(previewData.phone) ? (
-                  <p className="text-[10px] text-emerald-400 font-bold uppercase flex items-center gap-1 mt-0.5">
+                  <p className="text-[10px] text-[#059669] font-bold uppercase flex items-center gap-1 mt-0.5">
                     <Check className="w-3 h-3" /> Valid (+{normalizeWhatsAppPhone(previewData.phone)})
                   </p>
                 ) : (
-                  <p className="text-[10px] text-rose-400 font-bold uppercase flex items-center gap-1 mt-0.5">
+                  <p className="text-[10px] text-[#DC2626] font-bold uppercase flex items-center gap-1 mt-0.5">
                     <AlertTriangle className="w-3 h-3" /> Invalid Number
                   </p>
                 )}
@@ -986,15 +986,15 @@ export const NotificationDashboard: React.FC = () => {
 
             {/* Simulated WhatsApp Chat Bubble */}
             <div>
-              <span className="text-navy-400 text-[10px] uppercase font-bold block mb-1.5">
+              <span className="text-[#667085] text-[10px] uppercase font-bold block mb-1.5">
                 Message Preview
               </span>
-              <div className="p-4 rounded-2xl bg-[#0B0A10] border border-surface-border text-xs text-navy-50 font-sans shadow-inner">
-                <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-surface-border">
-                  <p>{previewData.messageBody}</p>
-                  <div className="text-[10px] text-right text-navy-400 flex items-center justify-end gap-1">
+              <div className="p-4 rounded-2xl bg-[#EFEAE2] border border-[#E8EAF1] text-xs text-[#171827] font-sans shadow-inner">
+                <div className="bg-white p-3.5 rounded-xl rounded-tl-none shadow-sm space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-[#E0D8CE]">
+                  <p className="text-[#171827]">{previewData.messageBody}</p>
+                  <div className="text-[10px] text-right text-[#667085] flex items-center justify-end gap-1">
                     <span>{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>
-                    <CheckCircle2 className="w-3 h-3 text-brand-400" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#059669]" />
                   </div>
                 </div>
               </div>
@@ -1028,55 +1028,55 @@ export const NotificationDashboard: React.FC = () => {
           }
         >
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-surface-bg border border-surface-border grid grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1] grid grid-cols-2 gap-3 text-xs">
               <div>
-                <span className="text-[10px] text-navy-500 uppercase font-bold">Recipient</span>
-                <p className="font-semibold text-navy-900 mt-0.5">{viewingRecord.memberName}</p>
-                <p className="font-mono text-[11px] text-navy-600">{viewingRecord.memberNumber} • {viewingRecord.recipientPhone}</p>
+                <span className="text-[10px] text-[#667085] uppercase font-bold">Recipient</span>
+                <p className="font-semibold text-[#171827] mt-0.5">{viewingRecord.memberName}</p>
+                <p className="font-mono text-[11px] text-[#667085]">{viewingRecord.memberNumber} • {viewingRecord.recipientPhone}</p>
               </div>
               <div>
-                <span className="text-[10px] text-navy-500 uppercase font-bold">Status</span>
-                <p className="font-bold capitalize text-white mt-0.5 flex items-center gap-1">
+                <span className="text-[10px] text-[#667085] uppercase font-bold">Status</span>
+                <p className="font-bold capitalize text-[#171827] mt-0.5 flex items-center gap-1">
                   {viewingRecord.status === 'delivered' ? (
-                    <span className="text-emerald-400">Delivered</span>
+                    <span className="text-[#059669]">Delivered</span>
                   ) : viewingRecord.status === 'sent' ? (
-                    <span className="text-brand-300">Sent</span>
+                    <span className="text-[#7C3AED]">Sent</span>
                   ) : viewingRecord.status === 'draft_opened' ? (
-                    <span className="text-violet-300">Draft Opened in WhatsApp</span>
+                    <span className="text-[#6D28D9]">Draft Opened in WhatsApp</span>
                   ) : viewingRecord.status === 'skipped' ? (
-                    <span className="text-navy-400">Skipped</span>
+                    <span className="text-[#667085]">Skipped</span>
                   ) : (
-                    <span className="text-rose-400">Failed</span>
+                    <span className="text-[#DC2626]">Failed</span>
                   )}
                 </p>
-                <p className="text-[10px] text-navy-400 font-mono">
+                <p className="text-[10px] text-[#667085] font-mono">
                   {viewingRecord.sentAt ? new Date(viewingRecord.sentAt).toLocaleString('en-IN') : formatDate(viewingRecord.createdAt)}
                 </p>
               </div>
             </div>
 
             {viewingRecord.providerMessageId && (
-              <div className="p-2.5 rounded-lg bg-surface-bg border border-surface-border text-xs">
-                <span className="text-[10px] text-navy-500 uppercase font-bold block mb-0.5">Meta Provider Message ID</span>
-                <p className="font-mono text-[11px] text-navy-300 break-all select-all">{viewingRecord.providerMessageId}</p>
+              <div className="p-2.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-xs">
+                <span className="text-[10px] text-[#667085] uppercase font-bold block mb-0.5">Meta Provider Message ID</span>
+                <p className="font-mono text-[11px] text-[#475467] break-all select-all">{viewingRecord.providerMessageId}</p>
               </div>
             )}
 
             {viewingRecord.error && (
-              <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300">
+              <div className="p-2.5 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-xs text-[#B42318]">
                 <span className="text-[10px] uppercase font-bold block mb-0.5">Failure Reason</span>
                 <p>{viewingRecord.error}</p>
               </div>
             )}
 
             <div>
-              <span className="text-[10px] text-navy-500 uppercase font-bold block mb-1.5">Delivered Content</span>
-              <div className="p-4 rounded-2xl bg-[#0B0A10] border border-surface-border text-xs text-navy-50 font-sans">
-                <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-surface-border">
-                  <p>{viewingRecord.messageBody}</p>
-                  <div className="text-[10px] text-right text-navy-400 flex items-center justify-end gap-1">
+              <span className="text-[10px] text-[#667085] uppercase font-bold block mb-1.5">Delivered Content</span>
+              <div className="p-4 rounded-2xl bg-[#EFEAE2] border border-[#E8EAF1] text-xs font-sans">
+                <div className="bg-white p-3.5 rounded-xl rounded-tl-none shadow-sm space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-[#E0D8CE]">
+                  <p className="text-[#171827]">{viewingRecord.messageBody}</p>
+                  <div className="text-[10px] text-right text-[#667085] flex items-center justify-end gap-1">
                     <span>{viewingRecord.sentAt ? new Date(viewingRecord.sentAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Drafted'}</span>
-                    <CheckCircle2 className="w-3 h-3 text-brand-400" />
+                    <CheckCircle2 className="w-3 h-3 text-[#059669]" />
                   </div>
                 </div>
               </div>

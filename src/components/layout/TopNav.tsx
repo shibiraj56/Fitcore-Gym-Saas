@@ -11,20 +11,47 @@ import {
   HelpCircle,
   Info,
   X,
+  CheckCheck,
+  ExternalLink,
+  Mail,
+  Phone,
+  Building,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { GymStackIcon } from '../common/GymStackLogo';
+import { GymStackIcon, GymStackLogo } from '../common/GymStackLogo';
+import { Modal } from '../common/Modal';
+import { Button } from '../common/Button';
 import { clsx } from 'clsx';
 
 interface TopNavProps {
   onToggleMobileMenu: () => void;
 }
 
+interface NotificationItem {
+  id: string;
+  title: string;
+  description: string;
+  time: string;
+  unread: boolean;
+  link?: string;
+}
+
+const initialNotifications: NotificationItem[] = [
+  { id: '1', title: 'New member registered', description: 'John Doe joined Young Fitness', time: '2 min ago', unread: true, link: '/members' },
+  { id: '2', title: 'Payment received', description: '₹5,000 from Jane Smith', time: '15 min ago', unread: true, link: '/payments' },
+  { id: '3', title: 'Membership expiring', description: 'Mike Johnson expires in 3 days', time: '1 hour ago', unread: false, link: '/notifications' },
+  { id: '4', title: 'Expense recorded', description: 'Rent payment - ₹25,000', time: '3 hours ago', unread: false, link: '/expenses' },
+];
+
 export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
   const { userProfile, currentGym, signOut, isDemoMode } = useAuth();
   const navigate = useNavigate();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
 
@@ -47,14 +74,21 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const notificationItems = [
-    { id: '1', title: 'New member registered', description: 'John Doe joined Young Fitness', time: '2 min ago', unread: true },
-    { id: '2', title: 'Payment received', description: '₹5,000 from Jane Smith', time: '15 min ago', unread: true },
-    { id: '3', title: 'Membership expiring', description: 'Mike Johnson expires in 3 days', time: '1 hour ago', unread: false },
-    { id: '4', title: 'Expense recorded', description: 'Rent payment - ₹25,000', time: '3 hours ago', unread: false },
-  ];
+  const unreadCount = notifications.filter((n) => n.unread).length;
 
-  const unreadCount = notificationItems.filter(n => n.unread).length;
+  const handleMarkAllRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  };
+
+  const handleNotificationClick = (item: NotificationItem) => {
+    setNotifications((prev) =>
+      prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
+    );
+    setNotificationsOpen(false);
+    if (item.link) {
+      navigate(item.link);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-[#E8EAF1]">
@@ -113,25 +147,48 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
             {notificationsOpen && (
               <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-[#E8EAF1] rounded-2xl shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-50 overflow-hidden animate-fade-in">
                 <div className="px-4 py-3 border-b border-[#E8EAF1] flex items-center justify-between bg-[#FAFAFC]">
-                  <h3 className="text-sm font-semibold text-[#171827]">Notifications</h3>
-                  <button className="text-xs font-medium text-[#7C3AED] hover:underline">Mark all read</button>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-semibold text-[#171827]">Notifications</h3>
+                    {unreadCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F3EEFF] text-[#7C3AED]">
+                        {unreadCount} new
+                      </span>
+                    )}
+                  </div>
+                  {unreadCount > 0 && (
+                    <button
+                      onClick={handleMarkAllRead}
+                      className="text-xs font-medium text-[#7C3AED] hover:underline flex items-center gap-1 cursor-pointer"
+                    >
+                      <CheckCheck className="w-3.5 h-3.5" />
+                      Mark all read
+                    </button>
+                  )}
                 </div>
                 <div className="max-h-96 overflow-y-auto divide-y divide-[#E8EAF1]">
-                  {notificationItems.map((notif) => (
+                  {notifications.map((notif) => (
                     <button
                       key={notif.id}
+                      onClick={() => handleNotificationClick(notif)}
                       className={clsx(
-                        'w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors',
+                        'w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors cursor-pointer block',
                         notif.unread && 'bg-[#F3EEFF]/40'
                       )}
                     >
                       <div className="flex items-start gap-3">
-                        <div className={clsx(
-                          'w-2 h-2 mt-2 flex-shrink-0 rounded-full',
-                          notif.unread ? 'bg-[#7C3AED]' : 'bg-transparent border border-[#D0D5DD]'
-                        )} />
+                        <div
+                          className={clsx(
+                            'w-2 h-2 mt-2 flex-shrink-0 rounded-full',
+                            notif.unread ? 'bg-[#7C3AED]' : 'bg-transparent border border-[#D0D5DD]'
+                          )}
+                        />
                         <div className="flex-1 min-w-0">
-                          <p className={clsx('text-sm font-medium', notif.unread ? 'text-[#171827] font-semibold' : 'text-[#475467]')}>
+                          <p
+                            className={clsx(
+                              'text-sm leading-tight',
+                              notif.unread ? 'text-[#171827] font-semibold' : 'text-[#475467] font-normal'
+                            )}
+                          >
                             {notif.title}
                           </p>
                           <p className="text-xs text-[#667085] mt-0.5 truncate">{notif.description}</p>
@@ -142,7 +199,13 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                   ))}
                 </div>
                 <div className="px-4 py-2.5 border-t border-[#E8EAF1] bg-[#FAFAFC]">
-                  <button className="w-full text-xs font-medium text-[#667085] hover:text-[#7C3AED] transition-colors text-center">
+                  <button
+                    onClick={() => {
+                      setNotificationsOpen(false);
+                      navigate('/notifications');
+                    }}
+                    className="w-full text-xs font-semibold text-[#667085] hover:text-[#7C3AED] transition-colors text-center cursor-pointer py-1"
+                  >
                     View all notifications
                   </button>
                 </div>
@@ -155,7 +218,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
             <button
               onClick={() => setUserMenuOpen(!userMenuOpen)}
               className={clsx(
-                'flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all bg-white',
+                'flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all bg-white cursor-pointer',
                 userMenuOpen
                   ? 'border-[#7C3AED] bg-[#F3EEFF]'
                   : 'border-[#E8EAF1] hover:border-[#7C3AED]/40 hover:bg-[#F8F9FC]'
@@ -196,24 +259,43 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                   </span>
                 </div>
                 <nav className="py-1">
-                  <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors">
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/profile');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors cursor-pointer"
+                  >
                     <User className="w-4 h-4 text-[#667085]" />
                     <span>Profile</span>
                   </button>
                   <button
-                    onClick={() => navigate('/settings')}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/settings');
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors cursor-pointer"
                   >
                     <Settings className="w-4 h-4 text-[#667085]" />
                     <span>Settings</span>
                   </button>
-                  <button className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors">
+                  <button
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setHelpModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors cursor-pointer"
+                  >
                     <HelpCircle className="w-4 h-4 text-[#667085]" />
                     <span>Help & Support</span>
                   </button>
                   <button
                     title="GymStack Platform Info"
-                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      setAboutModalOpen(true);
+                    }}
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#475467] hover:bg-[#F8F9FC] hover:text-[#171827] transition-colors cursor-pointer"
                   >
                     <Info className="w-4 h-4 text-[#667085]" />
                     <span>About GymStack</span>
@@ -222,7 +304,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                 <div className="border-t border-[#E8EAF1] p-1 bg-[#FAFAFC]">
                   <button
                     onClick={handleSignOut}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg transition-colors font-medium"
+                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-[#EF4444] hover:bg-[#FEF2F2] rounded-lg transition-colors font-medium cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Sign Out</span>
@@ -233,6 +315,105 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
           </div>
         </div>
       </div>
+
+      {/* About GymStack Modal */}
+      <Modal
+        isOpen={aboutModalOpen}
+        onClose={() => setAboutModalOpen(false)}
+        title="GymStack Platform Info"
+        description="Enterprise Gym & Facility Management SaaS"
+        size="sm"
+        footer={
+          <div className="flex items-center justify-between w-full">
+            <span className="text-[11px] text-[#667085] font-medium">© 2026 SR CODE LABS</span>
+            <Button size="sm" onClick={() => setAboutModalOpen(false)}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-[#F8F9FC] border border-[#E8EAF1]">
+            <GymStackLogo size="md" alt="GymStack" />
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="text-sm font-bold text-[#171827]">GymStack SaaS Engine</h4>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3EEFF] text-[#7C3AED] border border-[#7C3AED]/20">
+                  v2.0.0
+                </span>
+              </div>
+              <p className="text-xs text-[#667085] mt-0.5">Engineered by SR CODE LABS</p>
+            </div>
+          </div>
+
+          <div className="space-y-2 text-xs">
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white">
+              <span className="text-[#667085] font-medium flex items-center gap-1.5">
+                <Building className="w-3.5 h-3.5 text-[#7C3AED]" /> Active Facility
+              </span>
+              <span className="font-semibold text-[#171827]">{currentGym?.name || 'Authorized Facility'}</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white">
+              <span className="text-[#667085] font-medium">Tenant ID</span>
+              <span className="font-mono text-[11px] text-[#475467] font-semibold">{currentGym?.id || 'tenant_live'}</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white">
+              <span className="text-[#667085] font-medium">Architecture</span>
+              <span className="font-semibold text-[#059669]">Multi-Tenant Isolated</span>
+            </div>
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white">
+              <span className="text-[#667085] font-medium">Session Mode</span>
+              <span className="font-semibold text-[#171827]">{isDemoMode ? 'Demo Sandbox' : 'Live Production'}</span>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Help & Support Modal */}
+      <Modal
+        isOpen={helpModalOpen}
+        onClose={() => setHelpModalOpen(false)}
+        title="Help & Support"
+        description="Assistance and documentation for GymStack operations"
+        size="sm"
+        footer={
+          <div className="flex justify-end w-full">
+            <Button size="sm" onClick={() => setHelpModalOpen(false)}>
+              Understood
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-3.5 text-xs">
+          <div className="p-3 rounded-xl bg-[#F3EEFF] border border-[#7C3AED]/20 text-[#6D28D9]">
+            <p className="font-semibold text-sm">Need Help Managing Your Gym?</p>
+            <p className="text-xs text-[#5B21B6] mt-1 leading-relaxed">
+              Our support team is available 24/7 to assist with tenant configuration, WhatsApp reminders, and payment gateway setups.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <a
+              href="mailto:support@gymstack.com"
+              className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] hover:border-[#7C3AED]/40 hover:bg-[#F8F9FC] transition-colors text-[#171827]"
+            >
+              <div className="flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#7C3AED]" />
+                <span className="font-medium">Email Support</span>
+              </div>
+              <span className="text-[#667085] font-mono">support@gymstack.com</span>
+            </a>
+
+            <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white text-[#171827]">
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-[#059669]" />
+                <span className="font-medium">Direct Line</span>
+              </div>
+              <span className="text-[#667085] font-mono">+91 (800) 496-7822</span>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </header>
   );
 };

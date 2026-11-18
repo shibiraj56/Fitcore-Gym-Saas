@@ -69,12 +69,12 @@ export const StaffList: React.FC = () => {
       header: 'Staff Member',
       render: (s) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs shadow-violet-subtle">
+          <div className="w-8 h-8 rounded-full bg-[#F3EEFF] border border-[#7C3AED]/30 text-[#7C3AED] flex items-center justify-center font-bold text-xs shadow-xs">
             {s.fullName.charAt(0)}
           </div>
           <div>
-            <p className="font-semibold text-white leading-tight">{s.fullName}</p>
-            <p className="text-[11px] text-navy-400 mt-0.5">{s.designation}</p>
+            <p className="font-semibold text-[#171827] leading-tight">{s.fullName}</p>
+            <p className="text-[11px] text-[#667085] mt-0.5">{s.designation}</p>
           </div>
         </div>
       ),
@@ -83,7 +83,7 @@ export const StaffList: React.FC = () => {
       key: 'role',
       header: 'Role',
       render: (s) => (
-        <span className="inline-block px-2.5 py-0.5 rounded text-xs font-semibold uppercase tracking-wider bg-surface-elevated border border-surface-border text-navy-200">
+        <span className="inline-block px-2.5 py-0.5 rounded text-xs font-semibold uppercase tracking-wider bg-[#F8F9FC] border border-[#E8EAF1] text-[#344054]">
           {s.role}
         </span>
       ),
@@ -93,8 +93,8 @@ export const StaffList: React.FC = () => {
       header: 'Contact',
       render: (s) => (
         <div className="text-xs">
-          <p className="text-navy-200 font-medium">{formatPhone(s.phone)}</p>
-          <p className="text-navy-400 text-[11px]">{s.email}</p>
+          <p className="text-[#344054] font-medium">{formatPhone(s.phone)}</p>
+          <p className="text-[#667085] text-[11px]">{s.email}</p>
         </div>
       ),
     },
@@ -102,14 +102,14 @@ export const StaffList: React.FC = () => {
       key: 'specialization',
       header: 'Specialization',
       render: (s) => (
-        <span className="text-xs text-navy-300">{s.specialization || 'General Operations'}</span>
+        <span className="text-xs text-[#475467]">{s.specialization || 'General Operations'}</span>
       ),
     },
     {
       key: 'salary',
       header: 'Compensation',
       render: (s) => (
-        <span className="text-xs font-semibold text-white">
+        <span className="text-xs font-semibold text-[#171827]">
           {s.salary ? formatCurrency(s.salary) : '—'}
         </span>
       ),
@@ -133,7 +133,7 @@ export const StaffList: React.FC = () => {
             setSelectedStaff(s);
             setIsModalOpen(true);
           }}
-          className="p-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
+          className="p-1.5 text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] hover:bg-[#F3EEFF] rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
         >
           <Edit2 className="w-3.5 h-3.5" />
           <span>Edit</span>
@@ -144,12 +144,12 @@ export const StaffList: React.FC = () => {
 
   if (isTrainer) {
     return (
-      <div className="p-8 text-center bg-surface-card rounded-2xl border border-surface-border shadow-subtle max-w-lg mx-auto my-12">
-        <div className="w-12 h-12 bg-rose-500/15 text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-rose-500/30">
+      <div className="p-8 text-center bg-white rounded-2xl border border-[#E8EAF1] shadow-sm max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-[#FEF2F2] text-[#DC2626] rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-[#FECACA]">
           403
         </div>
-        <h2 className="text-lg font-bold text-white mb-1">Access Restricted</h2>
-        <p className="text-xs text-navy-400 mb-4">
+        <h2 className="text-lg font-bold text-[#171827] mb-1">Access Restricted</h2>
+        <p className="text-xs text-[#667085] mb-4">
           Trainers are not authorized to view, create, or manage staff and coach directories.
         </p>
       </div>
@@ -160,8 +160,8 @@ export const StaffList: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Staff & Coaches</h2>
-          <p className="text-xs text-navy-400 mt-0.5">
+          <h2 className="text-xl font-bold text-[#171827] tracking-tight">Staff & Coaches</h2>
+          <p className="text-xs text-[#667085] mt-0.5">
             Operational personnel and certified coaches at {currentGym?.name} ({staff.length} staff)
           </p>
         </div>

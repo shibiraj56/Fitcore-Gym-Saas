@@ -66,17 +66,20 @@ export const AddEditStaffModal: React.FC<AddEditStaffModalProps> = ({
 
     setLoading(true);
     try {
-      await onSave({
+      const payload: Partial<StaffMember> = {
         fullName: fullName.trim(),
         email: email.trim(),
         phone: phone.trim(),
         designation: designation.trim(),
         role,
-        specialization: specialization.trim() || undefined,
         salary: Number(salary),
         isActive,
         joinedDate: staff?.joinedDate || new Date().toISOString().split('T')[0],
-      });
+      };
+      if (specialization.trim()) {
+        payload.specialization = specialization.trim();
+      }
+      await onSave(payload);
       onClose();
     } catch (err) {
       console.error(err);

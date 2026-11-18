@@ -218,12 +218,12 @@ export const GymSettings: React.FC = () => {
 
   if (isTrainer) {
     return (
-      <div className="p-8 text-center bg-surface-card rounded-2xl border border-surface-border shadow-subtle max-w-lg mx-auto my-12">
-        <div className="w-12 h-12 bg-rose-500/15 text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-rose-500/30">
+      <div className="p-8 text-center bg-white rounded-2xl border border-[#E8EAF1] shadow-sm max-w-lg mx-auto my-12">
+        <div className="w-12 h-12 bg-[#FEF2F2] text-[#DC2626] rounded-xl flex items-center justify-center mx-auto mb-4 font-bold text-lg border border-[#FECACA]">
           403
         </div>
-        <h2 className="text-lg font-bold text-white mb-1">Access Restricted</h2>
-        <p className="text-xs text-navy-400 mb-4">
+        <h2 className="text-lg font-bold text-[#171827] mb-1">Access Restricted</h2>
+        <p className="text-xs text-[#667085] mb-4">
           Trainers are not authorized to view or configure facility subscription settings or branding.
         </p>
       </div>
@@ -233,8 +233,8 @@ export const GymSettings: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h2 className="text-xl font-bold text-white tracking-tight">Facility Settings & Branding</h2>
-        <p className="text-xs text-navy-400 mt-0.5">
+        <h2 className="text-xl font-bold text-[#171827] tracking-tight">Facility Settings & Branding</h2>
+        <p className="text-xs text-[#667085] mt-0.5">
           Configure business identity, white-label gym logos, GSTIN, and tenant receipt metadata
         </p>
       </div>
@@ -512,12 +512,12 @@ export const GymSettings: React.FC = () => {
             {/* Reminder Schedule & Workflow Cadence — 4 Modular Automation Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* 1. Welcome & Plan Confirmation */}
-              <div className="p-4 rounded-xl border border-surface-border space-y-3 bg-surface-elevated flex flex-col justify-between">
+              <div className="p-4 rounded-xl border border-[#E8EAF1] space-y-3 bg-[#F8F9FC] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-brand-400" />
-                      <span className="text-xs font-bold text-white">Welcome & Plan Confirmation</span>
+                      <UserCheck className="w-4 h-4 text-[#7C3AED]" />
+                      <span className="text-xs font-bold text-[#171827]">Welcome & Plan Confirmation</span>
                     </div>
                     <input
                       type="checkbox"
@@ -525,15 +525,15 @@ export const GymSettings: React.FC = () => {
                       onChange={(e) =>
                         setWaConfig({ ...waConfig, welcomeMessageEnabled: e.target.checked })
                       }
-                      className="rounded border-surface-border bg-surface-bg text-brand-500 h-4 w-4"
+                      className="rounded border-[#E8EAF1] bg-white text-[#7C3AED] h-4 w-4"
                     />
                   </div>
-                  <p className="text-[11px] text-navy-400 leading-relaxed mt-2">
+                  <p className="text-[11px] text-[#667085] leading-relaxed mt-2">
                     Dispatches instant welcome confirmation when a new member is registered and assigned a membership package.
                   </p>
                 </div>
-                <div className="pt-2 border-t border-surface-border flex items-center justify-between">
-                  <span className="text-[10px] text-navy-400 font-mono">Template: {waConfig.welcomeTemplateName || 'welcome_member'}</span>
+                <div className="pt-2 border-t border-[#E8EAF1] flex items-center justify-between">
+                  <span className="text-[10px] text-[#667085] font-mono">Template: {waConfig.welcomeTemplateName || 'welcome_member'}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -542,8 +542,8 @@ export const GymSettings: React.FC = () => {
                       setPreviewType('welcome');
                       setPreviewModalOpen(true);
                     }}
-                    leftIcon={<Eye className="w-3 h-3 text-brand-400" />}
-                    className="h-6 text-[10px] px-2 text-brand-400 hover:text-brand-300"
+                    leftIcon={<Eye className="w-3 h-3 text-[#7C3AED]" />}
+                    className="h-6 text-[10px] px-2 text-[#7C3AED] hover:text-[#6D28D9]"
                   >
                     Preview
                   </Button>
@@ -551,12 +551,12 @@ export const GymSettings: React.FC = () => {
               </div>
 
               {/* 2. Verified Payment / Invoice Receipts */}
-              <div className="p-4 rounded-xl border border-surface-border space-y-3 bg-surface-elevated flex flex-col justify-between">
+              <div className="p-4 rounded-xl border border-[#E8EAF1] space-y-3 bg-[#F8F9FC] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Receipt className="w-4 h-4 text-emerald-400" />
-                      <span className="text-xs font-bold text-white">Invoice & Payment Receipts</span>
+                      <Receipt className="w-4 h-4 text-[#059669]" />
+                      <span className="text-xs font-bold text-[#171827]">Invoice & Payment Receipts</span>
                     </div>
                     <input
                       type="checkbox"
@@ -564,15 +564,15 @@ export const GymSettings: React.FC = () => {
                       onChange={(e) =>
                         setWaConfig({ ...waConfig, invoiceReceiptEnabled: e.target.checked })
                       }
-                      className="rounded border-surface-border bg-surface-bg text-brand-500 h-4 w-4"
+                      className="rounded border-[#E8EAF1] bg-white text-[#7C3AED] h-4 w-4"
                     />
                   </div>
-                  <p className="text-[11px] text-navy-400 leading-relaxed mt-2">
+                  <p className="text-[11px] text-[#667085] leading-relaxed mt-2">
                     Messages official payment receipts with receipt #, amount, mode, and online link after verified invoice recording.
                   </p>
                 </div>
-                <div className="pt-2 border-t border-surface-border flex items-center justify-between">
-                  <span className="text-[10px] text-navy-400 font-mono">Template: {waConfig.invoiceTemplateName || 'invoice_receipt'}</span>
+                <div className="pt-2 border-t border-[#E8EAF1] flex items-center justify-between">
+                  <span className="text-[10px] text-[#667085] font-mono">Template: {waConfig.invoiceTemplateName || 'invoice_receipt'}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -581,8 +581,8 @@ export const GymSettings: React.FC = () => {
                       setPreviewType('invoice');
                       setPreviewModalOpen(true);
                     }}
-                    leftIcon={<Eye className="w-3 h-3 text-emerald-400" />}
-                    className="h-6 text-[10px] px-2 text-emerald-400 hover:text-emerald-300"
+                    leftIcon={<Eye className="w-3 h-3 text-[#059669]" />}
+                    className="h-6 text-[10px] px-2 text-[#059669] hover:text-[#047857]"
                   >
                     Preview
                   </Button>
@@ -590,12 +590,12 @@ export const GymSettings: React.FC = () => {
               </div>
 
               {/* 3. Renewal Alerts */}
-              <div className="p-4 rounded-xl border border-surface-border space-y-3 bg-surface-elevated flex flex-col justify-between">
+              <div className="p-4 rounded-xl border border-[#E8EAF1] space-y-3 bg-[#F8F9FC] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-brand-400" />
-                      <span className="text-xs font-bold text-white">Membership Renewal Alerts</span>
+                      <Clock className="w-4 h-4 text-[#7C3AED]" />
+                      <span className="text-xs font-bold text-[#171827]">Membership Renewal Alerts</span>
                     </div>
                     <input
                       type="checkbox"
@@ -603,13 +603,13 @@ export const GymSettings: React.FC = () => {
                       onChange={(e) =>
                         setWaConfig({ ...waConfig, renewalRemindersEnabled: e.target.checked })
                       }
-                      className="rounded border-surface-border bg-surface-bg text-brand-500 h-4 w-4"
+                      className="rounded border-[#E8EAF1] bg-white text-[#7C3AED] h-4 w-4"
                     />
                   </div>
-                  <p className="text-[11px] text-navy-400 leading-relaxed mt-2">
+                  <p className="text-[11px] text-[#667085] leading-relaxed mt-2">
                     Alerts at <strong>7 days</strong>, <strong>3 days</strong>, <strong>1 day</strong> before expiry, on expiry date, and overdue follow-up.
                   </p>
-                  <div className="pt-2 border-t border-surface-border text-[11px] text-navy-300 space-y-1">
+                  <div className="pt-2 border-t border-[#E8EAF1] text-[11px] text-[#475467] space-y-1">
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
                         type="checkbox"
@@ -620,7 +620,7 @@ export const GymSettings: React.FC = () => {
                             schedule: { ...waConfig.schedule, onExpiry: e.target.checked },
                           })
                         }
-                        className="rounded border-surface-border bg-surface-bg text-brand-500"
+                        className="rounded border-[#E8EAF1] bg-white text-[#7C3AED]"
                       />
                       <span>Alert on exact expiry date (0 days)</span>
                     </label>
@@ -637,14 +637,14 @@ export const GymSettings: React.FC = () => {
                             schedule: { ...waConfig.schedule, overdueDays: newOverdue },
                           });
                         }}
-                        className="rounded border-surface-border bg-surface-bg text-brand-500"
+                        className="rounded border-[#E8EAF1] bg-white text-[#7C3AED]"
                       />
                       <span>Follow-up 3 days after expiry</span>
                     </label>
                   </div>
                 </div>
-                <div className="pt-2 border-t border-surface-border flex items-center justify-between">
-                  <span className="text-[10px] text-navy-400 font-mono">Template: {waConfig.renewalTemplateName || 'membership_expiry_reminder'}</span>
+                <div className="pt-2 border-t border-[#E8EAF1] flex items-center justify-between">
+                  <span className="text-[10px] text-[#667085] font-mono">Template: {waConfig.renewalTemplateName || 'membership_expiry_reminder'}</span>
                   <Button
                     type="button"
                     variant="ghost"
@@ -653,8 +653,8 @@ export const GymSettings: React.FC = () => {
                       setPreviewType('renewal');
                       setPreviewModalOpen(true);
                     }}
-                    leftIcon={<Eye className="w-3 h-3 text-brand-400" />}
-                    className="h-6 text-[10px] px-2 text-brand-400 hover:text-brand-300"
+                    leftIcon={<Eye className="w-3 h-3 text-[#7C3AED]" />}
+                    className="h-6 text-[10px] px-2 text-[#7C3AED] hover:text-[#6D28D9]"
                   >
                     Preview
                   </Button>
@@ -662,12 +662,12 @@ export const GymSettings: React.FC = () => {
               </div>
 
               {/* 4. Payment Alerts */}
-              <div className="p-4 rounded-xl border border-surface-border space-y-3 bg-surface-elevated flex flex-col justify-between">
+              <div className="p-4 rounded-xl border border-[#E8EAF1] space-y-3 bg-[#F8F9FC] flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-emerald-400" />
-                      <span className="text-xs font-bold text-white">Pending Balance Reminders</span>
+                      <DollarSign className="w-4 h-4 text-[#059669]" />
+                      <span className="text-xs font-bold text-[#171827]">Pending Balance Reminders</span>
                     </div>
                     <input
                       type="checkbox"
@@ -675,10 +675,10 @@ export const GymSettings: React.FC = () => {
                       onChange={(e) =>
                         setWaConfig({ ...waConfig, paymentRemindersEnabled: e.target.checked })
                       }
-                      className="rounded border-surface-border bg-surface-bg text-brand-500 h-4 w-4"
+                      className="rounded border-[#E8EAF1] bg-white text-[#7C3AED] h-4 w-4"
                     />
                   </div>
-                  <p className="text-[11px] text-navy-400 leading-relaxed mt-2">
+                  <p className="text-[11px] text-[#667085] leading-relaxed mt-2">
                     Reminds members with verified pending balances before and on due date. Excludes fully settled passes.
                   </p>
                   <div className="pt-2 border-t border-surface-border text-[11px] text-navy-300 space-y-1">
@@ -890,11 +890,11 @@ export const GymSettings: React.FC = () => {
             </div>
 
             {/* Verification Test Message Section */}
-            <div className="p-4 rounded-xl bg-surface-card border border-surface-border space-y-4 shadow-subtle">
-              <h4 className="text-xs font-bold text-white uppercase tracking-wide">
+            <div className="p-4 rounded-xl bg-white border border-[#E8EAF1] space-y-4 shadow-xs">
+              <h4 className="text-xs font-bold text-[#171827] uppercase tracking-wide">
                 Integration Test & Verification
               </h4>
-              <p className="text-[11px] text-navy-400">
+              <p className="text-[11px] text-[#667085]">
                 Dispatch an authorized test message to verify your phone number and template rendering before enabling member automations.
               </p>
 
@@ -914,7 +914,7 @@ export const GymSettings: React.FC = () => {
                   variant="outline"
                   onClick={handleSendTestWhatsApp}
                   isLoading={isSendingTest}
-                  leftIcon={<Send className="w-4 h-4 text-brand-600" />}
+                  leftIcon={<Send className="w-4 h-4 text-[#7C3AED]" />}
                   className="mb-1"
                 >
                   Send Verification Test
@@ -922,12 +922,12 @@ export const GymSettings: React.FC = () => {
               </div>
 
               {/* Status and Last Sent */}
-              <div className="text-[11px] text-navy-500 pt-2 border-t border-surface-border flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] text-[#667085] pt-2 border-t border-[#E8EAF1] flex flex-wrap items-center justify-between gap-2">
                 <span>
                   Last Test Sent: <strong>{waConfig.lastTestMessageAt ? new Date(waConfig.lastTestMessageAt).toLocaleString('en-IN') : 'None yet'}</strong>
                 </span>
-                <span className="text-navy-400">
-                  API Token Status: <strong className="text-emerald-700">Encrypted on Server</strong>
+                <span className="text-[#667085]">
+                  API Token Status: <strong className="text-[#027A48]">Encrypted on Server</strong>
                 </span>
               </div>
             </div>
@@ -986,16 +986,16 @@ export const GymSettings: React.FC = () => {
         }
       >
         <div className="space-y-4">
-          <div className="flex items-center gap-2 p-1.5 rounded-lg bg-surface-bg border border-surface-border text-xs">
+          <div className="flex items-center gap-2 p-1.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-xs">
             {(['welcome', 'invoice', 'renewal', 'payment'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setPreviewType(t)}
-                className={`flex-1 py-1 px-2 rounded-md font-semibold capitalize transition-all ${
+                className={`flex-1 py-1 px-2 rounded-md font-semibold capitalize transition-all cursor-pointer ${
                   previewType === t
-                    ? 'bg-brand-500 text-white shadow-violet-subtle'
-                    : 'text-navy-400 hover:text-white'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-[#667085] hover:text-[#171827]'
                 }`}
               >
                 {t}
@@ -1004,11 +1004,11 @@ export const GymSettings: React.FC = () => {
           </div>
 
           <div>
-            <span className="text-navy-500 text-[10px] uppercase font-bold block mb-1.5">
+            <span className="text-[#667085] text-[10px] uppercase font-bold block mb-1.5">
               Simulated WhatsApp Screen
             </span>
-            <div className="p-4 rounded-2xl bg-[#0B0A10] border border-surface-border text-xs text-navy-50 font-sans shadow-inner">
-              <div className="bg-surface-elevated p-3.5 rounded-xl rounded-tl-none shadow-subtle space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-surface-border">
+            <div className="p-4 rounded-2xl bg-[#EFEAE2] border border-[#E8EAF1] text-xs text-[#171827] font-sans shadow-inner">
+              <div className="bg-white p-3.5 rounded-xl rounded-tl-none shadow-sm space-y-2 whitespace-pre-wrap leading-relaxed max-w-sm border border-[#E0D8CE]">
                 <p>
                   {previewType === 'welcome'
                     ? formatWelcomeMessage({
