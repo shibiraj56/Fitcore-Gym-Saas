@@ -28,6 +28,10 @@ export const AUTHORITATIVE_GYM_IDS = Object.freeze([
   'young_zone_fitness',
   'young-fitness',
   'young-zone-fitness',
+  'hari_fitness',
+  'hari-fitness',
+  'power-club',
+  'power_club',
 ]);
 
 // Test override instance for hermetic unit testing
@@ -124,6 +128,42 @@ export function ensureLocalEnvLoaded() {
       // Ignore file reading errors
     }
   }
+}
+
+/**
+ * Checks whether Firebase Admin credentials or test override are configured.
+ * Safely returns boolean without throwing or emitting errors.
+ */
+export function isFirebaseAdminConfigured() {
+  if (testAdminOverride) {
+    return true;
+  }
+
+  ensureLocalEnvLoaded();
+
+  if (getApps().length > 0) {
+    return true;
+  }
+
+  const rawKey =
+    process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+    process.env.FIREBASE_SERVICE_ACCOUNT ||
+    process.env.FIREBASE_CREDENTIALS ||
+    process.env.GOOGLE_SERVICE_ACCOUNT_KEY ||
+    process.env.FIREBASE_ADMIN_SERVICE_ACCOUNT;
+  if (rawKey) return true;
+
+  if (
+    (process.env.FIREBASE_PRIVATE_KEY || process.env.FIREBASE_ADMIN_PRIVATE_KEY) &&
+    (process.env.FIREBASE_CLIENT_EMAIL || process.env.FIREBASE_ADMIN_CLIENT_EMAIL)
+  ) {
+    return true;
+  }
+
+  if (process.env.GOOGLE_APPLICATION_CREDENTIALS) return true;
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) return true;
+
+  return false;
 }
 
 /**

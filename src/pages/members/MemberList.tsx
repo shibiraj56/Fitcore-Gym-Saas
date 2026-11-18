@@ -11,6 +11,8 @@ import {
   CreditCard,
   UserCheck,
   MessageSquare,
+  MoreVertical,
+  ChevronRight,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { memberService } from '../../services/memberService';
@@ -27,8 +29,10 @@ import { AddEditMemberModal } from './AddEditMemberModal';
 import { MemberDetailModal } from './MemberDetailModal';
 import { AssignPlanModal } from '../memberships/AssignPlanModal';
 import { WhatsAppDraftModal } from '../../components/common/WhatsAppDraftModal';
+import { Drawer } from '../../components/common/Modal';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate, getTodayDateStr } from '../../utils/formatters';
+import { clsx } from 'clsx';
 
 export const MemberList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -47,6 +51,7 @@ export const MemberList: React.FC = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAssignPlanOpen, setIsAssignPlanOpen] = useState(false);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [whatsAppMember, setWhatsAppMember] = useState<Member | null>(null);
@@ -138,6 +143,8 @@ export const MemberList: React.FC = () => {
         }
       }
       fetchMembersAndPlans();
+      setIsAddEditOpen(false);
+      setIsDrawerOpen(false);
     } catch (err: any) {
       const msg = err?.message || 'Could not save member details.';
       error('Save Failed', msg);
@@ -172,6 +179,11 @@ export const MemberList: React.FC = () => {
     }
   };
 
+  const handleOpenDrawer = (member: Member) => {
+    setSelectedMember(member);
+    setIsDrawerOpen(true);
+  };
+
   // Filtered members list
   const filteredMembers = members.filter((m) => {
     if (statusFilter !== 'all' && m.status !== statusFilter) return false;
@@ -185,42 +197,41 @@ export const MemberList: React.FC = () => {
       header: 'Member',
       render: (m) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-brand-500/20 border border-brand-500/30 text-brand-300 flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-violet-subtle">
+          <div className="w-8 h-8 rounded-full bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 text-[var(--brand-primary)] flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-[0_0_20px_var(--brand-glow)]">
             {m.fullName.charAt(0)}
           </div>
           <div>
             <button
-              onClick={() => {
-                setSelectedMember(m);
-                setIsDetailOpen(true);
-              }}
-              className="font-semibold text-white hover:text-brand-400 transition-colors text-left leading-tight"
+              onClick={() => handleOpenDrawer(m)}
+              className="font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors text-left leading-tight"
             >
               {m.fullName}
             </button>
-            <p className="text-[11px] text-navy-400 font-mono mt-0.5">{m.memberNumber}</p>
+            <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">{m.memberNumber}</p>
           </div>
         </div>
       ),
+      minWidth: '200px',
     },
     {
       key: 'phone',
       header: 'Contact',
       render: (m) => (
         <div className="text-xs">
-          <p className="text-navy-200 font-medium">{formatPhone(m.phone)}</p>
-          <p className="text-navy-400 text-[11px] truncate max-w-[140px]">{m.email || '—'}</p>
+          <p className="text-[var(--text-primary)] font-medium">{formatPhone(m.phone)}</p>
+          <p className="text-[var(--text-muted)] text-[11px] truncate max-w-[140px]">{m.email || '—'}</p>
         </div>
       ),
+      hideOnMobile: true,
     },
     {
       key: 'activePlanName',
       header: 'Assigned Plan',
       render: (m) => (
         <div className="text-xs">
-          <p className="font-semibold text-navy-200">{m.activePlanName || 'No Plan'}</p>
+          <p className="font-semibold text-[var(--text-primary)]">{m.activePlanName || 'No Plan'}</p>
           {m.planExpiryDate && (
-            <p className="text-[10px] text-navy-400">Exp: {formatDate(m.planExpiryDate)}</p>
+            <p className="text-[10px] text-[var(--text-muted)]">Exp: {formatDate(m.planExpiryDate)}</p>
           )}
         </div>
       ),
@@ -234,7 +245,7 @@ export const MemberList: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <Badge variant={m.status}>{m.status}</Badge>
             {m.status === 'expiring' && days !== null && (
-              <span className="text-[10px] text-amber-400 font-medium">({days}d)</span>
+              <span className="text-[10px] text-[var(--warning-main)] font-medium">({days}d)</span>
             )}
           </div>
         );
@@ -243,7 +254,8 @@ export const MemberList: React.FC = () => {
     {
       key: 'joinDate',
       header: 'Joined On',
-      render: (m) => <span className="text-xs text-navy-400">{formatDate(m.joinDate)}</span>,
+      render: (m) => <span className="text-xs text-[var(--text-muted)]">{formatDate(m.joinDate)}</span>,
+      hideOnMobile: true,
     },
     {
       key: 'actions',
@@ -254,7 +266,7 @@ export const MemberList: React.FC = () => {
           <button
             onClick={() => handleQuickCheckIn(m.id)}
             title="Fast Check-in"
-            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+            className="p-1.5 rounded-lg text-[var(--success-main)] hover:bg-[var(--success-bg)] transition-colors"
           >
             <UserCheck className="w-4 h-4" />
           </button>
@@ -264,24 +276,21 @@ export const MemberList: React.FC = () => {
               setIsAssignPlanOpen(true);
             }}
             title="Renew / Assign Plan"
-            className="p-1.5 rounded-lg text-brand-400 hover:bg-brand-500/10 transition-colors"
+            className="p-1.5 rounded-lg text-[var(--brand-primary)] hover:bg-[var(--brand-subtle)] transition-colors"
           >
             <CreditCard className="w-4 h-4" />
           </button>
           <button
-            onClick={() => {
-              setSelectedMember(m);
-              setIsDetailOpen(true);
-            }}
+            onClick={() => handleOpenDrawer(m)}
             title="View Details"
-            className="p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
           >
             <Eye className="w-4 h-4" />
           </button>
           <button
             onClick={() => handleSendWelcomeWhatsApp(m)}
             title="Send WhatsApp Welcome & Plan Confirmation"
-            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+            className="p-1.5 rounded-lg text-[var(--success-main)] hover:bg-[var(--success-bg)] transition-colors"
           >
             <MessageSquare className="w-4 h-4" />
           </button>
@@ -291,7 +300,7 @@ export const MemberList: React.FC = () => {
               setIsAddEditOpen(true);
             }}
             title="Edit Member"
-            className="p-1.5 rounded-lg text-navy-400 hover:text-white hover:bg-[#201D2B] transition-colors"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
           >
             <Edit2 className="w-4 h-4" />
           </button>
@@ -305,8 +314,8 @@ export const MemberList: React.FC = () => {
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Members Management</h2>
-          <p className="text-xs text-navy-400 mt-0.5">
+          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Members Management</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
             Registered customer directory for {currentGym?.name} ({members.length} total)
           </p>
         </div>
@@ -322,17 +331,18 @@ export const MemberList: React.FC = () => {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-card p-3 rounded-xl border border-surface-border shadow-subtle">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-card)] p-3 rounded-xl border border-[var(--border-primary)] shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           {(['all', 'active', 'expiring', 'expired', 'inactive'] as const).map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
+              className={clsx(
+                'px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all',
                 statusFilter === st
-                  ? 'bg-brand-500 text-white shadow-violet-subtle'
-                  : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
-              }`}
+                  ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-[0_0_20px_var(--brand-glow)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+              )}
             >
               {st}
               {st !== 'all' && (
@@ -346,11 +356,11 @@ export const MemberList: React.FC = () => {
 
         {/* Plan Filter */}
         <div className="flex items-center gap-2 text-xs">
-          <span className="text-navy-400">Filter by Plan:</span>
+          <span className="text-[var(--text-muted)]">Filter by Plan:</span>
           <select
             value={selectedPlanFilter}
             onChange={(e) => setSelectedPlanFilter(e.target.value)}
-            className="rounded-lg border border-surface-border bg-surface-elevated px-2.5 py-1 text-xs text-navy-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)]"
           >
             <option value="all">All Plans</option>
             {plans.map((p) => (
@@ -382,6 +392,8 @@ export const MemberList: React.FC = () => {
           setSelectedMember(null);
           setIsAddEditOpen(true);
         }}
+        stickyHeader
+        hoverable
       />
 
       {/* Add / Edit Modal */}
@@ -434,6 +446,35 @@ export const MemberList: React.FC = () => {
         member={whatsAppMember}
         initialType="general"
       />
+
+      {/* Member Detail Drawer - Mobile friendly side panel */}
+      <Drawer
+        isOpen={isDrawerOpen}
+        onClose={() => setIsDrawerOpen(false)}
+        title="Member Details"
+        size="lg"
+        position="right"
+      >
+        {selectedMember && (
+          <MemberDetailModal
+            isOpen={true}
+            onClose={() => setIsDrawerOpen(false)}
+            member={selectedMember}
+            onEdit={(m) => {
+              setSelectedMember(m);
+              setIsAddEditOpen(true);
+              setIsDrawerOpen(false);
+            }}
+            onDelete={handleDeleteMember}
+            onCheckIn={handleQuickCheckIn}
+            onRenew={(m) => {
+              setSelectedMember(m);
+              setIsAssignPlanOpen(true);
+              setIsDrawerOpen(false);
+            }}
+          />
+        )}
+      </Drawer>
     </div>
   );
 };

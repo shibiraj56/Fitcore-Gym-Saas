@@ -3,31 +3,122 @@
 @tailwind utilities;
 
 @layer base {
+  /* ==========================================================================
+     CSS Custom Properties - Design Token System
+     Generated from design-tokens - DO NOT EDIT DIRECTLY
+     ========================================================================== */
+
   :root,
-  .dark {
-    color-scheme: dark;
-    --bg-app: #0B0A10;
-    --bg-sidebar: #100F17;
-    --bg-card: #17151F;
-    --bg-elevated: #201D2B;
-    --bg-hover: #292536;
-    --border-color: #302B3C;
-    --primary-violet: #8B5CF6;
-    --bright-violet: #A78BFA;
-    --secondary-blue: #3B82F6;
-    --success: #34D399;
-    --warning: #FBBF24;
-    --error: #FB7185;
-    --text-primary: #F5F3FF;
-    --text-secondary: #A8A3B8;
-    --text-muted: #8B849B;
+  .theme-light,
+  .theme-dark,
+  .theme-premium {
+    color-scheme: light;
+
+    /* Background - Light SaaS palette */
+    --bg-app: #F8F9FC;
+    --bg-sidebar: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-elevated: #FFFFFF;
+    --bg-hover: #F4F5F9;
+    --bg-overlay: rgba(15, 23, 42, 0.45);
+
+    /* Border */
+    --border-primary: #E8EAF1;
+    --border-secondary: #F1F3F8;
+    --border-focus: #7C3AED;
+    --border-error: #EF4444;
+    --border-success: #10B981;
+
+    /* Text - WCAG AA compliant */
+    --text-primary: #171827;
+    --text-secondary: #667085;
+    --text-muted: #98A2B3;
+    --text-inverse: #FFFFFF;
+    --text-link: #7C3AED;
+
+    /* Brand - Violet */
+    --brand-primary: #7C3AED;
+    --brand-primary-hover: #6D28D9;
+    --brand-primary-active: #5B21B6;
+    --brand-secondary: #2563EB;
+    --brand-subtle: #F3EEFF;
+    --brand-glow: rgba(124, 58, 237, 0.12);
+
+    /* Success - Emerald */
+    --success-light: #ECFDF5;
+    --success-main: #10B981;
+    --success-dark: #059669;
+    --success-bg: #ECFDF5;
+    --success-border: #A7F3D0;
+    --success-text: #047857;
+
+    /* Warning - Amber */
+    --warning-light: #FFFBEB;
+    --warning-main: #F59E0B;
+    --warning-dark: #D97706;
+    --warning-bg: #FFFBEB;
+    --warning-border: #FDE68A;
+    --warning-text: #92400E;
+
+    /* Error - Red */
+    --error-light: #FEF2F2;
+    --error-main: #EF4444;
+    --error-dark: #DC2626;
+    --error-bg: #FEF2F2;
+    --error-border: #FECDD3;
+    --error-text: #BE123C;
+
+    /* Info - Blue */
+    --info-light: #EFF6FF;
+    --info-main: #3B82F6;
+    --info-dark: #1D4ED8;
+    --info-bg: #EFF6FF;
+    --info-border: #BFDBFE;
+    --info-text: #1D4ED8;
+
+    /* Premium */
+    --premium-gold: #7C3AED;
+    --premium-gold-light: #A78BFA;
+    --premium-gold-dark: #6D28D9;
+    --premium-gold-bg: #F3EEFF;
+    --premium-gold-border: #DDD6FE;
+    --premium-gold-text: #6D28D9;
+    --premium-shimmer: linear-gradient(135deg, #7C3AED 0%, #A78BFA 50%, #7C3AED 100%);
   }
-  
+
+  /* ==========================================================================
+     Base Styles
+     ========================================================================== */
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
   body {
-    @apply bg-surface-bg text-navy-900 font-sans antialiased;
+    @apply bg-[var(--bg-app)] text-[var(--text-primary)] font-sans antialiased;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    background-color: #0B0A10;
-    color: #F5F3FF;
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  /* Theme transition */
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
+    transition: background-color 150ms ease-out,
+                color 150ms ease-out,
+                border-color 150ms ease-out,
+                box-shadow 150ms ease-out,
+                fill 150ms ease-out,
+                stroke 150ms ease-out !important;
   }
 
   /* Native dark controls */
@@ -35,30 +126,71 @@
     filter: invert(0.85);
     cursor: pointer;
   }
-  
-  select option {
-    background-color: #201D2B;
-    color: #F5F3FF;
+
+  .theme-light input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.3);
   }
 
-  /* Custom Graphite + Violet subtle scrollbar */
+  select option {
+    background-color: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  /* Custom Scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #100F17;
+    background: var(--bg-sidebar);
   }
   ::-webkit-scrollbar-thumb {
-    background: #302B3C;
+    background: var(--border-primary);
     border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #8B5CF6;
+    background: var(--brand-primary);
   }
-}
 
-@layer utilities {
+  /* Firefox scrollbar */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-primary) var(--bg-sidebar);
+  }
+
+  /* Focus visible - accessible */
+  :focus-visible {
+    outline: 2px solid var(--brand-primary);
+    outline-offset: 2px;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: var(--brand-primary);
+    color: var(--text-inverse);
+  }
+
+  .theme-premium ::selection {
+    background-color: var(--premium-gold);
+    color: var(--text-inverse);
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* ==========================================================================
+     Utility Classes
+     ========================================================================== */
+
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
@@ -66,127 +198,266 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
-}
 
-/* ==========================================================================
-   GymStack & FitCore Chart Tooltip Styling & Theme Support
-   ========================================================================== */
-.fitcore-chart-tooltip,
-.gymstack-chart-tooltip {
-  background-color: #FFFFFF !important;
-  color: #111827 !important;
-  border: 1px solid #E5E7EB !important;
-  box-shadow: 0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04) !important;
-}
+  /* Text utilities */
+  .text-balance {
+    text-wrap: balance;
+  }
 
-.fitcore-chart-tooltip .fitcore-tooltip-count,
-.gymstack-chart-tooltip .gymstack-tooltip-count {
-  color: #4B5563 !important;
-}
+  .text-pretty {
+    text-wrap: pretty;
+  }
 
-.dark .fitcore-chart-tooltip,
-.dark .gymstack-chart-tooltip,
-[data-theme='dark'] .fitcore-chart-tooltip,
-[data-theme='dark'] .gymstack-chart-tooltip {
-  background-color: #101828 !important;
-  background-color: #201D2B !important;
-  color: #FFFFFF !important;
-  border-color: #1D2939 !important;
-  border-color: #302B3C !important;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5) !important;
-}
+  /* Gradient text */
+  .gradient-brand {
+    background: linear-gradient(135deg, var(--brand-primary), var(--brand-primary-hover));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
 
-.dark .fitcore-chart-tooltip .fitcore-tooltip-count,
-.dark .gymstack-chart-tooltip .gymstack-tooltip-count,
-[data-theme='dark'] .fitcore-chart-tooltip .fitcore-tooltip-count,
-[data-theme='dark'] .gymstack-chart-tooltip .gymstack-tooltip-count {
-  color: #94A3B8 !important;
-  color: #A8A3B8 !important;
-}
+  .gradient-premium {
+    background: var(--premium-shimmer);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root.dark .fitcore-chart-tooltip,
-  :root.dark .gymstack-chart-tooltip,
-  body.dark .fitcore-chart-tooltip,
-  body.dark .gymstack-chart-tooltip,
-  html.dark .fitcore-chart-tooltip,
-  html.dark .gymstack-chart-tooltip {
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Glassmorphism - Premium theme only, used lightly */
+  .glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+
+  .theme-light .glass {
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+  }
+
+  .glass-strong {
+    background: rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+  }
+
+  .theme-light .glass-strong {
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.4);
+  }
+
+  /* Premium gold accent */
+  .premium-accent {
+    position: relative;
+  }
+
+  .premium-accent::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    background: var(--premium-shimmer);
+    background-size: 200% auto;
+    border-radius: inherit;
+    z-index: -1;
+    animation: shimmer 3s linear infinite;
+    opacity: 0.5;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes slideInFromBottom {
+    from { transform: translateY(100%); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  @keyframes scaleIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8, 0, 1, 1); }
+    50% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
+  }
+
+  .animate-fade-in { animation: fadeIn 150ms ease-out; }
+  .animate-slide-up { animation: slideInFromBottom 200ms ease-out; }
+  .animate-scale-in { animation: scaleIn 150ms ease-out; }
+  .animate-spin { animation: spin 1s linear infinite; }
+  .animate-pulse { animation: pulse 2s ease-in-out infinite; }
+  .animate-bounce { animation: bounce 1s infinite; }
+
+  /* ==========================================================================
+     Chart Tooltip Styling & Theme Support
+     ========================================================================== */
+
+  .gymstack-chart-tooltip,
+  .fitcore-chart-tooltip {
+    background-color: #FFFFFF !important;
+    color: #111827 !important;
+    border: 1px solid #E5E7EB !important;
+    box-shadow: 0 4px 6px -1px rgba(16, 24, 40, 0.08) !important;
+    border-radius: 8px;
+  }
+
+  .gymstack-chart-tooltip .gymstack-tooltip-count,
+  .fitcore-chart-tooltip .fitcore-tooltip-count {
+    color: var(--text-muted) !important;
+  }
+
+  .dark .fitcore-chart-tooltip {
     background-color: #101828 !important;
-    background-color: #201D2B !important;
     color: #FFFFFF !important;
     border-color: #1D2939 !important;
-    border-color: #302B3C !important;
+  }
+
+  /* ==========================================================================
+     A4 Portrait Receipt Print Configuration
+     ========================================================================== */
+
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  .fitcore-print-only {
+    display: none !important;
+  }
+
+  @media print {
+    html,
+    body.printing-receipt,
+    body:has(#fitcore-print-invoice) {
+      background: #ffffff !important;
+      color: #0f142a !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body.printing-receipt #root,
+    body:has(#fitcore-print-invoice) #root {
+      display: none !important;
+    }
+
+    body.printing-receipt #fitcore-print-invoice,
+    body:has(#fitcore-print-invoice) #fitcore-print-invoice {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      max-width: 186mm !important;
+      margin: 0 auto !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #0f142a !important;
+      box-sizing: border-box !important;
+      page-break-after: avoid !important;
+      break-after: avoid !important;
+    }
+
+    .fitcore-print-section {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    table {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+
+    .no-print,
+    button,
+    [role="dialog"] > div:first-child {
+      display: none !important;
+    }
   }
 }
 
 /* ==========================================================================
-   A4 Portrait Receipt Print Configuration
+   Tailwind Layer Extensions - Semantic Color Classes
    ========================================================================== */
 
-@page {
-  size: A4 portrait;
-  margin: 12mm;
-}
+@layer components {
+  /* Background utilities */
+  .bg-app { background-color: var(--bg-app); }
+  .bg-sidebar { background-color: var(--bg-sidebar); }
+  .bg-card { background-color: var(--bg-card); }
+  .bg-elevated { background-color: var(--bg-elevated); }
+  .bg-hover { background-color: var(--bg-hover); }
+  .bg-overlay { background-color: var(--bg-overlay); }
 
-/* Hidden during standard screen rendering */
-.fitcore-print-only {
-  display: none !important;
-}
+  /* Border utilities */
+  .border-primary { border-color: var(--border-primary); }
+  .border-secondary { border-color: var(--border-secondary); }
+  .border-focus { border-color: var(--border-focus); }
+  .border-error { border-color: var(--border-error); }
+  .border-success { border-color: var(--border-success); }
 
-@media print {
-  /* Set root and body for clean, unclipped print flow */
-  html,
-  body.printing-receipt,
-  body:has(#fitcore-print-invoice) {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    width: 100% !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
-  }
+  /* Text utilities */
+  .text-primary { color: var(--text-primary); }
+  .text-secondary { color: var(--text-secondary); }
+  .text-muted { color: var(--text-muted); }
+  .text-inverse { color: var(--text-inverse); }
+  .text-link { color: var(--text-link); }
 
-  /* When printing an invoice, completely detach and hide the web application chrome */
-  body.printing-receipt #root,
-  body:has(#fitcore-print-invoice) #root {
-    display: none !important;
-  }
+  /* Brand utilities */
+  .bg-brand { background-color: var(--brand-primary); }
+  .bg-brand-hover { background-color: var(--brand-primary-hover); }
+  .bg-brand-subtle { background-color: var(--brand-subtle); }
+  .text-brand { color: var(--brand-primary); }
+  .border-brand { border-color: var(--brand-primary); }
+  .shadow-brand { box-shadow: 0 0 20px var(--brand-glow); }
 
-  /* Reveal only the dedicated invoice container scaled to A4 printable width */
-  body.printing-receipt #fitcore-print-invoice,
-  body:has(#fitcore-print-invoice) #fitcore-print-invoice {
-    display: block !important;
-    position: static !important;
-    width: 100% !important;
-    max-width: 186mm !important; /* Printable A4 width: 210mm - (2 * 12mm) */
-    margin: 0 auto !important;
-    padding: 0 !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    box-sizing: border-box !important;
-    page-break-after: avoid !important;
-    break-after: avoid !important;
-  }
+  /* Premium utilities */
+  .bg-premium { background-color: var(--premium-gold); }
+  .bg-premium-hover { background-color: var(--premium-gold-light); }
+  .bg-premium-subtle { background-color: var(--premium-gold-bg); }
+  .text-premium { color: var(--premium-gold); }
+  .border-premium { border-color: var(--premium-gold-border); }
+  .shadow-premium { box-shadow: 0 0 20px var(--premium-gold); }
 
-  /* Prevent individual receipt sections or table from breaking across pages */
-  .fitcore-print-section {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
+  /* State utilities - Muted, badge-only */
+  .bg-success { background-color: var(--success-bg); }
+  .text-success { color: var(--success-text); }
+  .border-success { border-color: var(--success-border); }
 
-  table {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
+  .bg-warning { background-color: var(--warning-bg); }
+  .text-warning { color: var(--warning-text); }
+  .border-warning { border-color: var(--warning-border); }
 
-  /* Cleanly strip web buttons, navigation chrome, and dialog controls */
-  .no-print,
-  button,
-  [role="dialog"] > div:first-child {
-    display: none !important;
-  }
+  .bg-error { background-color: var(--error-bg); }
+  .text-error { color: var(--error-text); }
+  .border-error { border-color: var(--error-border); }
+
+  .bg-info { background-color: var(--info-bg); }
+  .text-info { color: var(--info-text); }
+  .border-info { border-color: var(--info-border); }
 }

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CreditCard, Plus, RefreshCw } from 'lucide-react';
+import { CreditCard, Plus, RefreshCw, Filter, Search, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { membershipService } from '../../services/membershipService';
 import { memberService } from '../../services/memberService';
@@ -9,8 +9,10 @@ import { Member } from '../../types/member';
 import { Table, Column } from '../../components/common/Table';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
 import { AssignPlanModal } from './AssignPlanModal';
 import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/formatters';
+import { clsx } from 'clsx';
 
 export const MembershipList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -19,6 +21,7 @@ export const MembershipList: React.FC = () => {
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
@@ -50,6 +53,13 @@ export const MembershipList: React.FC = () => {
 
   const filteredMemberships = memberships.filter((m) => {
     if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchName = m.memberName.toLowerCase().includes(q);
+      const matchNumber = m.memberNumber.toLowerCase().includes(q);
+      const matchPlan = m.planName.toLowerCase().includes(q);
+      if (!matchName && !matchNumber && !matchPlan) return false;
+    }
     return true;
   });
 
@@ -63,17 +73,18 @@ export const MembershipList: React.FC = () => {
         const num = m.memberNumber || mem?.memberNumber || m.memberId;
         return (
           <div>
-            <p className="font-semibold text-white leading-tight">{name}</p>
-            <p className="text-[11px] text-navy-400 font-mono mt-0.5">{num}</p>
+            <p className="font-semibold text-[var(--text-primary)] leading-tight">{name}</p>
+            <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">{num}</p>
           </div>
         );
       },
+      minWidth: '200px',
     },
     {
       key: 'planName',
       header: 'Plan Package',
       render: (m) => (
-        <span className="font-medium text-navy-200 text-xs">{m.planName}</span>
+        <span className="font-medium text-[var(--text-secondary)] text-xs">{m.planName}</span>
       ),
     },
     {
@@ -81,11 +92,11 @@ export const MembershipList: React.FC = () => {
       header: 'Validity Period',
       render: (m) => (
         <div className="text-xs">
-          <p className="text-navy-300">
-            {formatDate(m.startDate)} <span className="text-navy-500">→</span> {formatDate(m.endDate)}
+          <p className="text-[var(--text-secondary)]">
+            {formatDate(m.startDate)} <span className="text-[var(--text-muted)]">→</span> {formatDate(m.endDate)}
           </p>
           {m.endDate && (
-            <p className="text-[10px] text-navy-400">
+            <p className="text-[10px] text-[var(--text-muted)]">
               {getDaysUntilExpiry(m.endDate)} days remaining
             </p>
           )}
@@ -97,10 +108,15 @@ export const MembershipList: React.FC = () => {
       header: 'Price / Balance',
       render: (m) => (
         <div>
-          <span className="font-bold text-white text-xs">{formatCurrency(m.price)}</span>
+          <span className="font-bold text-[var(--text-primary)] text-xs">{formatCurrency(m.price)}</span>
           {m.paidAmount > 0 && m.paidAmount < m.price && (
-            <p className="text-[10px] text-amber-400 font-medium">
-              Paid: {formatCurrency(m.paidAmount)}
+            <p className="text-[10px] text-[var(--warning-main)] font-medium">
+              Paid: {formatCurrency(m.paidAmount)} • Balance: {formatCurrency(m.price - m.paidAmount)}
+            </p>
+          )}
+          {m.paidAmount >= m.price && m.paidAmount > 0 && (
+            <p className="text-[10px] text-[var(--success-main)] font-medium">
+              Fully Paid
             </p>
           )}
         </div>
@@ -118,7 +134,17 @@ export const MembershipList: React.FC = () => {
     {
       key: 'status',
       header: 'Subscription Status',
-      render: (m) => <Badge variant={m.status}>{m.status}</Badge>,
+      render: (m) => {
+        const days = m.endDate ? getDaysUntilExpiry(m.endDate) : null;
+        return (
+          <div className="flex items-center gap-1.5">
+            <Badge variant={m.status}>{m.status}</Badge>
+            {m.status === 'expiring' && days !== null && days >= 0 && (
+              <span className="text-[10px] text-[var(--warning-main)] font-medium">({days}d)</span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'actions',
@@ -127,29 +153,64 @@ export const MembershipList: React.FC = () => {
       render: (m) => {
         const mem = members.find((x) => x.id === m.memberId || x.memberNumber === m.memberNumber);
         return (
-          <button
-            onClick={() => {
-              setSelectedMember(
-                mem ||
-                  ({
-                    id: m.memberId,
-                    gymId,
-                    memberNumber: m.memberNumber,
-                    fullName: m.memberName,
-                    phone: '',
-                    gender: 'other',
-                    joinDate: m.startDate,
-                    status: m.status,
-                    createdAt: m.createdAt,
-                  } as Member)
-              );
-              setIsAssignOpen(true);
-            }}
-            className="p-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Renew</span>
-          </button>
+          <div className="flex items-center justify-end gap-1.5">
+            {m.status !== 'active' && (
+              <button
+                onClick={() => {
+                  setSelectedMember(
+                    mem ||
+                      ({
+                        id: m.memberId,
+                        gymId,
+                        memberNumber: m.memberNumber,
+                        fullName: m.memberName,
+                        phone: '',
+                        gender: 'other',
+                        joinDate: m.startDate,
+                        status: m.status,
+                        createdAt: m.createdAt,
+                      } as Member)
+                  );
+                  setIsAssignOpen(true);
+                }}
+                className="p-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:bg-[var(--brand-subtle)] rounded-lg transition-colors inline-flex items-center gap-1"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Renew</span>
+              </button>
+            )}
+            {m.paymentStatus !== 'paid' && (
+              <button
+                onClick={() => {
+                  setSelectedMember(
+                    mem ||
+                      ({
+                        id: m.memberId,
+                        gymId,
+                        memberNumber: m.memberNumber,
+                        fullName: m.memberName,
+                        phone: '',
+                        gender: 'other',
+                        joinDate: m.startDate,
+                        status: m.status,
+                        createdAt: m.createdAt,
+                      } as Member)
+                  );
+                  setIsAssignOpen(true);
+                }}
+                className="p-1.5 text-xs font-semibold text-[var(--warning-main)] hover:text-[var(--warning-main)] hover:bg-[var(--warning-bg)] rounded-lg transition-colors inline-flex items-center gap-1"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>Collect</span>
+              </button>
+            )}
+            {m.status === 'active' && m.paymentStatus === 'paid' && (
+              <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-semibold text-[var(--success-main)] bg-[var(--success-bg)] border border-[var(--success-border)] rounded-lg">
+                <CheckCircle2 className="w-3 h-3" />
+                Active
+              </span>
+            )}
+          </div>
         );
       },
     },
@@ -159,8 +220,8 @@ export const MembershipList: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Active Subscriptions</h2>
-          <p className="text-xs text-navy-400 mt-0.5">
+          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Billing & Memberships</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
             Member subscription records & renewal tracking for {currentGym?.name || 'Facility'}
           </p>
         </div>
@@ -172,25 +233,90 @@ export const MembershipList: React.FC = () => {
           disabled={members.length === 0}
           leftIcon={<Plus className="w-4 h-4" />}
         >
-          Assign Plan
+          Assign / Renew Plan
         </Button>
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 bg-surface-card p-3 rounded-xl border border-surface-border shadow-subtle">
-        {(['all', 'active', 'expiring', 'expired'] as const).map((st) => (
-          <button
-            key={st}
-            onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all ${
-              statusFilter === st
-                ? 'bg-brand-500 text-white shadow-violet-subtle'
-                : 'text-navy-400 hover:text-white hover:bg-surface-elevated'
-            }`}
-          >
-            {st}
-          </button>
-        ))}
+      {/* Summary Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Active Subscriptions</p>
+              <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">
+                {memberships.filter(m => m.status === 'active').length}
+              </p>
+            </div>
+            <CreditCard className="w-8 h-8 text-[var(--success-main)]/30" />
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Expiring Soon</p>
+              <p className="text-2xl font-extrabold text-[var(--warning-main)] mt-1">
+                {memberships.filter(m => m.status === 'expiring').length}
+              </p>
+            </div>
+            <AlertTriangle className="w-8 h-8 text-[var(--warning-main)]/30" />
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Expired</p>
+              <p className="text-2xl font-extrabold text-[var(--error-main)] mt-1">
+                {memberships.filter(m => m.status === 'expired').length}
+              </p>
+            </div>
+            <AlertTriangle className="w-8 h-8 text-[var(--error-main)]/30" />
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Pending Payments</p>
+              <p className="text-2xl font-extrabold text-[var(--brand-primary)] mt-1">
+                {memberships.filter(m => m.paymentStatus !== 'paid').length}
+              </p>
+            </div>
+            <CreditCard className="w-8 h-8 text-[var(--brand-primary)]/30" />
+          </div>
+        </Card>
+      </div>
+
+      {/* Filter Tabs + Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--bg-card)] p-3 rounded-xl border border-[var(--border-primary)] shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['all', 'active', 'expiring', 'expired'] as const).map((st) => (
+            <button
+              key={st}
+              onClick={() => setStatusFilter(st)}
+              className={clsx(
+                'px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all',
+                statusFilter === st
+                  ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-[0_0_20px_var(--brand-glow)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+              )}
+            >
+              {st}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Search member, plan, or ID..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border bg-[var(--bg-elevated)] focus:bg-[var(--bg-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)] transition-all"
+          />
+        </div>
       </div>
 
       <Table
@@ -198,13 +324,7 @@ export const MembershipList: React.FC = () => {
         columns={columns}
         keyExtractor={(m) => m.id}
         isLoading={loading}
-        searchable={true}
-        searchPlaceholder="Search member name, ID, or plan..."
-        searchFilter={(m, query) =>
-          (m.memberName || '').toLowerCase().includes(query) ||
-          (m.memberNumber || '').toLowerCase().includes(query) ||
-          (m.planName || '').toLowerCase().includes(query)
-        }
+        searchable={false}
         emptyTitle="No memberships recorded"
         emptyDescription="Assign membership plans to registered members to track active subscriptions."
         emptyActionLabel={members.length > 0 ? 'Assign Membership Plan' : undefined}
@@ -214,6 +334,8 @@ export const MembershipList: React.FC = () => {
             setIsAssignOpen(true);
           }
         }}
+        stickyHeader
+        hoverable
       />
 
       <AssignPlanModal

@@ -1,53 +1,110 @@
 import React from 'react';
+import { clsx } from 'clsx';
 
 export type BadgeVariant =
   | 'active'
-  | 'expiring'
-  | 'expired'
   | 'inactive'
   | 'paid'
   | 'pending'
-  | 'refunded'
-  | 'cancelled'
+  | 'expired'
+  | 'expiring'
+  | 'success'
+  | 'warning'
+  | 'error'
+  | 'info'
   | 'neutral'
-  | 'primary';
+  | 'cancelled'
+  | 'refunded';
 
-interface BadgeProps {
-  children: React.ReactNode;
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
   size?: 'sm' | 'md';
-  className?: string;
+  dot?: boolean;
 }
+
+const variantStyles: Record<BadgeVariant, string> = {
+  active: 'bg-[#ECFDF5] text-[#027A48] border-[#A7F3D0]',
+  inactive: 'bg-[#F8F9FC] text-[#475467] border-[#E8EAF1]',
+  paid: 'bg-[#ECFDF5] text-[#027A48] border-[#A7F3D0]',
+  pending: 'bg-[#FFFBEB] text-[#B54708] border-[#FDE68A]',
+  expired: 'bg-[#FEF2F2] text-[#B42318] border-[#FECDCA]',
+  expiring: 'bg-[#FFFBEB] text-[#B54708] border-[#FDE68A]',
+  success: 'bg-[#ECFDF5] text-[#027A48] border-[#A7F3D0]',
+  warning: 'bg-[#FFFBEB] text-[#B54708] border-[#FDE68A]',
+  error: 'bg-[#FEF2F2] text-[#B42318] border-[#FECDCA]',
+  info: 'bg-[#EFF6FF] text-[#175CD3] border-[#BFDBFE]',
+  neutral: 'bg-[#F8F9FC] text-[#344054] border-[#E8EAF1]',
+  cancelled: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
+  refunded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
+};
+
+const sizeStyles = {
+  sm: 'px-2 py-0.5 text-[11px] font-medium gap-1',
+  md: 'px-2.5 py-0.5 text-xs font-medium gap-1.5',
+};
+
+const dotColors: Record<BadgeVariant, string> = {
+  active: 'bg-[#12B76A]',
+  inactive: 'bg-[#98A2B3]',
+  paid: 'bg-[#12B76A]',
+  pending: 'bg-[#F79009]',
+  expired: 'bg-[#F04438]',
+  expiring: 'bg-[#F79009]',
+  success: 'bg-[#12B76A]',
+  warning: 'bg-[#F79009]',
+  error: 'bg-[#F04438]',
+  info: 'bg-[#2E90FA]',
+  neutral: 'bg-[#98A2B3]',
+  cancelled: 'bg-[#98A2B3]',
+  refunded: 'bg-[#98A2B3]',
+};
 
 export const Badge: React.FC<BadgeProps> = ({
   children,
   variant = 'neutral',
-  size = 'sm',
+  size = 'md',
+  dot = false,
   className = '',
+  ...props
 }) => {
-  const sizeClasses = {
-    sm: 'text-xs px-2.5 py-0.5 font-medium',
-    md: 'text-xs px-3 py-1 font-semibold',
-  };
-
-  const variantClasses = {
-    active: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30',
-    paid: 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30',
-    expiring: 'bg-amber-500/10 text-amber-400 border border-amber-500/30',
-    pending: 'bg-amber-500/10 text-amber-400 border border-amber-500/30',
-    expired: 'bg-rose-500/10 text-rose-400 border border-rose-500/30',
-    inactive: 'bg-surface-elevated text-navy-400 border border-surface-border',
-    refunded: 'bg-brand-500/10 text-brand-300 border border-brand-500/30',
-    cancelled: 'bg-surface-elevated text-navy-400 border border-surface-border line-through',
-    neutral: 'bg-surface-hover text-navy-200 border border-surface-border',
-    primary: 'bg-brand-500/15 text-brand-300 border border-brand-500/30 shadow-violet-subtle',
-  };
-
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full capitalize select-none ${sizeClasses[size]} ${variantClasses[variant]} ${className}`}
+      className={clsx(
+        'inline-flex items-center font-semibold border rounded-full transition-colors',
+        variantStyles[variant],
+        sizeStyles[size],
+        className
+      )}
+      {...props}
     >
+      {dot && (
+        <span
+          className={clsx('w-1.5 h-1.5 rounded-full flex-shrink-0', dotColors[variant])}
+          aria-hidden="true"
+        />
+      )}
       {children}
     </span>
+  );
+};
+
+// Status Pill - larger badge for table status columns
+export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
+  status: 'active' | 'inactive' | 'paid' | 'pending' | 'expired' | 'expiring' | 'expired';
+  size?: 'sm' | 'md';
+}
+
+export const StatusPill: React.FC<StatusPillProps> = ({
+  status,
+  size = 'md',
+  className = '',
+  children,
+  ...props
+}) => {
+  const label = children || status.charAt(0).toUpperCase() + status.slice(1);
+  return (
+    <Badge variant={status} size={size} className={className} {...props}>
+      {label}
+    </Badge>
   );
 };

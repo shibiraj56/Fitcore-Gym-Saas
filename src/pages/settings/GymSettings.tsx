@@ -431,11 +431,11 @@ export const GymSettings: React.FC = () => {
               required
             />
             <Input
-              label="Member ID Prefix"
+              label="Member ID Format / Prefix"
               value={memberPrefix}
               onChange={(e) => setMemberPrefix(e.target.value)}
-              helperText="e.g. YF"
-              required
+              helperText="Custom prefix or format pattern (e.g. YF, HF_, MEM/2026/, PC)"
+              placeholder="e.g. YF, HF_, PC"
             />
           </div>
         </Card>

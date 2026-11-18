@@ -1,0 +1,218 @@
+[
+  {
+    "id": "mem_ZE-001",
+    "gymId": "hari_fitness",
+    "memberNumber": "ZE-001",
+    "fullName": "Zoya Edwards",
+    "phone": "9876543299",
+    "email": "zoya.edwards@example.com",
+    "gender": "female",
+    "joinDate": "2026-02-01",
+    "status": "active",
+    "activePlanName": "Annual Gold Functional",
+    "planExpiryDate": "2027-02-01",
+    "createdAt": "2026-11-18T08:13:43.561Z"
+  },
+  {
+    "id": "mem_ZE-001-yf",
+    "gymId": "young-fitness",
+    "memberNumber": "ZE-001",
+    "fullName": "Zainab Evans",
+    "phone": "9876543288",
+    "email": "zainab.evans@example.com",
+    "gender": "female",
+    "joinDate": "2026-02-10",
+    "status": "active",
+    "activePlanName": "Pro Athlete Half-Yearly",
+    "planExpiryDate": "2026-08-10",
+    "createdAt": "2026-11-18T08:13:43.578Z"
+  },
+  {
+    "id": "mem-col-1",
+    "gymId": "young-fitness",
+    "memberNumber": "COLLISION-01",
+    "fullName": "Alice Gym A",
+    "joinDate": "2025-01-01",
+    "status": "active"
+  },
+  {
+    "id": "mem-col-2",
+    "gymId": "young-zone-fitness",
+    "memberNumber": "COLLISION-01",
+    "fullName": "Alice Gym B",
+    "joinDate": "2025-01-01",
+    "status": "active"
+  },
+  {
+    "memberNumber": "ZE-E2E-7174",
+    "fullName": "Zara Ellison",
+    "phone": "9876543210",
+    "email": "zara.ellison@example.com",
+    "gender": "female",
+    "joinDate": "2026-02-01",
+    "status": "active",
+    "activePlanName": "Elite Functional Year",
+    "planExpiryDate": "2027-02-01",
+    "id": "mem_ZE-E2E-7174",
+    "gymId": "hari_fitness",
+    "createdAt": "2026-11-18T08:49:07.174Z"
+  },
+  {
+    "memberNumber": "ZE-E2E-7174",
+    "fullName": "Zack Evans",
+    "phone": "9812345678",
+    "email": "zack.evans@youngfitness.com",
+    "gender": "male",
+    "joinDate": "2026-02-15",
+    "status": "active",
+    "activePlanName": "Pro Athlete Quarterly",
+    "planExpiryDate": "2026-08-15",
+    "id": "mem_ZE-E2E-7174",
+    "gymId": "young-fitness",
+    "createdAt": "2026-11-18T08:49:08.495Z"
+  },
+  {
+    "memberNumber": "MEM/2026/E2E",
+    "fullName": "Custom User MEM/2026/E2E",
+    "joinDate": "2026-01-01",
+    "status": "active",
+    "id": "mem_MEM_2F2026_2FE2E",
+    "gymId": "power-club",
+    "createdAt": "2026-11-18T09:35:25.035Z"
+  },
+  {
+    "memberNumber": "aa-reg",
+    "fullName": "Custom User aa-reg",
+    "joinDate": "2026-01-01",
+    "status": "active",
+    "id": "mem_AA-REG",
+    "gymId": "power-club",
+    "createdAt": "2026-11-18T09:35:25.073Z"
+  },
+  {
+    "memberNumber": "01-reg",
+    "fullName": "Custom User 01-reg",
+    "joinDate": "2026-01-01",
+    "status": "active",
+    "id": "mem_01-REG",
+    "gymId": "power-club",
+    "createdAt": "2026-11-18T09:35:25.108Z"
+  },
+  {
+    "memberNumber": "HF_CUSTOM_99",
+    "fullName": "Custom User HF_CUSTOM_99",
+    "joinDate": "2026-01-01",
+    "status": "active",
+    "id": "mem_HF_CUSTOM_99",
+    "gymId": "power-club",
+    "createdAt": "2026-11-18T09:35:25.147Z"
+  },
+  {
+    "id": "mem-fl-501",
+    "gymId": "fitlife-gym",
+    "memberNumber": "FL-501",
+    "fullName": "Kavita Menon",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "FitLife Gold",
+    "planExpiryDate": "2027-03-01"
+  },
+  {
+    "id": "mem-dyn-aa",
+    "gymId": "hari_fitness",
+    "memberNumber": "aa",
+    "fullName": "Ananya Arya",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "Monthly Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-bb",
+    "gymId": "hari_fitness",
+    "memberNumber": "bb",
+    "fullName": "Bhavin Balan",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "Monthly Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-ac",
+    "gymId": "young-fitness",
+    "memberNumber": "ac",
+    "fullName": "Aarav Chawla",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "Athlete Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-01",
+    "gymId": "hari_fitness",
+    "memberNumber": "01",
+    "fullName": "Omkar Nair",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "Starter Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-a1",
+    "gymId": "power-club",
+    "memberNumber": "A1",
+    "fullName": "Aditya One",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "Power Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-ab-hf",
+    "gymId": "hari_fitness",
+    "memberNumber": "ab",
+    "fullName": "Amit Bannerjee",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "HF Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "id": "mem-dyn-ab-yf",
+    "gymId": "young-fitness",
+    "memberNumber": "ab",
+    "fullName": "Anil Bhatia",
+    "joinDate": "2026-03-01",
+    "status": "active",
+    "activePlanName": "YF Pass",
+    "planExpiryDate": "2027-01-01"
+  },
+  {
+    "memberNumber": "ZE-E2E-0083",
+    "fullName": "Zara Ellison",
+    "phone": "9876543210",
+    "email": "zara.ellison@example.com",
+    "gender": "female",
+    "joinDate": "2026-02-01",
+    "status": "active",
+    "activePlanName": "Elite Functional Year",
+    "planExpiryDate": "2027-02-01",
+    "id": "mem_ZE-E2E-0083",
+    "gymId": "hari_fitness",
+    "createdAt": "2026-11-18T09:35:20.086Z"
+  },
+  {
+    "memberNumber": "ZE-E2E-0083",
+    "fullName": "Zack Evans",
+    "phone": "9812345678",
+    "email": "zack.evans@youngfitness.com",
+    "gender": "male",
+    "joinDate": "2026-02-15",
+    "status": "active",
+    "activePlanName": "Pro Athlete Quarterly",
+    "planExpiryDate": "2026-08-15",
+    "id": "mem_ZE-E2E-0083",
+    "gymId": "young-fitness",
+    "createdAt": "2026-11-18T09:35:24.946Z"
+  }
+]

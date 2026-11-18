@@ -126,12 +126,12 @@ export const AddEditPlanModal: React.FC<AddEditPlanModalProps> = ({
             <div className="flex gap-2">
               <Select
                 options={[
-                  { label: '1 Month (30 Days)', value: 30 },
-                  { label: '3 Months (90 Days)', value: 90 },
-                  { label: '6 Months (180 Days)', value: 180 },
-                  { label: '1 Year (365 Days)', value: 365 },
+                  { label: '1 Month (30 Days)', value: '30' },
+                  { label: '3 Months (90 Days)', value: '90' },
+                  { label: '6 Months (180 Days)', value: '180' },
+                  { label: '1 Year (365 Days)', value: '365' },
                 ]}
-                value={durationDays}
+                value={String(durationDays)}
                 onChange={(e) => setDurationDays(Number(e.target.value))}
                 className="w-full"
               />

@@ -23,6 +23,7 @@ const STORAGE_KEY_PREFIX = 'sr_gym_saas_';
 
 function getStoredItem<T>(key: string, initialData: T): T {
   try {
+    if (typeof localStorage === 'undefined') return initialData;
     const item = localStorage.getItem(STORAGE_KEY_PREFIX + key);
     return item ? JSON.parse(item) : initialData;
   } catch {
@@ -32,6 +33,7 @@ function getStoredItem<T>(key: string, initialData: T): T {
 
 function setStoredItem<T>(key: string, data: T): void {
   try {
+    if (typeof localStorage === 'undefined') return;
     localStorage.setItem(STORAGE_KEY_PREFIX + key, JSON.stringify(data));
   } catch (e) {
     console.error('Failed to save to localStorage', e);
@@ -88,11 +90,26 @@ class DemoDataStore {
 
   // MEMBERS
   getMembers(gymId: string): Member[] {
-    return this.members.filter((m) => m.gymId === gymId);
+    this.members = getStoredItem<Member[]>('members', this.members);
+    const norm = gymId.replace(/_/g, '-');
+    return this.members.filter((m) => {
+      const mNorm = (m.gymId || '').replace(/_/g, '-');
+      return m.gymId === gymId || mNorm === norm;
+    });
+  }
+
+  getAllMembers(): Member[] {
+    this.members = getStoredItem<Member[]>('members', this.members);
+    return [...this.members];
   }
 
   getMember(gymId: string, memberId: string): Member | undefined {
-    return this.members.find((m) => m.gymId === gymId && m.id === memberId);
+    this.members = getStoredItem<Member[]>('members', this.members);
+    const norm = gymId.replace(/_/g, '-');
+    return this.members.find((m) => {
+      const mNorm = (m.gymId || '').replace(/_/g, '-');
+      return (m.gymId === gymId || mNorm === norm) && m.id === memberId;
+    });
   }
 
   addMember(gymId: string, memberData: Omit<Member, 'id' | 'gymId' | 'createdAt'> & { memberNumber: string }): Member {
@@ -101,9 +118,13 @@ class DemoDataStore {
       throw new Error('Member ID is required.');
     }
 
-    // Tenant-scoped duplicate check within the current gym
+    this.members = getStoredItem<Member[]>('members', this.members);
+
+    // Tenant-scoped duplicate check within the current gym (normalizing gymId variants)
+    const norm = gymId.replace(/_/g, '-');
     const duplicate = this.members.find(
-      (m) => m.gymId === gymId && m.memberNumber.trim().toLowerCase() === rawMemberNumber.toLowerCase()
+      (m) => (m.gymId === gymId && m.memberNumber.trim().toLowerCase() === rawMemberNumber.toLowerCase()) ||
+             (((m.gymId || '').replace(/_/g, '-') === norm) && m.memberNumber.trim().toLowerCase() === rawMemberNumber.toLowerCase())
     );
     if (duplicate) {
       throw new Error(`A member with ID "${rawMemberNumber}" already exists in this gym.`);
@@ -127,6 +148,18 @@ class DemoDataStore {
 
     this.members = [newMember, ...this.members];
     setStoredItem('members', this.members);
+
+    // Optional background sync with dev server in browser mode
+    try {
+      if (typeof window !== 'undefined' && typeof fetch === 'function') {
+        fetch('/api/portal/sync-demo-member', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newMember),
+        }).catch(() => {});
+      }
+    } catch {}
+
     return newMember;
   }
 
@@ -157,12 +190,36 @@ class DemoDataStore {
     setStoredItem('members', this.members);
     const updated = this.getMember(gymId, memberId);
     if (!updated) throw new Error('Member not found');
+
+    // Optional background sync with dev server in browser mode
+    try {
+      if (typeof window !== 'undefined' && typeof fetch === 'function') {
+        fetch('/api/portal/sync-demo-member', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updated),
+        }).catch(() => {});
+      }
+    } catch {}
+
     return updated;
   }
 
   deleteMember(gymId: string, memberId: string): void {
+    const existing = this.getMember(gymId, memberId);
     this.members = this.members.filter((m) => !(m.gymId === gymId && m.id === memberId));
     setStoredItem('members', this.members);
+
+    // Optional background sync with dev server in browser mode
+    try {
+      if (typeof window !== 'undefined' && typeof fetch === 'function' && existing) {
+        fetch('/api/portal/sync-demo-member', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...existing, deleted: true }),
+        }).catch(() => {});
+      }
+    } catch {}
   }
 
   // PLANS

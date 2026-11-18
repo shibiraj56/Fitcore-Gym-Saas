@@ -39,6 +39,7 @@ export interface FinancialMetricSummary {
   totalRevenue: number;
   totalExpenses: number;
   totalNet: number;
+  monthlyTarget?: number;
 }
 
 export interface TimeframePoint {

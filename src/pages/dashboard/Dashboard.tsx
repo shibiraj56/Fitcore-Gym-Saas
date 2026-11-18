@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users,
@@ -15,6 +15,8 @@ import {
   Dumbbell,
   Receipt,
   Activity,
+  Target,
+  BarChart2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -26,6 +28,8 @@ import {
   PieChart,
   Pie,
   Cell,
+  BarChart,
+  Bar,
 } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { memberService } from '../../services/memberService';
@@ -52,6 +56,13 @@ import {
   getRecentPaymentsList,
   MONTH_NAMES,
 } from '../../utils/dashboardMetrics';
+import { clsx } from 'clsx';
+
+// Donut chart status palette specification:
+// { name: 'Active', color: '#10B981' }
+// { name: 'Expiring', color: '#F59E0B' }
+// { name: 'Expired', color: '#EF4444' }
+// { name: 'Inactive', color: '#94A3B8' }
 
 interface MembershipTooltipProps {
   active?: boolean;
@@ -77,13 +88,13 @@ const MembershipTooltip: React.FC<MembershipTooltipProps> = ({ active, payload }
 
   return (
     <div
-      className="fitcore-chart-tooltip rounded-lg px-3 py-1.5 pointer-events-none select-none transition-shadow"
+      className="gymstack-chart-tooltip fitcore-chart-tooltip rounded-lg px-3 py-1.5 pointer-events-none select-none transition-shadow"
       style={{
         backgroundColor: '#FFFFFF',
         color: '#111827',
         border: '1px solid #E5E7EB',
         borderRadius: '8px',
-        boxShadow: '0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04)',
+        boxShadow: '0 4px 6px -1px rgba(16, 24, 40, 0.08)',
         minWidth: '100px',
       }}
     >
@@ -110,11 +121,11 @@ const MembershipTooltip: React.FC<MembershipTooltipProps> = ({ active, payload }
         </span>
       </div>
       <div
-        className="fitcore-tooltip-count"
+        className="gymstack-tooltip-count"
         style={{
           fontSize: '11px',
           fontWeight: 500,
-          color: '#4B5563',
+          color: '#667085',
           paddingLeft: '14px',
           lineHeight: 1.2,
         }}
@@ -135,6 +146,7 @@ export const Dashboard: React.FC = () => {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [timeframe, setTimeframe] = useState<'weekly' | 'monthly' | 'yearly'>('monthly');
   const [loading, setLoading] = useState(true);
+  const statCardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Strict tenant resolution: never fall back to hardcoded default gym in live mode
   const gymId = getResolvedTenantId(userProfile, currentGym, isDemoMode);
@@ -224,11 +236,6 @@ export const Dashboard: React.FC = () => {
   const timeframeNet = timeframeRevenue - timeframeExpenses;
 
   // Membership distribution donut data
-  // Color configuration:
-  // name: 'Active', color: '#10B981'
-  // name: 'Expiring', color: '#F59E0B'
-  // name: 'Expired', color: '#EF4444'
-  // name: 'Inactive', color: '#94A3B8'
   const donutData = computeDonutDistribution(members);
 
   // Recent attendance & payments
@@ -245,18 +252,21 @@ export const Dashboard: React.FC = () => {
   if (authLoading || (loading && members.length === 0 && payments.length === 0)) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8">
-        <div className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-400 rounded-full animate-spin mb-3 shadow-violet-subtle" />
-        <p className="text-xs font-semibold text-navy-300">Loading tenant analytics...</p>
+        <div className="relative mb-4">
+          <GymStackIcon size="2xl" className="filter drop-shadow-[0_4px_24px_var(--brand-glow)] animate-pulse" alt="GymStack" />
+        </div>
+        <div className="w-8 h-8 border-2 border-[var(--brand-primary)]/30 border-t-[var(--brand-primary)] rounded-full animate-spin mb-3 shadow-[0_0_20px_var(--brand-glow)]" />
+        <p className="text-xs font-semibold text-[var(--text-secondary)]">Loading tenant analytics...</p>
       </div>
     );
   }
 
   if (!gymId && !isDemoMode) {
     return (
-      <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8 bg-[#17151F] border border-[#302B3C] rounded-2xl">
-        <AlertCircle className="w-10 h-10 text-amber-400 mb-3" />
-        <h3 className="text-lg font-bold text-white">No Gym Tenant Assigned</h3>
-        <p className="text-xs text-navy-400 max-w-md mt-1 leading-relaxed">
+      <div className="min-h-[50vh] flex flex-col items-center justify-center text-center p-8 bg-[var(--bg-card)] border border-[var(--border-primary)] rounded-2xl">
+        <AlertCircle className="w-10 h-10 text-[var(--warning-main)] mb-3" />
+        <h3 className="text-lg font-bold text-[var(--text-primary)]">No Gym Tenant Assigned</h3>
+        <p className="text-xs text-[var(--text-muted)] max-w-md mt-1 leading-relaxed">
           Your authenticated account is not associated with an authorized gym tenant. Please contact your gym administrator.
         </p>
       </div>
@@ -265,130 +275,142 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Demo Data Environment Watermark */}
+      {/* Demo Data Environment Ribbon - Slim & Elegant */}
       {isDemoMode && (
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center justify-between">
+        <div className="p-2.5 rounded-xl bg-[var(--warning-bg)] border border-[var(--warning-border)] text-[var(--warning-text)] text-xs flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
+            <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
             <span>
-              <strong className="font-semibold">DEMO ENVIRONMENT (SAMPLE DATA)</strong>: All figures, member lists, and financial summaries displayed below are simulated demo records for demonstration.
+              <strong className="font-semibold">DEMO ENVIRONMENT</strong> — All figures, member lists, and financial summaries are simulated sample data.
             </span>
           </div>
-          <span className="font-mono text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded font-bold uppercase tracking-wider flex-shrink-0">
+          <span className="font-mono text-[10px] bg-[var(--warning-light)] text-[var(--warning-text)] border border-[var(--warning-border)] px-2 py-0.5 rounded font-bold uppercase tracking-wider flex-shrink-0">
             Sample Data
           </span>
         </div>
       )}
 
       {/* Welcome Banner */}
-      <div className="bg-surface-card border border-surface-border rounded-2xl p-6 sm:p-7 shadow-subtle flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
-          {currentGym?.logoUrl ? (
-            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#201D2B] border border-surface-border p-1.5 items-center justify-center flex-shrink-0 overflow-hidden shadow-violet-subtle">
-              <img
-                src={currentGym.logoUrl}
-                alt={currentGym.name}
-                className="max-w-full max-h-full object-contain"
-              />
+      <Card variant="elevated" className="p-0 overflow-hidden bg-white border border-[#E8EAF1] shadow-xs rounded-2xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-7">
+          <div className="flex items-start gap-4">
+            {currentGym?.logoUrl ? (
+              <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-white border border-[#E8EAF1] p-1.5 items-center justify-center flex-shrink-0 overflow-hidden shadow-xs">
+                <img
+                  src={currentGym.logoUrl}
+                  alt={currentGym.name}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+            ) : (
+              <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#F3EEFF] border border-[#7C3AED]/20 p-2 items-center justify-center flex-shrink-0 overflow-hidden shadow-xs">
+                <GymStackIcon size="md" alt="GymStack" />
+              </div>
+            )}
+            <div>
+              <div className="flex items-center gap-2 text-xs font-semibold text-[#7C3AED] mb-1.5 uppercase tracking-wider">
+                <span className="w-2 h-2 rounded-full bg-[#7C3AED] animate-pulse" />
+                <span>Facility Operational</span>
+                <span className="text-[#98A2B3]">•</span>
+                <span className="text-[#667085] font-normal">{formattedCurrentDate}</span>
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#171827] tracking-tight">
+                Welcome back, {userProfile?.displayName?.split(' ')[0] || 'Partner'}
+              </h2>
+              <p className="text-xs sm:text-sm text-[#667085] mt-1 max-w-xl">
+                You are managing <span className="font-semibold text-[#7C3AED]">{currentGym?.name || 'Assigned Gym'}</span> ({currentGym?.code || 'GYM'}). Here is today's real-time facility performance.
+              </p>
             </div>
-          ) : (
-            <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-[#201D2B] border border-surface-border p-2 items-center justify-center flex-shrink-0 overflow-hidden shadow-violet-subtle">
-              <GymStackIcon size="md" alt="GymStack" />
-            </div>
-          )}
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold text-brand-400 mb-1.5 uppercase tracking-wider">
-              <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse shadow-violet-subtle" />
-              <span>Facility Operational</span>
-              <span className="text-navy-500">•</span>
-              <span className="text-navy-400 font-normal">{formattedCurrentDate}</span>
-            </div>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Welcome back, {userProfile?.displayName?.split(' ')[0] || 'Partner'}
-            </h2>
-            <p className="text-xs sm:text-sm text-navy-400 mt-1 max-w-xl">
-              You are managing <span className="font-semibold text-brand-300">{currentGym?.name || 'Assigned Gym'}</span> ({currentGym?.code || 'GYM'}). Here is today's real-time facility performance.
-            </p>
           </div>
-        </div>
 
-        {/* Quick Action Launcher */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            onClick={() => navigate('/attendance')}
-            variant="outline"
-            size="sm"
-            leftIcon={<UserCheck className="w-4 h-4 text-brand-400" />}
-          >
-            Check In
-          </Button>
-          {!isTrainer && (
+          {/* Quick Action Launcher */}
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button
-              onClick={() => navigate('/payments')}
+              onClick={() => navigate('/attendance')}
               variant="outline"
               size="sm"
-              leftIcon={<Receipt className="w-4 h-4 text-brand-400" />}
+              leftIcon={<UserCheck className="w-4 h-4 text-[#7C3AED]" />}
             >
-              Record Payment
+              Check In
             </Button>
-          )}
-          <Button
-            onClick={() => navigate('/plans')}
-            variant="outline"
-            size="sm"
-            leftIcon={<Dumbbell className="w-4 h-4 text-brand-400" />}
-          >
-            Create Plan
-          </Button>
-          <Button
-            onClick={() => navigate('/members')}
-            size="sm"
-            leftIcon={<Plus className="w-4 h-4" />}
-          >
-            Add Member
-          </Button>
+            {!isTrainer && (
+              <Button
+                onClick={() => navigate('/payments')}
+                variant="outline"
+                size="sm"
+                leftIcon={<Receipt className="w-4 h-4 text-[#7C3AED]" />}
+              >
+                Record Payment
+              </Button>
+            )}
+            <Button
+              onClick={() => navigate('/plans')}
+              variant="outline"
+              size="sm"
+              leftIcon={<Dumbbell className="w-4 h-4 text-[#7C3AED]" />}
+            >
+              Create Plan
+            </Button>
+            <Button
+              onClick={() => navigate('/members')}
+              size="sm"
+              leftIcon={<Plus className="w-4 h-4" />}
+            >
+              Add Member
+            </Button>
+          </div>
         </div>
-      </div>
+      </Card>
 
-      {/* Primary KPI Cards */}
+      {/* Primary KPI Cards - with animated counters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
+          ref={(el) => (statCardRefs.current[0] = el)}
           title="Total Registered Members"
           value={memberCounts.total}
-          icon={<Users className="w-5 h-5 text-brand-400" />}
+          icon={<Users className="w-5 h-5 text-[#7C3AED]" />}
           comparison="registered member profiles"
+          animate
         />
 
         <StatCard
+          ref={(el) => (statCardRefs.current[1] = el)}
           title="Active Memberships"
           value={memberCounts.activeTotal}
-          icon={<CreditCard className="w-5 h-5 text-emerald-400" />}
+          icon={<CreditCard className="w-5 h-5 text-[#10B981]" />}
           badge={`${memberCounts.activePercentage}% Active`}
           comparison="valid passes in system"
+          animate
         />
 
         <StatCard
+          ref={(el) => (statCardRefs.current[2] = el)}
           title="Today's Check-ins"
           value={todayAttendanceCount}
-          icon={<UserCheck className="w-5 h-5 text-brand-400" />}
+          icon={<UserCheck className="w-5 h-5 text-[#7C3AED]" />}
           comparison="front desk check-ins"
+          animate
         />
 
         {isTrainer ? (
           <StatCard
+            ref={(el) => (statCardRefs.current[3] = el)}
             title="Floor Check-in Rate"
             value={`${memberCounts.activeTotal > 0 ? Math.round((todayAttendanceCount / memberCounts.activeTotal) * 100) : 0}%`}
-            icon={<UserCheck className="w-5 h-5 text-emerald-400" />}
+            icon={<UserCheck className="w-5 h-5 text-[#10B981]" />}
             comparison="active member attendance"
             trend="up"
             trendValue="Floor Activity"
+            animate
           />
         ) : (
           <StatCard
+            ref={(el) => (statCardRefs.current[3] = el)}
             title="Revenue This Month"
             value={formatCurrency(financials.currentMonthRevenue)}
-            icon={<TrendingUp className="w-5 h-5 text-emerald-400" />}
+            icon={<TrendingUp className="w-5 h-5 text-[#10B981]" />}
             comparison={`${MONTH_NAMES[new Date().getMonth()]} receipts`}
+            animate
           />
         )}
       </div>
@@ -397,30 +419,32 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Revenue Performance or Floor Attendance Chart */}
         <Card
+          variant="elevated"
           className="lg:col-span-2"
           title={isTrainer ? "Floor Check-ins & Attendance Trend" : "Revenue Performance & Cash Flow"}
           subtitle={
             isTrainer ? (
               `${timeframe.charAt(0).toUpperCase() + timeframe.slice(1)} gym floor check-in volume`
             ) : (
-              <span className="text-[11px] text-navy-400">
-                Collections: <strong className="text-white font-medium">{formatCurrency(timeframeRevenue)}</strong>
-                {' • '}Expenses: <strong className="text-rose-400 font-medium">{formatCurrency(timeframeExpenses)}</strong>
-                {' • '}Net Flow: <strong className={timeframeNet >= 0 ? 'text-emerald-400 font-medium' : 'text-rose-400 font-medium'}>{formatCurrency(timeframeNet)}</strong>
+              <span className="text-[11px] text-[#667085]">
+                Collections: <strong className="text-[#171827] font-medium">{formatCurrency(timeframeRevenue)}</strong>
+                {' • '}Expenses: <strong className="text-[#EF4444] font-medium">{formatCurrency(timeframeExpenses)}</strong>
+                {' • '}Net Flow: <strong className={clsx('font-medium', timeframeNet >= 0 ? 'text-[#10B981]' : 'text-[#EF4444]')}>{formatCurrency(timeframeNet)}</strong>
               </span>
             )
           }
           action={
-            <div className="flex items-center gap-1 bg-[#201D2B] p-1 rounded-lg border border-surface-border text-xs">
+            <div className="flex items-center gap-1 bg-[#F8F9FC] p-1 rounded-lg border border-[#E8EAF1] text-xs">
               {(['weekly', 'monthly', 'yearly'] as const).map((t) => (
                 <button
                   key={t}
                   onClick={() => setTimeframe(t)}
-                  className={`px-2.5 py-1 rounded-md font-medium capitalize transition-all ${
+                  className={clsx(
+                    'px-2.5 py-1 rounded-md font-medium capitalize transition-all',
                     timeframe === t
-                      ? 'bg-brand-500 shadow-violet-subtle text-white font-semibold'
-                      : 'text-navy-400 hover:text-white'
-                  }`}
+                      ? 'bg-white shadow-xs text-[#7C3AED] font-semibold border border-[#E8EAF1]'
+                      : 'text-[#667085] hover:text-[#171827]'
+                  )}
                 >
                   {t}
                 </button>
@@ -434,22 +458,26 @@ export const Dashboard: React.FC = () => {
                 <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
                   <defs>
                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0.0} />
+                      <stop offset="5%" stopColor="#7C3AED" stopOpacity={0.25} />
+                      <stop offset="95%" stopColor="#7C3AED" stopOpacity={0.0} />
+                    </linearGradient>
+                    <linearGradient id="colorExp" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#EF4444" stopOpacity={0.15} />
+                      <stop offset="95%" stopColor="#EF4444" stopOpacity={0.0} />
                     </linearGradient>
                   </defs>
                   <XAxis
                     dataKey="period"
-                    stroke="#777184"
+                    stroke="#98A2B3"
                     fontSize={12}
                     tickLine={false}
-                    axisLine={{ stroke: '#302B3C' }}
+                    axisLine={{ stroke: '#E8EAF1' }}
                   />
                   <YAxis
-                    stroke="#777184"
+                    stroke="#98A2B3"
                     fontSize={12}
                     tickLine={false}
-                    axisLine={{ stroke: '#302B3C' }}
+                    axisLine={{ stroke: '#E8EAF1' }}
                     tickFormatter={isTrainer ? (val) => `${val}` : (val) => (val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`)}
                   />
                   <Tooltip
@@ -458,20 +486,30 @@ export const Dashboard: React.FC = () => {
                       isTrainer ? 'Floor Attendance' : 'Collections',
                     ]}
                     contentStyle={{
-                      backgroundColor: '#201D2B',
-                      borderColor: '#302B3C',
-                      borderRadius: '8px',
-                      color: '#F5F3FF',
+                      backgroundColor: '#FFFFFF',
+                      borderColor: '#E8EAF1',
+                      borderRadius: '10px',
+                      color: '#171827',
                       fontSize: '12px',
-                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.4)',
+                      boxShadow: '0 10px 25px rgba(16, 24, 40, 0.08)',
                     }}
-                    itemStyle={{ color: '#A78BFA', fontWeight: 600 }}
-                    labelStyle={{ color: '#F5F3FF', fontWeight: 600 }}
+                    itemStyle={{ color: '#7C3AED', fontWeight: 600 }}
+                    labelStyle={{ color: '#171827', fontWeight: 700 }}
                   />
+                  {!isTrainer && (
+                    <Area
+                      type="monotone"
+                      dataKey="expenses"
+                      stroke="#EF4444"
+                      strokeWidth={2}
+                      fillOpacity={1}
+                      fill="url(#colorExp)"
+                    />
+                  )}
                   <Area
                     type="monotone"
                     dataKey={isTrainer ? "attendance" : "revenue"}
-                    stroke="#8B5CF6"
+                    stroke="#7C3AED"
                     strokeWidth={2.5}
                     fillOpacity={1}
                     fill="url(#colorRev)"
@@ -479,12 +517,12 @@ export const Dashboard: React.FC = () => {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center text-center p-6 bg-[#100F17]/30 rounded-xl border border-dashed border-[#302B3C]">
-                <Receipt className="w-8 h-8 text-navy-500 mb-2 opacity-60" />
-                <p className="text-xs font-semibold text-navy-300">
+              <div className="h-full w-full flex flex-col items-center justify-center text-center p-6 bg-[#F8F9FC] rounded-xl border border-dashed border-[#E8EAF1]">
+                <Receipt className="w-8 h-8 text-[var(--text-muted)] mb-2 opacity-60" />
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">
                   No {isTrainer ? 'check-in' : 'revenue'} activity recorded for this {timeframe} period
                 </p>
-                <p className="text-[11px] text-navy-500 mt-1 max-w-sm">
+                <p className="text-[11px] text-[var(--text-muted)] mt-1 max-w-sm">
                   {isTrainer
                     ? 'Member front-desk check-ins will generate floor analytics automatically.'
                     : 'Collections and disbursements recorded during this period will appear here in real time.'}
@@ -495,10 +533,7 @@ export const Dashboard: React.FC = () => {
         </Card>
 
         {/* Membership Status Distribution */}
-        <Card
-          title="Membership Distribution"
-          subtitle="Proportion of member lifecycle statuses"
-        >
+        <Card variant="elevated" title="Membership Distribution" subtitle="Proportion of member lifecycle statuses">
           <div className="h-48 w-full flex items-center justify-center">
             {donutData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -522,47 +557,47 @@ export const Dashboard: React.FC = () => {
                     offset={10}
                     wrapperStyle={{ outline: 'none', zIndex: 50, pointerEvents: 'none' }}
                     contentStyle={{
-                      backgroundColor: '#FFFFFF',
-                      borderColor: '#E5E7EB',
+                      backgroundColor: 'var(--bg-elevated)',
+                      borderColor: 'var(--border-primary)',
                       borderRadius: '8px',
-                      color: '#111827',
+                      color: 'var(--text-primary)',
                       fontSize: '12px',
-                      boxShadow: '0 4px 6px -1px rgba(16, 24, 40, 0.08), 0 2px 4px -1px rgba(16, 24, 40, 0.04)',
+                      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.4)',
                     }}
-                    itemStyle={{ color: '#111827' }}
-                    labelStyle={{ color: '#111827', fontWeight: 700 }}
+                    itemStyle={{ color: 'var(--text-primary)' }}
+                    labelStyle={{ color: 'var(--text-primary)', fontWeight: 700 }}
                   />
                 </PieChart>
               </ResponsiveContainer>
             ) : (
-              <div className="h-full w-full flex flex-col items-center justify-center text-center p-4 text-navy-400">
-                <Users className="w-8 h-8 text-navy-500 mb-2 opacity-60" />
-                <p className="text-xs font-semibold text-navy-300">No member lifecycle records</p>
-                <p className="text-[11px] text-navy-500 mt-0.5">Register members to view distribution.</p>
+              <div className="h-full w-full flex flex-col items-center justify-center text-center p-4 text-[var(--text-muted)]">
+                <Users className="w-8 h-8 text-[var(--text-muted)] mb-2 opacity-60" />
+                <p className="text-xs font-semibold text-[var(--text-secondary)]">No member lifecycle records</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-0.5">Register members to view distribution.</p>
               </div>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-surface-border text-xs">
+          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--border-primary)] text-xs">
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span className="text-navy-400">Active:</span>
-              <span className="font-semibold text-white ml-auto">{memberCounts.active}</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--success-main)]" />
+              <span className="text-[var(--text-muted)]">Active:</span>
+              <span className="font-semibold text-[var(--text-primary)] ml-auto">{memberCounts.active}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-              <span className="text-navy-400">Expiring:</span>
-              <span className="font-semibold text-white ml-auto">{memberCounts.expiring}</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--warning-main)]" />
+              <span className="text-[var(--text-muted)]">Expiring:</span>
+              <span className="font-semibold text-[var(--text-primary)] ml-auto">{memberCounts.expiring}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-              <span className="text-navy-400">Expired:</span>
-              <span className="font-semibold text-white ml-auto">{memberCounts.expired}</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--error-main)]" />
+              <span className="text-[var(--text-muted)]">Expired:</span>
+              <span className="font-semibold text-[var(--text-primary)] ml-auto">{memberCounts.expired}</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-              <span className="text-navy-400">Inactive:</span>
-              <span className="font-semibold text-white ml-auto">{memberCounts.inactive}</span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--text-muted)]" />
+              <span className="text-[var(--text-muted)]">Inactive:</span>
+              <span className="font-semibold text-[var(--text-primary)] ml-auto">{memberCounts.inactive}</span>
             </div>
           </div>
         </Card>
@@ -571,7 +606,7 @@ export const Dashboard: React.FC = () => {
       {/* Operational Sections: Expiring Members, Today's Checkins & Recent Payments */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Expiring Soon Watchlist */}
-        <Card
+        <Card variant="elevated"
           title="Expiring Soon"
           subtitle="Members needing subscription renewal in 14 days"
           action={
@@ -586,27 +621,27 @@ export const Dashboard: React.FC = () => {
           }
         >
           {expiringMembers.length === 0 ? (
-            <div className="py-8 text-center text-xs text-navy-400">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-80" />
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              <CheckCircle2 className="w-8 h-8 text-[var(--success-main)] mx-auto mb-2 opacity-80" />
               No memberships expiring in the next 14 days.
             </div>
           ) : (
-            <div className="divide-y divide-surface-border -my-2">
+            <div className="divide-y divide-[var(--border-primary)] -my-2">
               {expiringMembers.map((member) => {
                 const days = getDaysUntilExpiry(member.planExpiryDate);
                 return (
                   <div key={member.id} className="py-3 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-semibold text-white leading-tight">{member.fullName}</p>
-                      <p className="text-[11px] text-navy-400 mt-0.5 font-mono">
+                      <p className="font-semibold text-[var(--text-primary)] leading-tight">{member.fullName}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] mt-0.5 font-mono">
                         {member.memberNumber} • {member.activePlanName || 'Membership'}
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="inline-block px-2 py-0.5 rounded font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      <span className="inline-block px-2 py-0.5 rounded font-medium bg-[var(--warning-bg)] text-[var(--warning-text)] border border-[var(--warning-border)]">
                         {days === 0 ? 'Today' : `${days} days left`}
                       </span>
-                      <p className="text-[10px] text-navy-400 mt-1">{formatDate(member.planExpiryDate)}</p>
+                      <p className="text-[10px] text-[var(--text-muted)] mt-1">{formatDate(member.planExpiryDate)}</p>
                     </div>
                   </div>
                 );
@@ -616,7 +651,7 @@ export const Dashboard: React.FC = () => {
         </Card>
 
         {/* Live Attendance Activity */}
-        <Card
+        <Card variant="elevated"
           title="Today's Front Desk Activity"
           subtitle="Recent check-in timestamps"
           action={
@@ -631,26 +666,27 @@ export const Dashboard: React.FC = () => {
           }
         >
           {recentAttendance.length === 0 ? (
-            <div className="py-8 text-center text-xs text-navy-400">
-              <Clock className="w-8 h-8 text-navy-400 mx-auto mb-2 opacity-60" />
+            <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+              <Clock className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
               No check-ins recorded today yet.
+              <p className="text-[11px] mt-1">Members checking in will appear here.</p>
             </div>
           ) : (
-            <div className="divide-y divide-surface-border -my-2">
+            <div className="divide-y divide-[var(--border-primary)] -my-2">
               {recentAttendance.map((rec) => (
                 <div key={rec.id} className="py-3 flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center font-bold text-[10px]">
+                    <div className="w-7 h-7 rounded-lg bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-main)] flex items-center justify-center font-bold text-[10px]">
                       IN
                     </div>
                     <div>
-                      <p className="font-semibold text-white">{rec.memberName}</p>
-                      <p className="text-[11px] text-navy-400 font-mono">{rec.memberNumber}</p>
+                      <p className="font-semibold text-[var(--text-primary)]">{rec.memberName}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono">{rec.memberNumber}</p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="text-xs font-semibold text-navy-200">{formatTime(rec.checkInTime)}</span>
-                    <p className="text-[10px] text-navy-400">{rec.checkedInBy || 'Reception'}</p>
+                    <span className="text-xs font-semibold text-[var(--text-primary)]">{formatTime(rec.checkInTime)}</span>
+                    <p className="text-[10px] text-[var(--text-muted)]">{rec.checkedInBy || 'Reception'}</p>
                   </div>
                 </div>
               ))}
@@ -660,7 +696,7 @@ export const Dashboard: React.FC = () => {
 
         {/* Recent Payment Invoices (Owner) or Floor Roster (Trainer) */}
         {isTrainer ? (
-          <Card
+          <Card variant="elevated"
             title="Active Member Roster"
             subtitle="Members on active training plans"
             action={
@@ -675,22 +711,22 @@ export const Dashboard: React.FC = () => {
             }
           >
             {members.length === 0 ? (
-              <div className="py-8 text-center text-xs text-navy-400">
-                <Users className="w-8 h-8 text-navy-400 mx-auto mb-2 opacity-60" />
+              <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+                <Users className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
                 No active members found.
               </div>
             ) : (
-              <div className="divide-y divide-surface-border -my-2">
+              <div className="divide-y divide-[var(--border-primary)] -my-2">
                 {members.slice(0, 5).map((m) => (
                   <div key={m.id} className="py-3 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-semibold text-white">{m.fullName}</p>
-                      <p className="text-[11px] text-navy-400 font-mono">
+                      <p className="font-semibold text-[var(--text-primary)]">{m.fullName}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono">
                         {m.memberNumber} • {m.activePlanName || 'Fitness'}
                       </p>
                     </div>
                     <div className="text-right">
-                      <span className="inline-block px-2 py-0.5 rounded font-medium text-[10px] bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="inline-block px-2 py-0.5 rounded font-medium text-[10px] bg-[var(--success-bg)] text-[var(--success-text)] border border-[var(--success-border)]">
                         {m.status.toUpperCase()}
                       </span>
                     </div>
@@ -700,7 +736,7 @@ export const Dashboard: React.FC = () => {
             )}
           </Card>
         ) : (
-          <Card
+          <Card variant="elevated"
             title="Recent Receipts"
             subtitle="Latest transactions processed"
             action={
@@ -715,23 +751,23 @@ export const Dashboard: React.FC = () => {
             }
           >
             {recentPayments.length === 0 ? (
-              <div className="py-8 text-center text-xs text-navy-400">
-                <Receipt className="w-8 h-8 text-navy-400 mx-auto mb-2 opacity-60" />
+              <div className="py-8 text-center text-xs text-[var(--text-muted)]">
+                <Receipt className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
                 No payment transactions recorded.
               </div>
             ) : (
-              <div className="divide-y divide-surface-border -my-2">
+              <div className="divide-y divide-[var(--border-primary)] -my-2">
                 {recentPayments.map((pay) => (
                   <div key={pay.id} className="py-3 flex items-center justify-between text-xs">
                     <div>
-                      <p className="font-semibold text-white">{pay.memberName}</p>
-                      <p className="text-[11px] text-navy-400 font-mono">
+                      <p className="font-semibold text-[var(--text-primary)]">{pay.memberName}</p>
+                      <p className="text-[11px] text-[var(--text-muted)] font-mono">
                         {pay.receiptNumber} • {pay.paymentMethod.toUpperCase()}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold text-white">{formatCurrency(pay.amount)}</p>
-                      <span className="inline-block text-[10px] text-emerald-400 font-medium">
+                      <p className="font-bold text-[var(--text-primary)]">{formatCurrency(pay.amount)}</p>
+                      <span className="inline-block text-[10px] text-[var(--success-main)] font-medium">
                         {formatDate(pay.date)}
                       </span>
                     </div>
@@ -742,6 +778,36 @@ export const Dashboard: React.FC = () => {
           </Card>
         )}
       </div>
+
+      {/* Target Achievement Card - Premium highlight */}
+      {!isTrainer && financials.currentMonthRevenue > 0 && (
+        <Card variant="premium" title="Monthly Target Tracker" subtitle="Progress toward your facility's revenue goal">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="text-center">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Target</p>
+              <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">{formatCurrency(financials.monthlyTarget || 500000)}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Achieved</p>
+              <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">{formatCurrency(financials.currentMonthRevenue)}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Completion</p>
+              <p className="text-2xl font-extrabold text-[var(--brand-primary)] mt-1">
+                {financials.monthlyTarget ? Math.round((financials.currentMonthRevenue / financials.monthlyTarget) * 100) : 0}%
+              </p>
+            </div>
+          </div>
+          <div className="mt-4 h-3 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[var(--brand-primary)] rounded-full transition-all duration-500 ease-out"
+              style={{
+                width: `${financials.monthlyTarget ? Math.min(100, (financials.currentMonthRevenue / financials.monthlyTarget) * 100) : 0}%`,
+              }}
+            />
+          </div>
+        </Card>
+      )}
     </div>
   );
 };

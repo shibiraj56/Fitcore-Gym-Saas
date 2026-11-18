@@ -6,6 +6,7 @@ import { Button } from '../../components/common/Button';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
 import { calculateEndDate, getTodayDateStr } from '../../utils/formatters';
+import { useAuth } from '../../context/AuthContext';
 
 interface AddEditMemberModalProps {
   isOpen: boolean;
@@ -41,6 +42,25 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { currentGym } = useAuth();
+
+  const handleAutoSuggestId = () => {
+    const prefix = currentGym?.memberPrefix ? currentGym.memberPrefix.trim() : 'MEM';
+    let nextNum = existingMembers.length + 1;
+    let candidate = `${prefix}${String(nextNum).padStart(2, '0')}`;
+    while (existingMembers.some((m) => m.memberNumber.toLowerCase() === candidate.toLowerCase())) {
+      nextNum++;
+      candidate = `${prefix}${String(nextNum).padStart(2, '0')}`;
+    }
+    setMemberNumber(candidate);
+    if (errors.memberNumber) {
+      setErrors((prev) => {
+        const updated = { ...prev };
+        delete updated.memberNumber;
+        return updated;
+      });
+    }
+  };
 
   useEffect(() => {
     const todayStr = getTodayDateStr();
@@ -215,29 +235,42 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Member ID"
-            value={memberNumber}
-            onChange={(e) => {
-              setMemberNumber(e.target.value);
-              if (errors.memberNumber) {
-                setErrors((prev) => {
-                  const updated = { ...prev };
-                  delete updated.memberNumber;
-                  return updated;
-                });
+          <div className="relative">
+            {!member && (
+              <div className="absolute right-0 top-0 z-10">
+                <button
+                  type="button"
+                  onClick={handleAutoSuggestId}
+                  className="text-[11px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:underline"
+                >
+                  Suggest ID ({currentGym?.memberPrefix || 'MEM'})
+                </button>
+              </div>
+            )}
+            <Input
+              label="Member ID"
+              value={memberNumber}
+              onChange={(e) => {
+                setMemberNumber(e.target.value);
+                if (errors.memberNumber) {
+                  setErrors((prev) => {
+                    const updated = { ...prev };
+                    delete updated.memberNumber;
+                    return updated;
+                  });
+                }
+              }}
+              placeholder="e.g. YF-0250, TRP001"
+              error={errors.memberNumber}
+              required={!member}
+              disabled={!!member}
+              helperText={
+                member
+                  ? 'Member ID is locked and cannot be changed.'
+                  : 'Enter any custom Member ID (e.g. YF-0250, TRP001, aa, 01, MEM/2026/001)'
               }
-            }}
-            placeholder="e.g. YF-0250, TRP001"
-            error={errors.memberNumber}
-            required={!member}
-            disabled={!!member}
-            helperText={
-              member
-                ? 'Member ID is locked and cannot be changed.'
-                : 'Enter gym member code or custom ID (e.g. YF-0250, TRP001)'
-            }
-          />
+            />
+          </div>
 
           <Input
             label="Joining Date"
@@ -340,8 +373,8 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         </div>
 
         {/* Membership Details */}
-        <div className="pt-2 border-t border-surface-border">
-          <h4 className="text-xs font-bold text-brand-300 uppercase tracking-wide mb-3">
+        <div className="pt-2 border-t border-[var(--border-primary)]">
+          <h4 className="text-xs font-bold text-[var(--brand-primary)] uppercase tracking-wide mb-3">
             Membership Assignment
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -367,8 +400,8 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         </div>
 
         {/* Emergency Contact */}
-        <div className="pt-2 border-t border-surface-border">
-          <h4 className="text-xs font-bold text-brand-300 uppercase tracking-wide mb-3">
+        <div className="pt-2 border-t border-[var(--border-primary)]">
+          <h4 className="text-xs font-bold text-[var(--brand-primary)] uppercase tracking-wide mb-3">
             Emergency Contact
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -393,8 +426,8 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
           </div>
         </div>
 
-        <div className="pt-2 border-t border-surface-border">
-          <label className="block text-xs font-semibold text-navy-200 mb-1">
+        <div className="pt-2 border-t border-[var(--border-primary)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
             Notes & Health Considerations
           </label>
           <textarea
@@ -402,7 +435,7 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
             onChange={(e) => setNotes(e.target.value)}
             rows={2}
             placeholder="Training goals, previous injuries, medical conditions..."
-            className="w-full rounded-lg border border-surface-border bg-surface-elevated p-3 text-xs text-navy-50 placeholder-navy-500 focus:outline-none focus:ring-2 focus:ring-brand-500"
+            className="w-full rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)]"
           />
         </div>
       </form>

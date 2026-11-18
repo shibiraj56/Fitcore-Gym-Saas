@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Receipt, Plus, Search, Printer, CreditCard, Filter, MessageSquare } from 'lucide-react';
+import { Receipt, Plus, Search, Printer, CreditCard, Filter, MessageSquare, DollarSign, TrendingUp, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { paymentService } from '../../services/paymentService';
 import { memberService } from '../../services/memberService';
@@ -9,10 +9,12 @@ import { Member } from '../../types/member';
 import { Table, Column } from '../../components/common/Table';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { Card } from '../../components/common/Card';
 import { RecordPaymentModal } from './RecordPaymentModal';
 import { ReceiptModal } from './ReceiptModal';
 import { useToast } from '../../context/ToastContext';
 import { formatCurrency, formatDate, normalizeWhatsAppPhone } from '../../utils/formatters';
+import { clsx } from 'clsx';
 
 export const PaymentsList: React.FC = () => {
   const { currentGym, userProfile } = useAuth();
@@ -21,6 +23,9 @@ export const PaymentsList: React.FC = () => {
   const [payments, setPayments] = useState<Payment[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [methodFilter, setMethodFilter] = useState<string>('all');
 
   const [isRecordOpen, setIsRecordOpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
@@ -56,7 +61,7 @@ export const PaymentsList: React.FC = () => {
         status: 'paid',
       });
       success('Payment Recorded', `Payment of ${formatCurrency(data.amount)} recorded successfully.`);
-      
+
       // Automatically trigger WhatsApp receipt if enabled
       notificationService.triggerInvoiceReceipt({
         gymId,
@@ -122,7 +127,6 @@ export const PaymentsList: React.FC = () => {
     }
 
     // 3. Direct WhatsApp Draft via wa.me:
-    // Opens WhatsApp Web/App directly with prefilled verified receipt for immediate operator dispatch
     const draftRes = notificationService.openReceiptWhatsAppDraft({
       gymName: currentGym?.name || 'GymStack Facility',
       gymPhone: currentGym?.phone || '',
@@ -152,13 +156,36 @@ export const PaymentsList: React.FC = () => {
   };
 
   const totalCollected = payments.reduce((sum, p) => (p.status === 'paid' ? sum + p.amount : sum), 0);
+  const thisMonthCollected = payments
+    .filter(p => {
+      const payDate = new Date(p.date);
+      const now = new Date();
+      return payDate.getMonth() === now.getMonth() && payDate.getFullYear() === now.getFullYear();
+    })
+    .reduce((sum, p) => sum + p.amount, 0);
+  const pendingCount = payments.filter(p => p.status !== 'paid').length;
+
+  const filteredPayments = payments.filter((p) => {
+    if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+    if (methodFilter !== 'all' && p.paymentMethod !== methodFilter) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchReceipt = p.receiptNumber.toLowerCase().includes(q);
+      const matchName = p.memberName.toLowerCase().includes(q);
+      const matchNumber = p.memberNumber.toLowerCase().includes(q);
+      if (!matchReceipt && !matchName && !matchNumber) return false;
+    }
+    return true;
+  });
+
+  const paymentMethods = [...new Set(payments.map(p => p.paymentMethod))];
 
   const columns: Column<Payment>[] = [
     {
       key: 'receiptNumber',
       header: 'Receipt #',
       render: (p) => (
-        <span className="font-mono text-xs font-bold text-brand-300">{p.receiptNumber}</span>
+        <span className="font-mono text-xs font-bold text-[var(--brand-primary)]">{p.receiptNumber}</span>
       ),
     },
     {
@@ -166,23 +193,24 @@ export const PaymentsList: React.FC = () => {
       header: 'Member',
       render: (p) => (
         <div>
-          <p className="font-semibold text-white leading-tight">{p.memberName}</p>
-          <p className="text-[11px] text-navy-400 font-mono mt-0.5">{p.memberNumber}</p>
+          <p className="font-semibold text-[var(--text-primary)] leading-tight">{p.memberName}</p>
+          <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">{p.memberNumber}</p>
         </div>
       ),
+      minWidth: '200px',
     },
     {
       key: 'amount',
       header: 'Amount Paid',
       render: (p) => (
-        <span className="font-bold text-white text-xs">{formatCurrency(p.amount)}</span>
+        <span className="font-bold text-[var(--text-primary)] text-xs">{formatCurrency(p.amount)}</span>
       ),
     },
     {
       key: 'paymentMethod',
       header: 'Payment Mode',
       render: (p) => (
-        <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-surface-elevated border border-surface-border text-navy-200">
+        <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-[var(--bg-elevated)] border border-[var(--border-primary)] text-[var(--text-secondary)]">
           {p.paymentMethod}
         </span>
       ),
@@ -190,7 +218,7 @@ export const PaymentsList: React.FC = () => {
     {
       key: 'date',
       header: 'Date',
-      render: (p) => <span className="text-xs text-navy-400">{formatDate(p.date)}</span>,
+      render: (p) => <span className="text-xs text-[var(--text-muted)]">{formatDate(p.date)}</span>,
     },
     {
       key: 'status',
@@ -206,7 +234,7 @@ export const PaymentsList: React.FC = () => {
           <button
             onClick={() => handleSendWhatsAppReceipt(p)}
             title="Send WhatsApp payment receipt"
-            className="p-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
+            className="p-1.5 text-xs font-semibold text-[var(--success-main)] hover:text-[var(--success-main)] hover:bg-[var(--success-bg)] rounded-lg transition-colors inline-flex items-center gap-1"
           >
             <MessageSquare className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">WhatsApp</span>
@@ -217,7 +245,7 @@ export const PaymentsList: React.FC = () => {
               setIsReceiptOpen(true);
             }}
             title="View printable invoice receipt"
-            className="p-1.5 text-xs font-semibold text-brand-400 hover:text-brand-300 hover:bg-brand-500/10 rounded-lg transition-colors inline-flex items-center gap-1"
+            className="p-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:bg-[var(--brand-subtle)] rounded-lg transition-colors inline-flex items-center gap-1"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>Receipt</span>
@@ -231,9 +259,9 @@ export const PaymentsList: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-white tracking-tight">Payments & Invoices</h2>
-          <p className="text-xs text-navy-400 mt-0.5">
-            Total verified collections: <strong className="text-brand-300">{formatCurrency(totalCollected)}</strong> across {payments.length} transactions
+          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Payments & Invoices</h2>
+          <p className="text-xs text-[var(--text-muted)] mt-0.5">
+            Total verified collections: <strong className="text-[var(--brand-primary)]">{formatCurrency(totalCollected)}</strong> across {payments.length} transactions
           </p>
         </div>
         <Button
@@ -244,22 +272,90 @@ export const PaymentsList: React.FC = () => {
         </Button>
       </div>
 
+      {/* Summary Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">This Month</p>
+              <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">{formatCurrency(thisMonthCollected)}</p>
+            </div>
+            <TrendingUp className="w-8 h-8 text-[var(--success-main)]/30" />
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Total Collected</p>
+              <p className="text-2xl font-extrabold text-[var(--brand-primary)] mt-1">{formatCurrency(totalCollected)}</p>
+            </div>
+            <DollarSign className="w-8 h-8 text-[var(--brand-primary)]/30" />
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Pending</p>
+              <p className="text-2xl font-extrabold text-[var(--warning-main)] mt-1">{pendingCount}</p>
+            </div>
+            <AlertTriangle className="w-8 h-8 text-[var(--warning-main)]/30" />
+          </div>
+        </Card>
+      </div>
+
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--bg-card)] p-3 rounded-xl border border-[var(--border-primary)] shadow-sm">
+        <div className="relative w-full sm:w-64">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Search by receipt # or member..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border bg-[var(--bg-elevated)] focus:bg-[var(--bg-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)] transition-all"
+          />
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)]"
+          >
+            <option value="all">All Statuses</option>
+            <option value="paid">Paid</option>
+            <option value="pending">Pending</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+          </select>
+
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg border border-[var(--border-primary)] bg-[var(--bg-elevated)] text-xs text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)]"
+          >
+            <option value="all">All Methods</option>
+            {paymentMethods.map((m) => (
+              <option key={m} value={m}>{m}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
       <Table
-        data={payments}
+        data={filteredPayments}
         columns={columns}
         keyExtractor={(p) => p.id}
         isLoading={loading}
-        searchable={true}
-        searchPlaceholder="Search by receipt # or member..."
-        searchFilter={(p, q) =>
-          p.receiptNumber.toLowerCase().includes(q) ||
-          p.memberName.toLowerCase().includes(q) ||
-          p.memberNumber.toLowerCase().includes(q)
-        }
+        searchable={false}
         emptyTitle="No payment transactions"
         emptyDescription="Collected dues and membership fees will be cataloged here."
         emptyActionLabel="Record First Payment"
         onEmptyAction={() => setIsRecordOpen(true)}
+        stickyHeader
+        hoverable
       />
 
       <RecordPaymentModal

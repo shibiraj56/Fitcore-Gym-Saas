@@ -11,6 +11,8 @@ export function parseServiceAccountCredential(input: any): any;
 
 export function ensureLocalEnvLoaded(): void;
 
+export function isFirebaseAdminConfigured(): boolean;
+
 export function getFirebaseAdmin(): any;
 
 export interface PasswordComplexityResult {

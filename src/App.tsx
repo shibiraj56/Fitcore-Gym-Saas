@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { UserRole } from './types/gym';
 
@@ -19,6 +20,9 @@ import { ReportsPage } from './pages/reports/ReportsPage';
 import { GymSettings } from './pages/settings/GymSettings';
 import { UserProfilePage } from './pages/profile/UserProfile';
 import { NotificationDashboard } from './pages/notifications/NotificationDashboard';
+import { MemberPortalLogin } from './pages/portal/MemberPortalLogin';
+import { MemberPortalDashboard } from './pages/portal/MemberPortalDashboard';
+import { MemberPortalProvider } from './context/MemberPortalContext';
 import { GymStackIcon } from './components/common/GymStackLogo';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -26,13 +30,13 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0B0A10] flex flex-col items-center justify-center p-4 selection:bg-brand-500 selection:text-white">
+      <div className="min-h-screen bg-[var(--bg-app)] flex flex-col items-center justify-center p-4 selection:bg-[var(--brand-primary)] selection:text-[var(--text-inverse)]">
         <div className="relative mb-6">
-          <GymStackIcon size="2xl" className="filter drop-shadow-[0_4px_24px_rgba(139,92,246,0.35)] animate-pulse" alt="GymStack" />
+          <GymStackIcon size="2xl" className="filter drop-shadow-[0_4px_24px_var(--brand-glow)] animate-pulse" alt="GymStack" />
         </div>
-        <div className="w-8 h-8 border-2 border-brand-500/30 border-t-brand-400 rounded-full animate-spin mb-3 shadow-violet-subtle" />
-        <p className="text-xs font-semibold text-navy-300 tracking-wide">Verifying tenant authorization...</p>
-        <span className="text-[10px] text-navy-500 mt-1 uppercase tracking-widest font-mono">GymStack Platform</span>
+        <div className="w-8 h-8 border-2 border-[var(--brand-primary)]/30 border-t-[var(--brand-primary)] rounded-full animate-spin mb-3 shadow-[0_0_20px_var(--brand-glow)]" />
+        <p className="text-xs font-semibold text-[var(--text-secondary)] tracking-wide">Verifying tenant authorization...</p>
+        <span className="text-[10px] text-[var(--text-muted)] mt-1 uppercase tracking-widest font-mono">GymStack Platform</span>
       </div>
     );
   }
@@ -74,85 +78,93 @@ function RoleRoute({
 
 export function App() {
   return (
-    <BrowserRouter>
-      <ToastProvider>
-        <AuthProvider>
-          <Routes>
-            {/* Public Auth Routes */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/access-denied" element={<AccessDenied />} />
+    <ThemeProvider defaultTheme="light" storageKey="gymstack-theme">
+      <BrowserRouter>
+        <ToastProvider>
+          <AuthProvider>
+            <MemberPortalProvider>
+              <Routes>
+                {/* Public Auth Routes */}
+                <Route path="/login" element={<Login />} />
+                <Route path="/access-denied" element={<AccessDenied />} />
 
-            {/* Authenticated Gym SaaS Routes */}
-            <Route
-              path="/"
-              element={
-                <ProtectedRoute>
-                  <AppLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route index element={<Dashboard />} />
-              <Route path="members" element={<MemberList />} />
-              <Route
-                path="plans"
+                {/* Public Member ID-Only Portal Routes */}
+                <Route path="/portal" element={<MemberPortalLogin />} />
+                <Route path="/portal/dashboard" element={<MemberPortalDashboard />} />
+
+                {/* Authenticated Gym SaaS Routes */}
+                <Route
+                  path="/"
+                  element={
+                    <ProtectedRoute>
+                      <AppLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Dashboard />} />
+                  <Route path="members" element={<MemberList />} />
+                  <Route
+                    path="plans"
                 element={
                   <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
                     <PlansList />
                   </RoleRoute>
                 }
-              />
-              <Route path="memberships" element={<MembershipList />} />
-              <Route path="attendance" element={<AttendancePage />} />
-              <Route path="payments" element={<PaymentsList />} />
-              <Route
-                path="expenses"
-                element={
-                  <RoleRoute allowedRoles={['owner', 'manager']}>
-                    <ExpensesList />
-                  </RoleRoute>
-                }
-              />
-              <Route
-                path="staff"
-                element={
-                  <RoleRoute allowedRoles={['owner']}>
-                    <StaffList />
-                  </RoleRoute>
-                }
-              />
-              <Route
-                path="reports"
-                element={
-                  <RoleRoute allowedRoles={['owner', 'manager']}>
-                    <ReportsPage />
-                  </RoleRoute>
-                }
-              />
-              <Route
-                path="notifications"
-                element={
-                  <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
-                    <NotificationDashboard />
-                  </RoleRoute>
-                }
-              />
-              <Route
-                path="settings"
-                element={
-                  <RoleRoute allowedRoles={['owner']}>
-                    <GymSettings />
-                  </RoleRoute>
-                }
-              />
-              <Route path="profile" element={<UserProfilePage />} />
-            </Route>
+                  />
+                  <Route path="memberships" element={<MembershipList />} />
+                  <Route path="attendance" element={<AttendancePage />} />
+                  <Route path="payments" element={<PaymentsList />} />
+                  <Route
+                    path="expenses"
+                    element={
+                      <RoleRoute allowedRoles={['owner', 'manager']}>
+                        <ExpensesList />
+                      </RoleRoute>
+                    }
+                  />
+                  <Route
+                    path="staff"
+                    element={
+                      <RoleRoute allowedRoles={['owner']}>
+                        <StaffList />
+                      </RoleRoute>
+                    }
+                  />
+                  <Route
+                    path="reports"
+                    element={
+                      <RoleRoute allowedRoles={['owner', 'manager']}>
+                        <ReportsPage />
+                      </RoleRoute>
+                    }
+                  />
+                  <Route
+                    path="notifications"
+                    element={
+                      <RoleRoute allowedRoles={['owner', 'manager', 'trainer']}>
+                        <NotificationDashboard />
+                      </RoleRoute>
+                    }
+                  />
+                  <Route
+                    path="settings"
+                    element={
+                      <RoleRoute allowedRoles={['owner']}>
+                        <GymSettings />
+                      </RoleRoute>
+                    }
+                  />
+                  <Route path="profile" element={<UserProfilePage />} />
+                </Route>
 
-            {/* Catch-all */}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </AuthProvider>
-      </ToastProvider>
-    </BrowserRouter>
+                {/* Catch-all */}
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </MemberPortalProvider>
+          </AuthProvider>
+        </ToastProvider>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

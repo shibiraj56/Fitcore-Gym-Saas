@@ -6,9 +6,75 @@ import { collection, doc, getDocs, getDoc, updateDoc, deleteDoc, runTransaction 
 import { sanitizeFirestoreData, normalizeMemberPayload } from '../utils/firestoreSanitizer';
 import { getTodayDateStr } from '../utils/formatters';
 
+declare const require: any;
+
+async function syncMemberRecord(member: Member, isDelete = false): Promise<void> {
+  // In Node.js environment (e.g. tests and scripts), synchronize directly with server data store
+  try {
+    const globalObj = globalThis as any;
+    const proc = globalObj?.process;
+    if (typeof proc !== 'undefined' && proc.versions && proc.versions.node) {
+      let ds: any = null;
+
+      // 1. Try require (available in Node CJS and jiti)
+      try {
+        if (typeof require !== 'undefined') {
+          ds = require('../../server/dataStore.js');
+        }
+      } catch {}
+
+      // 2. Try global require
+      if (!ds) {
+        try {
+          const req = globalObj?.require;
+          if (typeof req === 'function') {
+            ds = req('../../server/dataStore.js');
+          }
+        } catch {}
+      }
+
+      if (ds) {
+        if (isDelete) {
+          if (typeof ds.deleteDemoMember === 'function') {
+            ds.deleteDemoMember(member.gymId, member.id || member.memberNumber);
+          }
+        } else {
+          if (typeof ds.addDemoMember === 'function') {
+            ds.addDemoMember(member);
+          } else if (typeof ds.addMember === 'function') {
+            ds.addMember(member);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  // In browser environment, synchronize with local dev server endpoint so Member Portal lookup discovers the member
+  try {
+    if (typeof window !== 'undefined' && typeof fetch === 'function') {
+      await fetch('/api/portal/sync-demo-member', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(isDelete ? { ...member, deleted: true } : member),
+      }).catch(() => {});
+    }
+  } catch {}
+}
+
+function shouldUseDemoStore(): boolean {
+  if (!isFirebaseConfigured || !db) return true;
+  if (isDemoSessionActive()) return true;
+  // If running in a Node.js process without a live Firestore connection / emulator
+  const proc = (globalThis as any)?.process;
+  if (typeof proc !== 'undefined' && proc.versions && proc.versions.node && !proc.env?.FIRESTORE_EMULATOR_HOST) {
+    return true;
+  }
+  return false;
+}
+
 export const memberService = {
   async getMembers(gymId: string): Promise<Member[]> {
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+    if (shouldUseDemoStore() || !db) {
       return demoStore.getMembers(gymId);
     }
     const colRef = collection(db, 'gyms', gymId, 'members');
@@ -17,7 +83,7 @@ export const memberService = {
   },
 
   async getMember(gymId: string, memberId: string): Promise<Member | undefined> {
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+    if (shouldUseDemoStore() || !db) {
       return demoStore.getMember(gymId, memberId);
     }
     const docRef = doc(db, 'gyms', gymId, 'members', memberId);
@@ -48,8 +114,10 @@ export const memberService = {
       joinDate: cleanJoinDate,
     });
 
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addMember(gymId, { ...normalizedData, memberNumber: rawMemberNumber });
+    if (shouldUseDemoStore() || !db) {
+      const added = demoStore.addMember(gymId, { ...normalizedData, memberNumber: rawMemberNumber });
+      await syncMemberRecord(added);
+      return added;
     }
 
     // 1. Tenant-scoped pre-check for duplicate Member ID within this gym
@@ -86,7 +154,9 @@ export const memberService = {
       transaction.set(docRef, newMemberData);
     });
 
-    return { id: docRef.id, ...newMemberData } as Member;
+    const createdMember = { id: docRef.id, ...newMemberData } as Member;
+    await syncMemberRecord(createdMember);
+    return createdMember;
   },
 
   async updateMember(gymId: string, memberId: string, updates: Partial<Member>): Promise<Member> {
@@ -104,8 +174,10 @@ export const memberService = {
 
     const normalizedUpdates = normalizeMemberPayload(updates, { isUpdate: true });
 
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.updateMember(gymId, memberId, normalizedUpdates);
+    if (shouldUseDemoStore() || !db) {
+      const updated = demoStore.updateMember(gymId, memberId, normalizedUpdates);
+      await syncMemberRecord(updated);
+      return updated;
     }
 
     // Prevent overwriting protected fields
@@ -123,15 +195,24 @@ export const memberService = {
     await updateDoc(docRef, sanitizedUpdates);
     const updated = await this.getMember(gymId, memberId);
     if (!updated) throw new Error('Member record not found after update.');
+    await syncMemberRecord(updated);
     return updated;
   },
 
   async deleteMember(gymId: string, memberId: string): Promise<void> {
-    if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
+    if (shouldUseDemoStore() || !db) {
+      const existing = demoStore.getMember(gymId, memberId);
       demoStore.deleteMember(gymId, memberId);
+      if (existing) {
+        await syncMemberRecord(existing, true);
+      }
       return;
     }
+    const existing = await this.getMember(gymId, memberId);
     const docRef = doc(db, 'gyms', gymId, 'members', memberId);
     await deleteDoc(docRef);
+    if (existing) {
+      await syncMemberRecord(existing, true);
+    }
   },
 };

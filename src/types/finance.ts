@@ -29,6 +29,7 @@ export type ExpenseCategory =
   | 'marketing'
   | 'supplements'
   | 'cleaning'
+  | 'insurance'
   | 'other';
 
 export interface Expense {

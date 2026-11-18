@@ -7,6 +7,7 @@ export interface MembershipPlan {
   description: string;
   features: string[];
   isActive: boolean;
+  memberCount?: number;
   createdAt: string;
   updatedAt?: string;
 }
