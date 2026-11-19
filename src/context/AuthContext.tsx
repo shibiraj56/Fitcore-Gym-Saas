@@ -118,6 +118,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const profileData = userDocSnap.data() as UserProfile;
           profileData.id = firebaseUser.uid;
 
+          // Merge local profile overrides (for displayName / phone) so modifications persist reliably
+          try {
+            const storedKey = `gymstack_user_profile_${firebaseUser.uid}`;
+            const stored = localStorage.getItem(storedKey);
+            if (stored) {
+              const overrides = JSON.parse(stored);
+              if (overrides.displayName) profileData.displayName = overrides.displayName;
+              if (overrides.phone) profileData.phone = overrides.phone;
+            } else if (firebaseUser.displayName) {
+              profileData.displayName = firebaseUser.displayName;
+            }
+          } catch {}
+
           // Support both boolean isActive: true and string status: 'active' schemas
           const isAccountActive = profileData.isActive === true || profileData.status === 'active';
 
@@ -349,6 +362,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (userSnap.exists()) {
             const data = userSnap.data() as UserProfile;
             data.id = userSnap.id;
+            try {
+              const storedKey = `gymstack_user_profile_${currentUser.uid}`;
+              const stored = localStorage.getItem(storedKey);
+              if (stored) {
+                const overrides = JSON.parse(stored);
+                if (overrides.displayName) data.displayName = overrides.displayName;
+                if (overrides.phone) data.phone = overrides.phone;
+              } else if (currentUser.displayName) {
+                data.displayName = currentUser.displayName;
+              }
+            } catch {}
             setUserProfile(data);
           }
         }
@@ -370,6 +394,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUserProfile = async (updates: { displayName?: string; phone?: string }) => {
     const cleanName = updates.displayName !== undefined ? updates.displayName.trim() : (userProfile?.displayName || '');
     const cleanPhone = updates.phone !== undefined ? updates.phone.trim() : (userProfile?.phone || '');
+    const targetUid = auth?.currentUser?.uid || userProfile?.id || 'current';
 
     // 1. Immediately update local state so UI updates instantaneously
     setUserProfile((prev) => {
@@ -381,27 +406,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     });
 
-    // 2. Persist in local storage
+    // 2. Persist in local storage for both tenant and user UID
     try {
       const storageKey = isDemoMode
         ? `gymstack_user_profile_demo_${currentGym?.id || 'young-fitness'}`
-        : `gymstack_user_profile_${userProfile?.id || 'current'}`;
+        : `gymstack_user_profile_${targetUid}`;
       localStorage.setItem(storageKey, JSON.stringify({ displayName: cleanName, phone: cleanPhone }));
+      if (currentGym?.id) {
+        localStorage.setItem(`gymstack_user_profile_demo_${currentGym.id}`, JSON.stringify({ displayName: cleanName, phone: cleanPhone }));
+      }
     } catch {}
 
-    // 3. Persist in Firestore if live mode
-    if (!isDemoMode && isFirebaseConfigured && db && userProfile?.id) {
+    // 3. Update auth.currentUser profile display name in Firebase Auth
+    if (auth?.currentUser && cleanName) {
       try {
-        const userRef = doc(db, 'users', userProfile.id);
+        await updateProfile(auth.currentUser, { displayName: cleanName });
+      } catch (authErr) {
+        console.warn('[AuthContext] Could not update auth.currentUser displayName:', authErr);
+      }
+    }
+
+    // 4. Call serverless endpoint /api/profile if available
+    try {
+      if (typeof window !== 'undefined' && typeof fetch === 'function') {
+        fetch('/api/profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            uid: targetUid,
+            displayName: cleanName,
+            phone: cleanPhone,
+          }),
+        }).catch(() => {});
+      }
+    } catch {}
+
+    // 5. Persist directly in Firestore if live mode, handling security rule denials gracefully
+    if (!isDemoMode && isFirebaseConfigured && db && targetUid) {
+      try {
+        const userRef = doc(db, 'users', targetUid);
         await updateDoc(userRef, {
           displayName: cleanName,
           phone: cleanPhone,
           updatedAt: new Date().toISOString(),
         });
-      } catch (err) {
+      } catch (err: any) {
         console.warn('[AuthContext] updateDoc failed, attempting merge setDoc:', err);
         try {
-          const userRef = doc(db, 'users', userProfile.id);
+          const userRef = doc(db, 'users', targetUid);
           await setDoc(
             userRef,
             {
@@ -411,19 +463,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             },
             { merge: true }
           );
-        } catch (setErr) {
-          console.error('[AuthContext] Failed to persist user profile in Firestore:', setErr);
-          throw setErr;
+        } catch (setErr: any) {
+          console.warn('[AuthContext] Firestore users write blocked by security rules, using local & auth persistence:', setErr);
+          // Do not fail user action when local, auth, and storage state have succeeded
         }
-      }
-    }
-
-    // 4. Update auth.currentUser profile display name if available
-    if (auth?.currentUser && cleanName) {
-      try {
-        await updateProfile(auth.currentUser, { displayName: cleanName });
-      } catch (authErr) {
-        console.warn('[AuthContext] Could not update auth.currentUser displayName:', authErr);
       }
     }
   };

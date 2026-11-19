@@ -62,12 +62,14 @@ runTest('AUTH', 'AUTH-01', 'Trainer login tab & trainer ID input completely remo
   assert(!loginSrc.includes('Trainer (Staff)'), 'Login must not display Trainer tab button');
 });
 
-runTest('AUTH', 'AUTH-02', 'Login page features clean Owner authentication and Member Portal access', () => {
+runTest('AUTH', 'AUTH-02', 'Login page features clean, focused Owner authentication with Member Portal completely removed', () => {
   const loginSrc = fs.readFileSync(path.join(rootDir, 'src/pages/auth/Login.tsx'), 'utf8');
   assert(loginSrc.includes('Sign in to your account'), 'Login must have main sign in title');
-  assert(loginSrc.includes('Owner Email Address') || loginSrc.includes('Email Address'), 'Login must have email input');
+  assert(loginSrc.includes('Email Address'), 'Login must have email input');
   assert(loginSrc.includes('Password'), 'Login must have password field');
-  assert(loginSrc.includes('/portal'), 'Login must have shortcut link to Member Portal');
+  assert(!loginSrc.includes('/portal'), 'Login must have Member Portal removed');
+  assert(!loginSrc.includes('Member Portal'), 'Login must not contain Member Portal tab');
+  assert(!loginSrc.includes('Looking for Member Login?'), 'Login must not contain Member Login link');
   assert(loginSrc.includes('Remember session'), 'Login must support Remember session toggle');
 });
 
@@ -150,6 +152,14 @@ runTest('BILL', 'BILL-03', 'Membership status calculation accurately flags expir
   assert(formattersSrc.includes('calculateEndDate'), 'formatters.ts must export calculateEndDate');
 });
 
+runTest('MEMBERS', 'MEMBERS-01', 'Member details opens cleanly in MemberDetailModal without overlapping blank Drawer', () => {
+  const memberListSrc = fs.readFileSync(path.join(rootDir, 'src/pages/members/MemberList.tsx'), 'utf8');
+  assert(memberListSrc.includes('handleOpenDetailModal'), 'MemberList must use handleOpenDetailModal');
+  assert(memberListSrc.includes('isDetailOpen'), 'MemberList must manage isDetailOpen state');
+  assert(!memberListSrc.includes('isDrawerOpen'), 'MemberList must not contain redundant isDrawerOpen state');
+  assert(!memberListSrc.includes('<Drawer'), 'MemberList must not render blank Drawer over the MemberDetailModal');
+});
+
 // =============================================================================
 // SUITE 4: OPERATING EXPENSES (/expenses)
 // =============================================================================
@@ -195,6 +205,12 @@ runTest('PROF', 'PROF-02', 'AuthContext exports updateUserProfile with local per
   assert(authCtxSrc.includes('gymstack_user_profile_demo_'), 'AuthContext must persist profile in local demo store');
   assert(authCtxSrc.includes('updateProfile(auth.currentUser'), 'AuthContext must update Firebase auth display name');
   assert(authCtxSrc.includes('updateDoc(userRef'), 'AuthContext must update Firestore user doc');
+});
+
+runTest('PROF', 'PROF-03', 'AuthContext merges profile overrides for live accounts and catches security rule denials gracefully', () => {
+  const authCtxSrc = fs.readFileSync(path.join(rootDir, 'src/context/AuthContext.tsx'), 'utf8');
+  assert(authCtxSrc.includes('gymstack_user_profile_${firebaseUser.uid}'), 'AuthContext must merge profile overrides for live authenticated UID');
+  assert(authCtxSrc.includes('Firestore users write blocked by security rules'), 'AuthContext must catch Firestore rule denials without failing UI update');
 });
 
 // =============================================================================
@@ -243,6 +259,12 @@ runTest('ATT', 'ATT-01', 'Fast Check-in Terminal renders search input, auto-focu
   assert(attSrc.includes('searchInputRef.current?.focus()'), 'Attendance must autofocus search input');
   assert(attSrc.includes('handleCheckIn'), 'Attendance must implement handleCheckIn');
   assert(attSrc.includes('Checked In Successfully'), 'Attendance must show success overlay on check-in');
+});
+
+runTest('ATT', 'ATT-02', 'Member search results in Fast Check-in Terminal expand naturally without being clipped or hidden', () => {
+  const attSrc = fs.readFileSync(path.join(rootDir, 'src/pages/attendance/AttendancePage.tsx'), 'utf8');
+  assert(!attSrc.includes('className="relative overflow-hidden"'), 'Card must not have overflow-hidden clipping search results');
+  assert(!attSrc.includes('absolute top-full left-0 right-0'), 'Search results must be in normal flow rather than absolute positioned under shortcuts');
 });
 
 // =============================================================================

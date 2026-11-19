@@ -8,7 +8,6 @@ import {
   Sparkles,
   Eye,
   EyeOff,
-  IdCard,
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -189,24 +188,6 @@ export const Login: React.FC = () => {
             </p>
           </div>
 
-          {/* Role Mode Selector */}
-          <div className="grid grid-cols-2 p-1 bg-[#F8F9FC] rounded-xl border border-[#E8EAF1] mb-6 gap-1">
-            <div className="flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg bg-white text-[#171827] shadow-xs border border-[#E8EAF1]">
-              <Mail className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="truncate">Owner / Admin</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                navigate('/portal');
-              }}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-[#667085] hover:text-[#171827] hover:bg-white cursor-pointer"
-            >
-              <IdCard className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="truncate">Member Portal</span>
-            </button>
-          </div>
-
           {/* Owner Login Form */}
           <form className="space-y-5" onSubmit={handleOwnerSubmit}>
             <Input
@@ -276,30 +257,6 @@ export const Login: React.FC = () => {
               Sign In to Workspace
             </Button>
           </form>
-
-          {/* Member Portal Access Link */}
-          <div className="mt-6 pt-4 border-t border-[#E8EAF1]">
-            <button
-              type="button"
-              onClick={() => navigate('/portal')}
-              className="w-full flex items-center justify-between p-3 rounded-xl bg-[#F8F9FC] hover:bg-white border border-[#E8EAF1] hover:border-[#7C3AED]/40 hover:shadow-xs transition-all group"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-lg bg-[#F3EEFF] border border-[#7C3AED]/20 text-[#7C3AED] group-hover:bg-[#7C3AED] group-hover:text-white transition-colors">
-                  <IdCard className="w-4 h-4" />
-                </div>
-                <div className="text-left">
-                  <div className="text-xs font-bold text-[#171827] group-hover:text-[#7C3AED] transition-colors">
-                    Looking for Member Login?
-                  </div>
-                  <div className="text-[11px] text-[#667085]">
-                    Access your attendance & plan with Member ID &rarr;
-                  </div>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#667085] group-hover:text-[#7C3AED] group-hover:translate-x-0.5 transition-all" />
-            </button>
-          </div>
 
           {/* Divider */}
           <div className="relative my-6">

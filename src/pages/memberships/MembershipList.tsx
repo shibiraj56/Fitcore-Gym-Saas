@@ -11,6 +11,8 @@ import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { AssignPlanModal } from './AssignPlanModal';
+import { CollectPaymentModal } from './CollectPaymentModal';
+import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
 import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/formatters';
 import { clsx } from 'clsx';
 
@@ -24,19 +26,21 @@ export const MembershipList: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
+  const [collectingMembership, setCollectingMembership] = useState<MemberMembership | null>(null);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
+  const [isCollectOpen, setIsCollectOpen] = useState(false);
 
   // Authoritative gym tenant ID priority
   const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || 'young-fitness';
 
   const isExpiringSoon = (m: MemberMembership) => {
-    if (m.status === 'cancelled' || !m.endDate) return false;
+    if (m.status !== 'active' || !m.endDate) return false;
     const days = getDaysUntilExpiry(m.endDate);
     return days !== null && days >= 0 && days <= 7;
   };
 
   const isExpired = (m: MemberMembership) => {
-    if (m.status === 'cancelled' || !m.endDate) return false;
+    if (m.status === 'cancelled' || m.status === 'renewed' || m.status === 'superseded' || !m.endDate) return false;
     const days = getDaysUntilExpiry(m.endDate);
     return days !== null && days < 0;
   };
@@ -61,12 +65,21 @@ export const MembershipList: React.FC = () => {
 
   useEffect(() => {
     fetchData();
+
+    // Invalidate and refetch immediately when real-time data events fire
+    const handleDataChanged = () => {
+      fetchData();
+    };
+    window.addEventListener(NOTIFICATION_EVENT, handleDataChanged);
+    return () => {
+      window.removeEventListener(NOTIFICATION_EVENT, handleDataChanged);
+    };
   }, [gymId]);
 
   const filteredMemberships = memberships.filter((m) => {
     if (statusFilter === 'expiring' && !isExpiringSoon(m)) return false;
     if (statusFilter === 'expired' && !isExpired(m)) return false;
-    if (statusFilter === 'active' && (m.status === 'cancelled' || isExpired(m))) return false;
+    if (statusFilter === 'active' && (m.status !== 'active' || isExpired(m))) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchName = m.memberName.toLowerCase().includes(q);
@@ -152,15 +165,24 @@ export const MembershipList: React.FC = () => {
         const days = m.endDate ? getDaysUntilExpiry(m.endDate) : null;
         const isExpiring = days !== null && days >= 0 && days <= 7;
         const isExp = days !== null && days < 0;
-        const displayStatus = isExp ? 'expired' : isExpiring ? 'expiring' : (m.status || 'active');
+        const displayStatus =
+          m.status === 'renewed'
+            ? 'renewed'
+            : m.status === 'superseded'
+            ? 'superseded'
+            : isExp
+            ? 'expired'
+            : isExpiring
+            ? 'expiring'
+            : (m.status || 'active');
 
         return (
           <div className="flex items-center gap-1.5">
             <Badge variant={displayStatus}>{displayStatus}</Badge>
-            {isExpiring && days !== null && (
+            {isExpiring && days !== null && m.status !== 'renewed' && m.status !== 'superseded' && (
               <span className="text-[10px] text-[var(--warning-main)] font-semibold">({days}d)</span>
             )}
-            {isExp && days !== null && (
+            {isExp && days !== null && m.status !== 'renewed' && m.status !== 'superseded' && (
               <span className="text-[10px] text-[var(--error-main)] font-semibold">({Math.abs(days)}d ago)</span>
             )}
           </div>
@@ -173,9 +195,12 @@ export const MembershipList: React.FC = () => {
       className: 'text-right',
       render: (m) => {
         const mem = members.find((x) => x.id === m.memberId || x.memberNumber === m.memberNumber);
+        const canRenew = m.status !== 'renewed' && m.status !== 'superseded' && m.status !== 'cancelled';
+        const isUnpaid = m.paymentStatus !== 'paid';
+
         return (
           <div className="flex items-center justify-end gap-1.5">
-            {m.status !== 'active' && (
+            {canRenew && (
               <button
                 onClick={() => {
                   setSelectedMember(
@@ -194,15 +219,17 @@ export const MembershipList: React.FC = () => {
                   );
                   setIsAssignOpen(true);
                 }}
-                className="p-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:bg-[var(--brand-subtle)] rounded-lg transition-colors inline-flex items-center gap-1"
+                className="p-1.5 text-xs font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary-hover)] hover:bg-[var(--brand-subtle)] rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+                title="Renew / Extend Plan"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Renew</span>
               </button>
             )}
-            {m.paymentStatus !== 'paid' && (
+            {isUnpaid && (
               <button
                 onClick={() => {
+                  setCollectingMembership(m);
                   setSelectedMember(
                     mem ||
                       ({
@@ -217,15 +244,16 @@ export const MembershipList: React.FC = () => {
                         createdAt: m.createdAt,
                       } as Member)
                   );
-                  setIsAssignOpen(true);
+                  setIsCollectOpen(true);
                 }}
-                className="p-1.5 text-xs font-semibold text-[var(--warning-main)] hover:text-[var(--warning-main)] hover:bg-[var(--warning-bg)] rounded-lg transition-colors inline-flex items-center gap-1"
+                className="p-1.5 text-xs font-semibold text-[var(--warning-main)] hover:text-[var(--warning-main)] hover:bg-[var(--warning-bg)] rounded-lg transition-colors inline-flex items-center gap-1 cursor-pointer"
+                title="Collect Due Payment"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
                 <span>Collect</span>
               </button>
             )}
-            {m.status === 'active' && m.paymentStatus === 'paid' && (
+            {m.status === 'active' && m.paymentStatus === 'paid' && !isExpiringSoon(m) && (
               <span className="inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-semibold text-[var(--success-main)] bg-[var(--success-bg)] border border-[var(--success-border)] rounded-lg">
                 <CheckCircle2 className="w-3 h-3" />
                 Active
@@ -265,7 +293,7 @@ export const MembershipList: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Active Subscriptions</p>
               <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">
-                {memberships.filter(m => m.status !== 'cancelled' && !isExpired(m)).length}
+                {memberships.filter((m) => m.status === 'active' && !isExpired(m)).length}
               </p>
             </div>
             <CreditCard className="w-8 h-8 text-[var(--success-main)]/30" />
@@ -301,7 +329,7 @@ export const MembershipList: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Pending Payments</p>
               <p className="text-2xl font-extrabold text-[var(--brand-primary)] mt-1">
-                {memberships.filter(m => m.paymentStatus !== 'paid').length}
+                {memberships.filter((m) => m.status === 'active' && m.paymentStatus !== 'paid').length}
               </p>
             </div>
             <CreditCard className="w-8 h-8 text-[var(--brand-primary)]/30" />
@@ -317,7 +345,7 @@ export const MembershipList: React.FC = () => {
               st === 'all'
                 ? memberships.length
                 : st === 'active'
-                ? memberships.filter((m) => m.status !== 'cancelled' && !isExpired(m)).length
+                ? memberships.filter((m) => m.status === 'active' && !isExpired(m)).length
                 : st === 'expiring'
                 ? memberships.filter(isExpiringSoon).length
                 : memberships.filter(isExpired).length;
@@ -375,7 +403,19 @@ export const MembershipList: React.FC = () => {
         onClose={() => setIsAssignOpen(false)}
         member={selectedMember}
         members={members}
+        memberships={memberships}
         plans={plans}
+        onSuccess={fetchData}
+      />
+
+      <CollectPaymentModal
+        isOpen={isCollectOpen}
+        onClose={() => {
+          setIsCollectOpen(false);
+          setCollectingMembership(null);
+        }}
+        membership={collectingMembership}
+        member={selectedMember}
         onSuccess={fetchData}
       />
     </div>

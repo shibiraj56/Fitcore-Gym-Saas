@@ -14,7 +14,9 @@ export type BadgeVariant =
   | 'info'
   | 'neutral'
   | 'cancelled'
-  | 'refunded';
+  | 'refunded'
+  | 'renewed'
+  | 'superseded';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
@@ -36,6 +38,8 @@ const variantStyles: Record<BadgeVariant, string> = {
   neutral: 'bg-[#F8F9FC] text-[#344054] border-[#E8EAF1]',
   cancelled: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
   refunded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
+  renewed: 'bg-[#F3EEFF] text-[#6D28D9] border-[#DDD6FE]',
+  superseded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
 };
 
 const sizeStyles = {
@@ -57,6 +61,8 @@ const dotColors: Record<BadgeVariant, string> = {
   neutral: 'bg-[#98A2B3]',
   cancelled: 'bg-[#98A2B3]',
   refunded: 'bg-[#98A2B3]',
+  renewed: 'bg-[#7C3AED]',
+  superseded: 'bg-[#98A2B3]',
 };
 
 export const Badge: React.FC<BadgeProps> = ({

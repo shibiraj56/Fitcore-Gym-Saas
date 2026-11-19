@@ -4,21 +4,23 @@ import { Select } from '../../components/common/Select';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Member } from '../../types/member';
-import { MembershipPlan } from '../../types/membership';
+import { MembershipPlan, MemberMembership } from '../../types/membership';
 import { useAuth } from '../../context/AuthContext';
 import { membershipService } from '../../services/membershipService';
 import { paymentService } from '../../services/paymentService';
 import { notificationService } from '../../services/notificationService';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency, calculateEndDate } from '../../utils/formatters';
+import { formatCurrency, calculateEndDate, getNextDayDateStr, getTodayDateStr, formatDate } from '../../utils/formatters';
+import { RefreshCw } from 'lucide-react';
 
 interface AssignPlanModalProps {
   isOpen: boolean;
   onClose: () => void;
   member?: Member | null;
   members?: Member[];
+  memberships?: MemberMembership[];
   plans: MembershipPlan[];
-  onSuccess: () => void;
+  onSuccess: () => Promise<void> | void;
 }
 
 export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
@@ -26,6 +28,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   onClose,
   member,
   members = [],
+  memberships = [],
   plans,
   onSuccess,
 }) => {
@@ -51,6 +54,19 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   const activeMember = members.find((m) => m.id === selectedMemberId) || member || (members.length > 0 ? members[0] : null);
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
+  const existingActiveMbr = (memberships || []).find(
+    (m) => m.memberId === activeMember?.id && m.status === 'active'
+  );
+
+  useEffect(() => {
+    const todayStr = getTodayDateStr();
+    if (existingActiveMbr && existingActiveMbr.endDate && existingActiveMbr.endDate >= todayStr) {
+      setStartDate(getNextDayDateStr(existingActiveMbr.endDate));
+    } else {
+      setStartDate(todayStr);
+    }
+  }, [activeMember?.id, existingActiveMbr?.endDate]);
+
   useEffect(() => {
     if (selectedPlan) {
       setPrice(selectedPlan.price);
@@ -74,7 +90,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
     try {
       const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || 'young-fitness';
 
-      // 1. Assign membership record
+      // 1. Assign membership record (automatically carries forward and archives prior active memberships)
       const assignedMbr = await membershipService.assignMembership(gymId, {
         memberId: activeMember.id,
         memberName: activeMember.fullName,
@@ -124,8 +140,11 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
         membershipId: assignedMbr.id,
       });
 
-      success('Plan Assigned', `${selectedPlan.name} is now active for ${activeMember.fullName} until ${endDate}.`);
-      onSuccess();
+      success(
+        'Plan Assigned',
+        `${selectedPlan.name} is now active for ${activeMember.fullName} until ${assignedMbr.endDate || endDate}.`
+      );
+      await onSuccess();
       onClose();
     } catch (err: unknown) {
       console.error('[AssignPlanModal Error]', err);
@@ -170,6 +189,20 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
             }))}
             required
           />
+        )}
+
+        {existingActiveMbr && existingActiveMbr.endDate && existingActiveMbr.endDate >= getTodayDateStr() && (
+          <div className="p-3 rounded-xl bg-[#F3EEFF] border border-[#7C3AED]/20 text-[#6D28D9] text-xs">
+            <div className="flex items-center gap-1.5 font-bold">
+              <RefreshCw className="w-3.5 h-3.5 text-[#7C3AED]" />
+              <span>Active Subscription Carry-Forward</span>
+            </div>
+            <p className="text-[11px] mt-1 text-[#5B21B6] leading-relaxed">
+              {activeMember?.fullName} has an active <strong>{existingActiveMbr.planName}</strong> plan valid until{' '}
+              <strong>{formatDate(existingActiveMbr.endDate)}</strong>. Remaining days will be carried forward; new renewal cycle starts on{' '}
+              <strong>{formatDate(startDate)}</strong>.
+            </p>
+          </div>
         )}
 
         <Select

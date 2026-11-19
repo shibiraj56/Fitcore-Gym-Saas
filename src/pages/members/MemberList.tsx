@@ -29,7 +29,6 @@ import { AddEditMemberModal } from './AddEditMemberModal';
 import { MemberDetailModal } from './MemberDetailModal';
 import { AssignPlanModal } from '../memberships/AssignPlanModal';
 import { WhatsAppDraftModal } from '../../components/common/WhatsAppDraftModal';
-import { Drawer } from '../../components/common/Modal';
 import { useToast } from '../../context/ToastContext';
 import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate, getTodayDateStr } from '../../utils/formatters';
 import { clsx } from 'clsx';
@@ -51,7 +50,6 @@ export const MemberList: React.FC = () => {
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [isAssignPlanOpen, setIsAssignPlanOpen] = useState(false);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState(false);
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [whatsAppMember, setWhatsAppMember] = useState<Member | null>(null);
@@ -165,7 +163,6 @@ export const MemberList: React.FC = () => {
       }
       fetchMembersAndPlans();
       setIsAddEditOpen(false);
-      setIsDrawerOpen(false);
     } catch (err: any) {
       const msg = err?.message || 'Could not save member details.';
       error('Save Failed', msg);
@@ -200,9 +197,9 @@ export const MemberList: React.FC = () => {
     }
   };
 
-  const handleOpenDrawer = (member: Member) => {
+  const handleOpenDetailModal = (member: Member) => {
     setSelectedMember(member);
-    setIsDrawerOpen(true);
+    setIsDetailOpen(true);
   };
 
   const getEffectiveStatus = (m: Member): string => {
@@ -237,8 +234,8 @@ export const MemberList: React.FC = () => {
           </div>
           <div>
             <button
-              onClick={() => handleOpenDrawer(m)}
-              className="font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors text-left leading-tight"
+              onClick={() => handleOpenDetailModal(m)}
+              className="font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors text-left leading-tight cursor-pointer"
             >
               {m.fullName}
             </button>
@@ -323,9 +320,9 @@ export const MemberList: React.FC = () => {
             <CreditCard className="w-4 h-4" />
           </button>
           <button
-            onClick={() => handleOpenDrawer(m)}
+            onClick={() => handleOpenDetailModal(m)}
             title="View Details"
-            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors"
+            className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
           >
             <Eye className="w-4 h-4" />
           </button>
@@ -492,35 +489,6 @@ export const MemberList: React.FC = () => {
         member={whatsAppMember}
         initialType="general"
       />
-
-      {/* Member Detail Drawer - Mobile friendly side panel */}
-      <Drawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        title="Member Details"
-        size="lg"
-        position="right"
-      >
-        {selectedMember && (
-          <MemberDetailModal
-            isOpen={true}
-            onClose={() => setIsDrawerOpen(false)}
-            member={selectedMember}
-            onEdit={(m) => {
-              setSelectedMember(m);
-              setIsAddEditOpen(true);
-              setIsDrawerOpen(false);
-            }}
-            onDelete={handleDeleteMember}
-            onCheckIn={handleQuickCheckIn}
-            onRenew={(m) => {
-              setSelectedMember(m);
-              setIsAssignPlanOpen(true);
-              setIsDrawerOpen(false);
-            }}
-          />
-        )}
-      </Drawer>
     </div>
   );
 };

@@ -216,10 +216,10 @@ export const AttendancePage: React.FC = () => {
       </div>
 
       {/* Reception Fast Check-in Terminal */}
-      <Card variant="elevated" noPadding className="relative overflow-hidden">
+      <Card variant="elevated" noPadding overflowHidden={false} className="relative">
         {/* Success Animation Overlay */}
         {checkInSuccess && (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm animate-fade-in">
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm animate-fade-in rounded-2xl">
             <div className="text-center p-6 animate-scale-in">
               <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center animate-bounce">
                 <CheckCircle2 className="w-8 h-8 text-[#059669]" />
@@ -243,7 +243,7 @@ export const AttendancePage: React.FC = () => {
         </div>
 
         <div className="p-4 sm:p-5">
-          <div className="relative max-w-xl mx-auto">
+          <div className="max-w-xl mx-auto space-y-3">
             <Input
               ref={searchInputRef}
               type="text"
@@ -268,9 +268,9 @@ export const AttendancePage: React.FC = () => {
               autoFocus
             />
 
-            {/* Instant Search Results Dropdown */}
+            {/* Instant Search Results */}
             {searchMemberQuery.trim() && (
-              <div className="absolute top-full left-0 right-0 mt-1.5 bg-white rounded-xl border border-[#E8EAF1] shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-30 max-h-80 overflow-y-auto divide-y divide-[#E8EAF1] animate-fade-in">
+              <div className="bg-white rounded-xl border border-[#E8EAF1] shadow-md max-h-80 overflow-y-auto divide-y divide-[#E8EAF1] animate-fade-in">
                 {searchedMembers.length === 0 ? (
                   <div className="p-4 text-center text-xs text-[#667085]">
                     No registered members match &ldquo;{searchMemberQuery}&rdquo;.
@@ -305,12 +305,12 @@ export const AttendancePage: React.FC = () => {
 
                         <div className="flex items-center gap-2 ml-3">
                           {alreadyCheckedIn ? (
-                            <span className="text-xs text-[#027A48] font-medium px-2 py-1 bg-[#ECFDF5] rounded-lg border border-[#D1FADF] flex items-center gap-1">
+                            <span className="text-xs text-[#027A48] font-medium px-2.5 py-1 bg-[#ECFDF5] rounded-lg border border-[#D1FADF] flex items-center gap-1 font-semibold">
                               <Check className="w-3 h-3" />
                               Already In Today
                             </span>
                           ) : (
-                            <span className="text-xs font-semibold text-[#7C3AED] flex items-center gap-1">
+                            <span className="text-xs font-semibold text-[#7C3AED] flex items-center gap-1 bg-[#F3EEFF] px-2.5 py-1 rounded-lg border border-[#7C3AED]/20">
                               <ArrowRight className="w-3.5 h-3.5" />
                               Check In
                             </span>
@@ -324,7 +324,7 @@ export const AttendancePage: React.FC = () => {
             )}
 
             {/* Keyboard Shortcuts Hint */}
-            <div className="mt-3 p-2.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#667085]">
+            <div className="p-2.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#667085]">
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <span className="flex items-center gap-1.5">
                   <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Enter</kbd>

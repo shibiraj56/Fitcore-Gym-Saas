@@ -68,7 +68,7 @@ export const UserProfilePage: React.FC = () => {
             </div>
             <p className="text-xs text-[#667085] mt-0.5">{userProfile?.email}</p>
             <p className="text-xs text-[#7C3AED] font-medium mt-1">
-              Authorized Tenant: {currentGym?.name} ({currentGym?.code})
+              Authorized Tenant: {currentGym?.name || 'Assigned Gym'}{currentGym?.code ? ` (${currentGym.code})` : ''}
             </p>
           </div>
         </div>

@@ -12,7 +12,7 @@ export interface MembershipPlan {
   updatedAt?: string;
 }
 
-export type MembershipStatus = 'active' | 'expiring' | 'expired' | 'cancelled';
+export type MembershipStatus = 'active' | 'expiring' | 'expired' | 'cancelled' | 'renewed' | 'superseded';
 
 export interface MemberMembership {
   id: string;

@@ -37,6 +37,7 @@ import { attendanceService } from '../../services/attendanceService';
 import { paymentService } from '../../services/paymentService';
 import { expenseService } from '../../services/expenseService';
 import { membershipService } from '../../services/membershipService';
+import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
 import { formatCurrency, formatDate, formatTime, getDaysUntilExpiry } from '../../utils/formatters';
 import { StatCard } from '../../components/common/StatCard';
 import { Badge } from '../../components/common/Badge';
@@ -175,7 +176,15 @@ export const Dashboard: React.FC = () => {
           ]);
 
           const mbrMap = new Map<string, MemberMembership>();
-          for (const mbr of mbrList) {
+          // Sort mbrList so active memberships with latest endDate take precedence
+          const sortedMbrList = [...mbrList].sort((a, b) => {
+            const aActive = a.status === 'active' ? 1 : 0;
+            const bActive = b.status === 'active' ? 1 : 0;
+            if (aActive !== bActive) return aActive - bActive;
+            return (a.endDate || '').localeCompare(b.endDate || '');
+          });
+
+          for (const mbr of sortedMbrList) {
             if (mbr.status !== 'cancelled' && mbr.endDate) {
               if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
               if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
@@ -187,9 +196,9 @@ export const Dashboard: React.FC = () => {
             if (!mbr) return m;
             return {
               ...m,
-              planExpiryDate: m.planExpiryDate || mbr.endDate,
-              activePlanName: m.activePlanName || mbr.planName,
-              activePlanId: m.activePlanId || mbr.planId,
+              planExpiryDate: mbr.endDate || m.planExpiryDate,
+              activePlanName: mbr.planName || m.activePlanName,
+              activePlanId: mbr.planId || m.activePlanId,
             };
           });
 
@@ -210,7 +219,15 @@ export const Dashboard: React.FC = () => {
           ]);
 
           const mbrMap = new Map<string, MemberMembership>();
-          for (const mbr of mbrList) {
+          // Sort mbrList so active memberships with latest endDate take precedence
+          const sortedMbrList = [...mbrList].sort((a, b) => {
+            const aActive = a.status === 'active' ? 1 : 0;
+            const bActive = b.status === 'active' ? 1 : 0;
+            if (aActive !== bActive) return aActive - bActive;
+            return (a.endDate || '').localeCompare(b.endDate || '');
+          });
+
+          for (const mbr of sortedMbrList) {
             if (mbr.status !== 'cancelled' && mbr.endDate) {
               if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
               if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
@@ -222,9 +239,9 @@ export const Dashboard: React.FC = () => {
             if (!mbr) return m;
             return {
               ...m,
-              planExpiryDate: m.planExpiryDate || mbr.endDate,
-              activePlanName: m.activePlanName || mbr.planName,
-              activePlanId: m.activePlanId || mbr.planId,
+              planExpiryDate: mbr.endDate || m.planExpiryDate,
+              activePlanName: mbr.planName || m.activePlanName,
+              activePlanId: mbr.planId || m.activePlanId,
             };
           });
 
@@ -246,8 +263,17 @@ export const Dashboard: React.FC = () => {
 
     loadData();
 
+    // Invalidate and refetch immediately when real-time data events fire
+    const handleDataChanged = () => {
+      if (isSubscribed) {
+        loadData();
+      }
+    };
+    window.addEventListener(NOTIFICATION_EVENT, handleDataChanged);
+
     return () => {
       isSubscribed = false;
+      window.removeEventListener(NOTIFICATION_EVENT, handleDataChanged);
     };
   }, [gymId, isTrainer, authLoading, isDemoMode, userProfile?.role]);
 

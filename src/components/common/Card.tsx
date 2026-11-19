@@ -9,6 +9,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'>
   noPadding?: boolean;
   variant?: 'default' | 'elevated' | 'outlined' | 'premium';
   hoverable?: boolean;
+  overflowHidden?: boolean;
 }
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
@@ -22,6 +23,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       noPadding = false,
       variant = 'default',
       hoverable = false,
+      overflowHidden = true,
       className = '',
       ...props
     },
@@ -49,7 +51,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={clsx(
-          'rounded-xl overflow-hidden',
+          'rounded-xl',
+          overflowHidden && 'overflow-hidden',
           variantStyles[variant],
           hoverStyles,
           className

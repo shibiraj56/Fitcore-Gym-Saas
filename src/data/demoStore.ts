@@ -5,7 +5,7 @@ import { Payment, Expense } from '../types/finance';
 import { StaffMember } from '../types/staff';
 import { Gym } from '../types/gym';
 import { WhatsAppNotificationConfig, WhatsAppNotificationRecord } from '../types/notification';
-import { getTodayDateStr } from '../utils/formatters';
+import { getTodayDateStr, calculateEndDate, getNextDayDateStr } from '../utils/formatters';
 import {
   DEMO_GYMS,
   INITIAL_MEMBERS,
@@ -227,6 +227,10 @@ class DemoDataStore {
     return this.plans.filter((p) => p.gymId === gymId);
   }
 
+  getPlan(gymId: string, planId: string): MembershipPlan | undefined {
+    return this.plans.find((p) => p.gymId === gymId && p.id === planId);
+  }
+
   addPlan(gymId: string, planData: Omit<MembershipPlan, 'id' | 'gymId' | 'createdAt'>): MembershipPlan {
     const newPlan: MembershipPlan = {
       ...planData,
@@ -260,7 +264,7 @@ class DemoDataStore {
     data: Omit<MemberMembership, 'id' | 'gymId' | 'createdAt'>
   ): MemberMembership {
     const cleanGymId = (gymId || '').trim();
-    // Idempotency guard: prevent duplicate active memberships
+    // Idempotency guard: prevent duplicate identical memberships
     const existing = this.memberships.find(
       (m) =>
         m.gymId === cleanGymId &&
@@ -273,10 +277,44 @@ class DemoDataStore {
       return existing;
     }
 
+    // Carry Forward / Extend Logic:
+    // Check if the member already has active subscription(s) in this gym
+    const todayStr = getTodayDateStr();
+    const activeMemberships = this.memberships.filter(
+      (m) => m.gymId === cleanGymId && m.memberId === data.memberId && m.status === 'active'
+    );
+    const currentActive = activeMemberships.sort((a, b) => (b.endDate || '').localeCompare(a.endDate || ''))[0];
+
+    let effectiveStartDate = data.startDate;
+    let effectiveEndDate = data.endDate;
+
+    if (currentActive && currentActive.endDate && currentActive.endDate >= todayStr) {
+      // Member has remaining days on current active plan! Carry forward by starting day after current expiry
+      const nextDayStr = getNextDayDateStr(currentActive.endDate);
+      if (!data.startDate || data.startDate <= currentActive.endDate) {
+        effectiveStartDate = nextDayStr;
+        // Recalculate end date based on duration
+        const plan = this.getPlan(cleanGymId, data.planId);
+        const duration = plan?.durationDays || 30;
+        effectiveEndDate = calculateEndDate(effectiveStartDate, duration);
+      }
+    }
+
+    // Transition/Archive prior active plan(s) to 'renewed' or 'superseded'
+    if (activeMemberships.length > 0) {
+      const transitionStatus = currentActive?.planId === data.planId ? 'renewed' : 'superseded';
+      for (const oldMbr of activeMemberships) {
+        this.updateMembership(cleanGymId, oldMbr.id, { status: transitionStatus });
+      }
+    }
+
     const newMbr: MemberMembership = {
       ...data,
+      startDate: effectiveStartDate,
+      endDate: effectiveEndDate,
       id: `mbr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       gymId: cleanGymId,
+      status: 'active',
       createdAt: new Date().toISOString(),
     };
     this.memberships = [newMbr, ...this.memberships];
@@ -286,11 +324,61 @@ class DemoDataStore {
     this.updateMember(cleanGymId, data.memberId, {
       activePlanId: data.planId,
       activePlanName: data.planName,
-      planExpiryDate: data.endDate,
+      planExpiryDate: effectiveEndDate,
       status: 'active',
     });
 
     return newMbr;
+  }
+
+  collectPayment(
+    gymId: string,
+    params: {
+      membershipId: string;
+      amount: number;
+      paymentMethod: any;
+      date?: string;
+      notes?: string;
+      transactionReference?: string;
+      recordedBy?: string;
+    }
+  ): { membership: MemberMembership; payment: Payment } {
+    const cleanGymId = (gymId || '').trim();
+    const target = this.memberships.find((m) => m.gymId === cleanGymId && m.id === params.membershipId);
+    if (!target) {
+      throw new Error(`Membership "${params.membershipId}" not found in gym "${cleanGymId}".`);
+    }
+
+    const numAmount = Number(params.amount);
+    const newPaid = (target.paidAmount || 0) + numAmount;
+    const isPaid = newPaid >= target.price;
+    const paymentStatus: 'paid' | 'partial' | 'unpaid' = isPaid ? 'paid' : newPaid > 0 ? 'partial' : 'unpaid';
+
+    // 1. Update the membership
+    const updatedMbr = this.updateMembership(cleanGymId, target.id, {
+      paidAmount: newPaid,
+      paymentStatus,
+    });
+
+    // 2. Add payment record to Payments table
+    const payment = this.addPayment(cleanGymId, {
+      memberId: target.memberId,
+      memberName: target.memberName,
+      memberNumber: target.memberNumber,
+      membershipId: target.id,
+      planName: target.planName,
+      amount: numAmount,
+      paymentMethod: params.paymentMethod || 'upi',
+      status: 'paid',
+      date: params.date || getTodayDateStr(),
+      notes: params.notes || `Bill collection for ${target.planName}`,
+      transactionReference:
+        params.transactionReference ||
+        `${String(params.paymentMethod || 'UPI').toUpperCase()}-COLLECT-${Date.now().toString().slice(-6)}`,
+      recordedBy: params.recordedBy || 'Front Desk',
+    });
+
+    return { membership: updatedMbr, payment };
   }
 
   updateMembership(
@@ -419,7 +507,7 @@ class DemoDataStore {
     );
 
     if (cleanData.membershipId) {
-      const target = existingMbrs.find((m) => m.id === cleanData.membershipId);
+      const target = this.memberships.find((m) => m.gymId === cleanGymId && m.id === cleanData.membershipId);
       if (target) {
         const newPaid = (target.paidAmount || 0) + numAmount;
         const status = newPaid >= target.price ? 'paid' : (newPaid > 0 ? 'partial' : 'unpaid');

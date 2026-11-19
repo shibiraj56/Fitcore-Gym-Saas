@@ -147,6 +147,23 @@ export function getTodayDateStr(): string {
 }
 
 /**
+ * Returns the calendar date string (YYYY-MM-DD) for the day immediately after the given date string.
+ * Uses UTC components to prevent any DST or local timezone drift.
+ */
+export function getNextDayDateStr(dateString?: string): string {
+  if (!dateString) return getTodayDateStr();
+  try {
+    const parts = dateString.split('T')[0].split('-').map(Number);
+    if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+      const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+      d.setUTCDate(d.getUTCDate() + 1);
+      return d.toISOString().split('T')[0];
+    }
+  } catch {}
+  return getTodayDateStr();
+}
+
+/**
  * Validates that a date string is a valid non-future YYYY-MM-DD date.
  */
 export function isValidPastOrTodayDate(dateString?: string): boolean {

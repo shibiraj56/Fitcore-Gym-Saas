@@ -85,8 +85,8 @@ export const paymentService = {
       );
 
       if (normalizedData.membershipId) {
-        // Explicit membership provided: update paidAmount and paymentStatus without duplicate
-        const targetMbr = memberMemberships.find((m) => m.id === normalizedData.membershipId);
+        // Explicit membership provided: update paidAmount and paymentStatus directly on the record
+        const targetMbr = existingMemberships.find((m) => m.id === normalizedData.membershipId);
         if (targetMbr) {
           const updatedPaid = (targetMbr.paidAmount || 0) + numAmount;
           const updatedStatus = updatedPaid >= targetMbr.price ? 'paid' : (updatedPaid > 0 ? 'partial' : 'unpaid');
