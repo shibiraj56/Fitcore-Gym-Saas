@@ -1,44 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <defs>
-    <linearGradient id="gf-bg" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#100F17" />
-      <stop offset="100%" stopColor="#0B0A10" />
-    </linearGradient>
-    <linearGradient id="gf-violet" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#C4B5FD" />
-      <stop offset="50%" stopColor="#8B5CF6" />
-      <stop offset="100%" stopColor="#6D28D9" />
-    </linearGradient>
-    <linearGradient id="gf-bar" x1="8" y1="24" x2="40" y2="24" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stopColor="#4C1D95" />
-      <stop offset="50%" stopColor="#A78BFA" />
-      <stop offset="100%" stopColor="#4C1D95" />
-    </linearGradient>
-    <filter id="gf-glow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="1.5" result="glow" />
-      <feComposite in="SourceGraphic" in2="glow" operator="over" />
-    </filter>
-  </defs>
-
-  <!-- Background Surface -->
-  <rect width="48" height="48" rx="12" fill="url(#gf-bg)" stroke="#302B3C" stroke-width="1.5" />
-
-  <!-- Dumbbell Outer Plates -->
-  <!-- Left Weight Plate -->
-  <rect x="5" y="18" width="3" height="12" rx="1.5" fill="#A78BFA" opacity="0.85" filter="url(#gf-glow)" />
-  <rect x="9" y="15" width="4" height="18" rx="2" fill="url(#gf-violet)" filter="url(#gf-glow)" />
-
-  <!-- Right Weight Plate -->
-  <rect x="35" y="15" width="4" height="18" rx="2" fill="url(#gf-violet)" filter="url(#gf-glow)" />
-  <rect x="40" y="18" width="3" height="12" rx="1.5" fill="#A78BFA" opacity="0.85" filter="url(#gf-glow)" />
-
-  <!-- Barbell Bar -->
-  <rect x="11" y="22.5" width="26" height="3" rx="1.5" fill="url(#gf-bar)" />
-
-  <!-- Stylized 3D Dumbbell-G Symbol -->
-  <path
-    d="M 33 13 H 19 C 14.5 13 13 17 13 22 V 26 C 13 31 16.5 35 22 35 H 28 C 32 35 33 32 33 28 V 23 H 23 V 26.5 H 29 V 28 C 29 30.5 28 31.5 25.5 31.5 H 22 C 17.5 31.5 16.5 28.5 16.5 25.5 V 22.5 C 16.5 19.5 18 16.5 22 16.5 H 33 V 13 Z"
-    fill="url(#gf-violet)"
-    filter="url(#gf-glow)"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <rect width="100" height="100" rx="24" fill="#7C3AED"/>
+  <path d="M26 36L50 22L74 36L50 50L26 36Z" fill="#FFFFFF"/>
+  <path d="M26 50L50 64L74 50" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M26 64L50 78L74 64" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

@@ -21,6 +21,7 @@ import {
   Clock,
   DollarSign,
   UserCheck,
+  MessageSquare,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { GymStackIcon, GymStackLogo } from '../common/GymStackLogo';
@@ -44,6 +45,8 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
+  const [allNotificationsModalOpen, setAllNotificationsModalOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState<'all' | 'renewal' | 'payment' | 'member' | 'unread'>('all');
   const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
   const [loadingNotifs, setLoadingNotifs] = useState(false);
 
@@ -273,7 +276,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                   <button
                     onClick={() => {
                       setNotificationsOpen(false);
-                      navigate('/notifications');
+                      setAllNotificationsModalOpen(true);
                     }}
                     className="w-full text-xs font-semibold text-[#667085] hover:text-[#7C3AED] transition-colors text-center cursor-pointer py-1"
                   >
@@ -482,6 +485,229 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
               </div>
               <span className="text-[#667085] font-mono">+91 (800) 496-7822</span>
             </div>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Full Facility Notification Center Modal */}
+      <Modal
+        isOpen={allNotificationsModalOpen}
+        onClose={() => setAllNotificationsModalOpen(false)}
+        title="Facility Notification Center"
+        description={`Real-time operational alerts, member expirations, and payments for ${gymName}`}
+        size="lg"
+        footer={
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 w-full">
+            <button
+              onClick={() => {
+                setAllNotificationsModalOpen(false);
+                navigate('/notifications');
+              }}
+              className="text-xs font-semibold text-[#7C3AED] hover:underline flex items-center gap-1.5 cursor-pointer"
+            >
+              <MessageSquare className="w-3.5 h-3.5" />
+              <span>Go to WhatsApp Alerts & Automation</span>
+            </button>
+            <Button size="sm" variant="outline" onClick={() => setAllNotificationsModalOpen(false)}>
+              Close
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {/* Filter Pills + Mark All Read */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E8EAF1]">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { key: 'all', label: `All (${notifications.length})` },
+                  {
+                    key: 'renewal',
+                    label: `Pass Expiring (${notifications.filter((n) => n.category === 'renewal').length})`,
+                  },
+                  {
+                    key: 'payment',
+                    label: `Payments (${notifications.filter((n) => n.category === 'payment').length})`,
+                  },
+                  {
+                    key: 'member',
+                    label: `New Members (${notifications.filter((n) => n.category === 'member').length})`,
+                  },
+                  {
+                    key: 'unread',
+                    label: `Unread (${unreadCount})`,
+                  },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setNotifFilter(tab.key)}
+                  className={clsx(
+                    'px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors cursor-pointer',
+                    notifFilter === tab.key
+                      ? 'bg-[#7C3AED] text-white shadow-xs'
+                      : 'bg-[#F8F9FC] text-[#667085] hover:text-[#171827] border border-[#E8EAF1]'
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {unreadCount > 0 && (
+              <button
+                onClick={handleMarkAllRead}
+                className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] flex items-center gap-1 cursor-pointer"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>Mark all read</span>
+              </button>
+            )}
+          </div>
+
+          {/* Notifications List */}
+          <div className="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
+            {notifications.filter((n) => {
+              if (notifFilter === 'unread') return n.unread;
+              if (notifFilter === 'renewal') return n.category === 'renewal';
+              if (notifFilter === 'payment') return n.category === 'payment';
+              if (notifFilter === 'member') return n.category === 'member';
+              return true;
+            }).length === 0 ? (
+              <div className="py-12 text-center text-xs text-[#667085]">
+                <Bell className="w-8 h-8 text-[#98A2B3] mx-auto mb-2 opacity-50" />
+                <p className="font-semibold text-[#171827]">No notifications in this category</p>
+                <p className="text-[11px] text-[#98A2B3] mt-0.5">Everything is up to date.</p>
+              </div>
+            ) : (
+              notifications
+                .filter((n) => {
+                  if (notifFilter === 'unread') return n.unread;
+                  if (notifFilter === 'renewal') return n.category === 'renewal';
+                  if (notifFilter === 'payment') return n.category === 'payment';
+                  if (notifFilter === 'member') return n.category === 'member';
+                  return true;
+                })
+                .map((notif) => {
+                  return (
+                    <div
+                      key={notif.id}
+                      className={clsx(
+                        'p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+                        notif.unread
+                          ? 'bg-[#FAF8FF] border-[#DDD6FE]/60'
+                          : 'bg-white border-[#E8EAF1] hover:bg-[#F8F9FC]'
+                      )}
+                    >
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        {notif.category === 'renewal' ? (
+                          <div className="w-8 h-8 rounded-xl border border-amber-200 bg-amber-50 text-amber-600 flex items-center justify-center flex-shrink-0">
+                            <Clock className="w-4 h-4" />
+                          </div>
+                        ) : notif.category === 'payment' ? (
+                          <div className="w-8 h-8 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-600 flex items-center justify-center flex-shrink-0">
+                            <CheckCircle2 className="w-4 h-4" />
+                          </div>
+                        ) : notif.category === 'member' ? (
+                          <div className="w-8 h-8 rounded-xl border border-[#DDD6FE] bg-[#F3EEFF] text-[#7C3AED] flex items-center justify-center flex-shrink-0">
+                            <UserCheck className="w-4 h-4" />
+                          </div>
+                        ) : notif.category === 'expense' ? (
+                          <div className="w-8 h-8 rounded-xl border border-rose-200 bg-rose-50 text-rose-600 flex items-center justify-center flex-shrink-0">
+                            <DollarSign className="w-4 h-4" />
+                          </div>
+                        ) : (
+                          <div className="w-8 h-8 rounded-xl border border-[#E8EAF1] bg-[#F8F9FC] text-[#667085] flex items-center justify-center flex-shrink-0">
+                            <Bell className="w-4 h-4" />
+                          </div>
+                        )}
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs font-bold text-[#171827]">{notif.title}</h4>
+                            {notif.unread && (
+                              <span className="w-2 h-2 rounded-full bg-[#7C3AED]" />
+                            )}
+                          </div>
+                          <p className="text-xs text-[#475467] mt-0.5">{notif.description}</p>
+                          <span className="text-[10px] font-semibold text-[#98A2B3] mt-1 inline-block">
+                            {notif.time}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <div className="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
+                        {notif.category === 'renewal' && (
+                          <>
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              className="text-xs h-7 px-3"
+                              onClick={() => {
+                                setAllNotificationsModalOpen(false);
+                                navigate('/memberships');
+                              }}
+                            >
+                              Renew / Billing
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="text-xs h-7 px-2.5 text-[#7C3AED]"
+                              onClick={() => {
+                                setAllNotificationsModalOpen(false);
+                                navigate('/notifications');
+                              }}
+                            >
+                              <MessageSquare className="w-3.5 h-3.5" />
+                            </Button>
+                          </>
+                        )}
+                        {notif.category === 'payment' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs h-7 px-3"
+                            onClick={() => {
+                              setAllNotificationsModalOpen(false);
+                              navigate('/payments');
+                            }}
+                          >
+                            View Receipt
+                          </Button>
+                        )}
+                        {notif.category === 'member' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs h-7 px-3"
+                            onClick={() => {
+                              setAllNotificationsModalOpen(false);
+                              navigate('/members');
+                            }}
+                          >
+                            View Member
+                          </Button>
+                        )}
+                        {notif.category === 'expense' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="text-xs h-7 px-3"
+                            onClick={() => {
+                              setAllNotificationsModalOpen(false);
+                              navigate('/expenses');
+                            }}
+                          >
+                            View Expense
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+            )}
           </div>
         </div>
       </Modal>

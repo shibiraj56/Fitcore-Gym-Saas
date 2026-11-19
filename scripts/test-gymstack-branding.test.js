@@ -104,9 +104,9 @@ runTest('4. Login Page: Rebranded header, password visibility toggle, and sessio
   assert.ok(loginSrc.includes('Gym Management Platform'), 'Must display category title');
   assert.ok(loginSrc.includes('Your Gym. Everything Connected.'), 'Must display brand tagline');
 
-  // Both tabs preserved
-  assert.ok(loginSrc.includes("activeTab === 'owner'"), 'Must retain Owner tab');
-  assert.ok(loginSrc.includes("activeTab === 'trainer'"), 'Must retain Trainer tab');
+  // Owner login & Member portal navigation preserved (trainer login removed per spec)
+  assert.ok(loginSrc.includes('Owner / Admin'), 'Must retain Owner login option');
+  assert.ok(loginSrc.includes('/portal'), 'Must retain Member Portal access');
 
   // Password toggle
   assert.ok(loginSrc.includes('showPassword'), 'Must maintain showPassword state');

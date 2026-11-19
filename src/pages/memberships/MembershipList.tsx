@@ -248,7 +248,7 @@ export const MembershipList: React.FC = () => {
         </div>
         <Button
           onClick={() => {
-            setSelectedMember(members[0] || null);
+            setSelectedMember(null);
             setIsAssignOpen(true);
           }}
           disabled={members.length === 0}

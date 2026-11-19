@@ -6,11 +6,8 @@ import {
   ArrowRight,
   ShieldCheck,
   Sparkles,
-  UserCheck,
-  KeyRound,
   Eye,
   EyeOff,
-  Building2,
   IdCard,
   CheckCircle2,
 } from 'lucide-react';
@@ -27,22 +24,16 @@ import { Input } from '../../components/common/Input';
 import { Card } from '../../components/common/Card';
 import { useToast } from '../../context/ToastContext';
 import { GymStackIcon, GymStackLogo } from '../../components/common/GymStackLogo';
-import { clsx } from 'clsx';
-
-type LoginTab = 'owner' | 'trainer';
 
 const REMEMBER_ME_KEY = 'gymstack_remember_session';
 const SAVED_EMAIL_KEY = 'gymstack_saved_email';
-const SAVED_TRAINER_KEY = 'gymstack_saved_trainer_id';
 
 export const Login: React.FC = () => {
-  const { signIn, signInWithTrainerId, enterDemoMode, userProfile, currentGym } = useAuth();
+  const { signIn, enterDemoMode, userProfile, currentGym } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState<LoginTab>('owner');
   const [email, setEmail] = useState('');
-  const [trainerId, setTrainerId] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -58,8 +49,6 @@ export const Login: React.FC = () => {
       }
       const savedEmail = localStorage.getItem(SAVED_EMAIL_KEY);
       if (savedEmail) setEmail(savedEmail);
-      const savedTrainer = localStorage.getItem(SAVED_TRAINER_KEY);
-      if (savedTrainer) setTrainerId(savedTrainer);
     } catch {
       // ignore storage access issues
     }
@@ -114,41 +103,6 @@ export const Login: React.FC = () => {
         err instanceof Error
           ? err.message
           : 'Invalid credentials. Please verify your email and password.';
-      error('Authentication Failed', msg);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleTrainerSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!trainerId || !password) {
-      error('Missing credentials', 'Please enter your Trainer User ID and password.');
-      return;
-    }
-
-    setIsLoading(true);
-    try {
-      await applyPersistence();
-      await signInWithTrainerId(trainerId, password);
-
-      // Persist / clear remembered session
-      try {
-        localStorage.setItem(REMEMBER_ME_KEY, String(rememberMe));
-        if (rememberMe) {
-          localStorage.setItem(SAVED_TRAINER_KEY, trainerId.trim().toUpperCase());
-        } else {
-          localStorage.removeItem(SAVED_TRAINER_KEY);
-        }
-      } catch {}
-
-      success('Welcome Trainer', 'Successfully authenticated into GymStack.');
-      navigate('/');
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Invalid credentials. Please verify your Trainer ID and password.';
       error('Authentication Failed', msg);
     } finally {
       setIsLoading(false);
@@ -231,198 +185,97 @@ export const Login: React.FC = () => {
           <div className="mb-8 text-center">
             <h2 className="text-xl sm:text-2xl font-bold text-[#171827]">Sign in to your account</h2>
             <p className="text-xs text-[#667085] mt-2">
-              Select your role and authenticate to access your gym tenant workspace.
+              Sign in with your email and password to access your gym workspace.
             </p>
           </div>
 
-          {/* Role Mode Selector Tabs */}
-          <div className="grid grid-cols-3 p-1 bg-[#F8F9FC] rounded-xl border border-[#E8EAF1] mb-6 gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('owner');
-                setPassword('');
-              }}
-              className={clsx(
-                'flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all',
-                activeTab === 'owner'
-                  ? 'bg-white text-[#171827] shadow-xs border border-[#E8EAF1]'
-                  : 'text-[#667085] hover:text-[#171827]'
-              )}
-            >
+          {/* Role Mode Selector */}
+          <div className="grid grid-cols-2 p-1 bg-[#F8F9FC] rounded-xl border border-[#E8EAF1] mb-6 gap-1">
+            <div className="flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg bg-white text-[#171827] shadow-xs border border-[#E8EAF1]">
               <Mail className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="truncate">Owner (Email)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('trainer');
-                setPassword('');
-              }}
-              className={clsx(
-                'flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all',
-                activeTab === 'trainer'
-                  ? 'bg-white text-[#171827] shadow-xs border border-[#E8EAF1]'
-                  : 'text-[#667085] hover:text-[#171827]'
-              )}
-            >
-              <KeyRound className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="truncate">Trainer (User ID)</span>
-            </button>
+              <span className="truncate">Owner / Admin</span>
+            </div>
             <button
               type="button"
               onClick={() => {
                 navigate('/portal');
               }}
-              className="flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-[#667085] hover:text-[#171827] hover:bg-white"
+              className="flex items-center justify-center gap-1.5 py-2 px-2 text-[11px] sm:text-xs font-bold rounded-lg transition-all text-[#667085] hover:text-[#171827] hover:bg-white cursor-pointer"
             >
               <IdCard className="w-3.5 h-3.5 text-[#7C3AED] shrink-0" />
-              <span className="truncate">Member (Member ID)</span>
+              <span className="truncate">Member Portal</span>
             </button>
           </div>
 
-          {/* 1. Owner Login Form (Email + Password via Firebase Auth) */}
-          {activeTab === 'owner' && (
-            <form className="space-y-5" onSubmit={handleOwnerSubmit}>
-              <Input
-                label="Owner Email Address"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="owner@youngfitness.in"
-                leftIcon={<Mail className="w-4 h-4 text-[#98A2B3]" />}
-                autoComplete="email"
-                required
-                autoFocus
-              />
+          {/* Owner Login Form */}
+          <form className="space-y-5" onSubmit={handleOwnerSubmit}>
+            <Input
+              label="Email Address"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="owner@youngfitness.in"
+              leftIcon={<Mail className="w-4 h-4 text-[#98A2B3]" />}
+              autoComplete="email"
+              required
+              autoFocus
+            />
 
-              <Input
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4 text-[#98A2B3]" />}
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="p-1 text-[#667085] hover:text-[#171827] focus:outline-none transition-colors"
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                }
-                autoComplete="current-password"
-                required
-              />
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-[#475467] select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-[#D0D5DD] bg-white text-[#7C3AED] focus:ring-[#7C3AED]/30 w-4 h-4"
-                  />
-                  <span>Remember session</span>
-                </label>
+            <Input
+              label="Password"
+              type={showPassword ? 'text' : 'password'}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              leftIcon={<Lock className="w-4 h-4 text-[#98A2B3]" />}
+              rightElement={
                 <button
                   type="button"
-                  onClick={handleForgotPassword}
-                  disabled={isResetting}
-                  className="text-[#7C3AED] font-semibold hover:text-[#6D28D9] hover:underline transition-colors focus:outline-none"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="p-1 text-[#667085] hover:text-[#171827] focus:outline-none transition-colors"
+                  title={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {isResetting ? 'Sending...' : 'Forgot password?'}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
                 </button>
-              </div>
+              }
+              autoComplete="current-password"
+              required
+            />
 
-              <Button
-                type="submit"
-                className="w-full"
-                size="lg"
-                isLoading={isLoading}
-                rightIcon={<ArrowRight className="w-4 h-4" />}
+            <div className="flex items-center justify-between text-xs pt-1">
+              <label className="flex items-center gap-2 cursor-pointer text-[#475467] select-none">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-[#D0D5DD] bg-white text-[#7C3AED] focus:ring-[#7C3AED]/30 w-4 h-4"
+                />
+                <span>Remember session</span>
+              </label>
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                disabled={isResetting}
+                className="text-[#7C3AED] font-semibold hover:text-[#6D28D9] hover:underline transition-colors focus:outline-none"
               >
-                Sign In as Owner
-              </Button>
-            </form>
-          )}
+                {isResetting ? 'Sending...' : 'Forgot password?'}
+              </button>
+            </div>
 
-          {/* 2. Trainer Login Form (User ID + Password via Trusted Backend & Custom Token) */}
-          {activeTab === 'trainer' && (
-            <form className="space-y-5" onSubmit={handleTrainerSubmit}>
-              <Input
-                label="Trainer User ID"
-                type="text"
-                value={trainerId}
-                onChange={(e) => setTrainerId(e.target.value.toUpperCase())}
-                placeholder="e.g. YF-TR-001 or YZ-TR-001"
-                leftIcon={<UserCheck className="w-4 h-4 text-[#98A2B3]" />}
-                autoComplete="username"
-                required
-                autoFocus
-              />
-
-              <Input
-                label="Password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                leftIcon={<Lock className="w-4 h-4 text-[#98A2B3]" />}
-                rightElement={
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="p-1 text-[#667085] hover:text-[#171827] focus:outline-none transition-colors"
-                    title={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="w-4 h-4" />
-                    ) : (
-                      <Eye className="w-4 h-4" />
-                    )}
-                  </button>
-                }
-                autoComplete="current-password"
-                required
-              />
-
-              <div className="flex items-center justify-between text-xs pt-1">
-                <label className="flex items-center gap-2 cursor-pointer text-[#475467] select-none">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-[#D0D5DD] bg-white text-[#7C3AED] focus:ring-[#7C3AED]/30 w-4 h-4"
-                  />
-                  <span>Remember session</span>
-                </label>
-              </div>
-
-              <div className="p-3 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#475467] flex items-start gap-2">
-                <KeyRound className="w-4 h-4 text-[#7C3AED] flex-shrink-0 mt-0.5" />
-                <span>
-                  Trainer IDs are issued by gym administration. Passwords are securely hashed with PBKDF2 SHA-512.
-                </span>
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full"
-                size="lg"
-                isLoading={isLoading}
-                rightIcon={<ArrowRight className="w-4 h-4" />}
-              >
-                Sign In as Trainer
-              </Button>
-            </form>
-          )}
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              isLoading={isLoading}
+              rightIcon={<ArrowRight className="w-4 h-4" />}
+            >
+              Sign In to Workspace
+            </Button>
+          </form>
 
           {/* Member Portal Access Link */}
           <div className="mt-6 pt-4 border-t border-[#E8EAF1]">

@@ -43,12 +43,12 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   useEffect(() => {
     if (member?.id) {
       setSelectedMemberId(member.id);
-    } else if (members.length > 0 && !selectedMemberId) {
+    } else if (members.length > 0 && (!selectedMemberId || !members.some((m) => m.id === selectedMemberId))) {
       setSelectedMemberId(members[0].id);
     }
   }, [member, members, isOpen]);
 
-  const activeMember = member || members.find((m) => m.id === selectedMemberId) || null;
+  const activeMember = members.find((m) => m.id === selectedMemberId) || member || (members.length > 0 ? members[0] : null);
   const selectedPlan = plans.find((p) => p.id === selectedPlanId) || plans[0];
 
   useEffect(() => {
@@ -159,9 +159,9 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
       }
     >
       <form onSubmit={handleAssign} className="space-y-4">
-        {members.length > 0 && !member && (
+        {members.length > 0 && (
           <Select
-            label="Select Member"
+            label="Select Member *"
             value={selectedMemberId}
             onChange={(e) => setSelectedMemberId(e.target.value)}
             options={members.map((m) => ({

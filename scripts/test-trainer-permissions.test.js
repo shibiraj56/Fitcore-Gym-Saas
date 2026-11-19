@@ -40,12 +40,11 @@ async function runAsyncTest(name, fn) {
 // ====================================================================
 // Test 1: Sidebar Navigation Items Hidden for Trainers
 // ====================================================================
-runTest('1. Navigation: 4 restricted modules hidden for trainer and visible for owner', () => {
+runTest('1. Navigation: Restricted modules hidden for trainer and visible for owner', () => {
   const sidebarSrc = fs.readFileSync(path.resolve('src/components/layout/Sidebar.tsx'), 'utf8');
 
-  // Verify the 4 modules in allNavItems
+  // Verify the restricted modules in navItems
   const restrictedModules = [
-    { label: 'Subscription Settings', to: '/settings' },
     { label: 'Expenses', to: '/expenses' },
     { label: 'Staff', to: '/staff' },
     { label: 'Reports', to: '/reports' },

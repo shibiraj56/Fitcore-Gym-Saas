@@ -214,54 +214,33 @@ export const ExpensesList: React.FC = () => {
         </Card>
       </div>
 
-      {/* Category Breakdown */}
-      <Card variant="elevated" title="Expense Breakdown by Category" subtitle="Click a category to filter the table">
-        <div className="flex flex-wrap gap-2">
-          {categories.map((cat) => {
-            const amount = categoryBreakdown[cat] || 0;
-            const percentage = totalExpenses > 0 ? ((amount / totalExpenses) * 100).toFixed(1) : 0;
-            return (
-              <button
-                key={cat}
-                onClick={() => setCategoryFilter(categoryFilter === cat ? 'all' : cat)}
-                className={clsx(
-                  'flex items-center gap-2 px-3 py-2 rounded-xl text-xs transition-all border',
-                  categoryFilter === cat
-                    ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] border-[var(--brand-primary)] shadow-[0_0_20px_var(--brand-glow)]'
-                    : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:border-[var(--brand-primary)]/40 hover:text-[var(--brand-primary)]'
-                )}
-              >
-                <span className="font-semibold">{cat}</span>
-                <span className="font-mono text-[10px] opacity-80">{formatCurrency(amount)}</span>
-                <span className="text-[10px] opacity-60">({percentage}%)</span>
-              </button>
-            );
-          })}
-          <button
-            onClick={() => setCategoryFilter('all')}
-            className={clsx(
-              'flex items-center gap-2 px-3 py-2 rounded-xl text-xs transition-all border font-semibold',
-              categoryFilter === 'all'
-                ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] border-[var(--brand-primary)] shadow-[0_0_20px_var(--brand-glow)]'
-                : 'bg-[var(--bg-card)] text-[var(--text-secondary)] border-[var(--border-primary)] hover:border-[var(--brand-primary)]/40 hover:text-[var(--brand-primary)]'
-            )}
-          >
-            <Tag className="w-3.5 h-3.5" />
-            <span>All</span>
-          </button>
+      {/* Search Bar & Filter Controls */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative w-full sm:max-w-sm">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+          <input
+            type="text"
+            placeholder="Search expense title or reference..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border bg-[var(--bg-elevated)] focus:bg-[var(--bg-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)] transition-all"
+          />
         </div>
-      </Card>
-
-      {/* Search Bar */}
-      <div className="relative max-w-sm">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
-        <input
-          type="text"
-          placeholder="Search expense title or reference..."
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full pl-9 pr-3.5 py-1.5 text-xs rounded-lg border bg-[var(--bg-elevated)] focus:bg-[var(--bg-hover)] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 focus:border-[var(--brand-primary)] transition-all"
-        />
+        <div className="flex items-center gap-2">
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by expense category"
+            className="px-3 py-1.5 text-xs rounded-lg border bg-[var(--bg-card)] text-[var(--text-primary)] border-[var(--border-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/40 capitalize cursor-pointer"
+          >
+            <option value="all">All Categories</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
 
       <Table

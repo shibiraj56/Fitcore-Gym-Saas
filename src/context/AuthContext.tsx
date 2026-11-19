@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { User, onAuthStateChanged, signInWithEmailAndPassword, signOut as fbSignOut } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { User, onAuthStateChanged, signInWithEmailAndPassword, signOut as fbSignOut, updateProfile } from 'firebase/auth';
+import { doc, getDoc, updateDoc, setDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured } from '../config/firebase';
 import { Gym, UserProfile } from '../types/gym';
 import { DEMO_GYMS, DEMO_USERS } from '../data/demoData';
@@ -26,6 +26,7 @@ interface AuthContextType {
   exitDemoMode: () => void;
   switchDemoTenant: (gymId: string) => void;
   reloadProfile: () => Promise<void>;
+  updateUserProfile: (updates: { displayName?: string; phone?: string }) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -39,10 +40,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isDemoMode, setIsDemoMode] = useState<boolean>(isDemoSessionActive() || !isFirebaseConfigured);
 
   // Activates in-memory/local demo mode with sample records
-  const loadDemoUserAndGym = (gymId: string = 'young-fitness') => {
+  const loadDemoUserAndGym = (gymId: string = 'young-fitness', targetProfile?: UserProfile) => {
     const gym = demoStore.getGym(gymId) || DEMO_GYMS[0];
+    let profileOverrides: { displayName?: string; phone?: string } = {};
+    try {
+      const stored = localStorage.getItem(`gymstack_user_profile_demo_${gym.id}`);
+      if (stored) profileOverrides = JSON.parse(stored);
+    } catch {}
+
+    const matchedUser =
+      targetProfile ||
+      Object.values(DEMO_USERS).find((u) => u.gymId === gym.id && u.role === 'owner') ||
+      DEMO_GUEST_PROFILE;
+
     const user: UserProfile = {
-      ...DEMO_GUEST_PROFILE,
+      ...matchedUser,
+      ...profileOverrides,
       gymId: gym.id,
       gymName: gym.name,
     };
@@ -216,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error('Password must be at least 6 characters.');
       }
 
-      loadDemoUserAndGym(demoUser.gymId);
+      loadDemoUserAndGym(demoUser.gymId, demoUser);
       setLoading(false);
     } catch (err: unknown) {
       console.error('Sign-in error:', err);
@@ -328,15 +341,89 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const reloadProfile = async () => {
     if (isDemoMode && currentGym) {
       loadDemoUserAndGym(currentGym.id);
-    } else if (isFirebaseConfigured && db && currentGym) {
+    } else if (isFirebaseConfigured && db) {
       try {
-        const gymRef = doc(db, 'gyms', currentGym.id);
-        const snap = await getDoc(gymRef);
-        if (snap.exists()) {
-          setCurrentGym(snap.data() as Gym);
+        if (currentUser?.uid) {
+          const userDocRef = doc(db, 'users', currentUser.uid);
+          const userSnap = await getDoc(userDocRef);
+          if (userSnap.exists()) {
+            const data = userSnap.data() as UserProfile;
+            data.id = userSnap.id;
+            setUserProfile(data);
+          }
+        }
+        if (currentGym) {
+          const gymRef = doc(db, 'gyms', currentGym.id);
+          const snap = await getDoc(gymRef);
+          if (snap.exists()) {
+            const gymData = snap.data() as Gym;
+            gymData.id = currentGym.id;
+            setCurrentGym(gymData);
+          }
         }
       } catch (err) {
-        console.error('Failed to reload gym settings:', err);
+        console.error('Failed to reload user profile or gym settings:', err);
+      }
+    }
+  };
+
+  const updateUserProfile = async (updates: { displayName?: string; phone?: string }) => {
+    const cleanName = updates.displayName !== undefined ? updates.displayName.trim() : (userProfile?.displayName || '');
+    const cleanPhone = updates.phone !== undefined ? updates.phone.trim() : (userProfile?.phone || '');
+
+    // 1. Immediately update local state so UI updates instantaneously
+    setUserProfile((prev) => {
+      if (!prev) return null;
+      return {
+        ...prev,
+        displayName: cleanName || prev.displayName,
+        phone: cleanPhone,
+      };
+    });
+
+    // 2. Persist in local storage
+    try {
+      const storageKey = isDemoMode
+        ? `gymstack_user_profile_demo_${currentGym?.id || 'young-fitness'}`
+        : `gymstack_user_profile_${userProfile?.id || 'current'}`;
+      localStorage.setItem(storageKey, JSON.stringify({ displayName: cleanName, phone: cleanPhone }));
+    } catch {}
+
+    // 3. Persist in Firestore if live mode
+    if (!isDemoMode && isFirebaseConfigured && db && userProfile?.id) {
+      try {
+        const userRef = doc(db, 'users', userProfile.id);
+        await updateDoc(userRef, {
+          displayName: cleanName,
+          phone: cleanPhone,
+          updatedAt: new Date().toISOString(),
+        });
+      } catch (err) {
+        console.warn('[AuthContext] updateDoc failed, attempting merge setDoc:', err);
+        try {
+          const userRef = doc(db, 'users', userProfile.id);
+          await setDoc(
+            userRef,
+            {
+              displayName: cleanName,
+              phone: cleanPhone,
+              updatedAt: new Date().toISOString(),
+            },
+            { merge: true }
+          );
+        } catch (setErr) {
+          console.error('[AuthContext] Failed to persist user profile in Firestore:', setErr);
+          throw setErr;
+        }
+      }
+    }
+
+    // 4. Update auth.currentUser profile display name if available
+    if (auth?.currentUser && cleanName) {
+      try {
+        await updateProfile(auth.currentUser, { displayName: cleanName });
+      } catch (authErr) {
+        console.warn('[AuthContext] Could not update auth.currentUser displayName:', authErr);
       }
     }
   };
@@ -357,6 +444,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         exitDemoMode,
         switchDemoTenant,
         reloadProfile,
+        updateUserProfile,
       }}
     >
       {children}

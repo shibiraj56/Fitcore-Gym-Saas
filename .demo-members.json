@@ -78,7 +78,7 @@
     "status": "active",
     "id": "mem_MEM_2F2026_2FE2E",
     "gymId": "power-club",
-    "createdAt": "2026-11-19T08:41:27.476Z"
+    "createdAt": "2026-11-19T12:51:42.450Z"
   },
   {
     "memberNumber": "aa-reg",
@@ -87,7 +87,7 @@
     "status": "active",
     "id": "mem_AA-REG",
     "gymId": "power-club",
-    "createdAt": "2026-11-19T08:41:27.496Z"
+    "createdAt": "2026-11-19T12:51:42.496Z"
   },
   {
     "memberNumber": "01-reg",
@@ -96,7 +96,7 @@
     "status": "active",
     "id": "mem_01-REG",
     "gymId": "power-club",
-    "createdAt": "2026-11-19T08:41:27.519Z"
+    "createdAt": "2026-11-19T12:51:42.547Z"
   },
   {
     "memberNumber": "HF_CUSTOM_99",
@@ -105,7 +105,7 @@
     "status": "active",
     "id": "mem_HF_CUSTOM_99",
     "gymId": "power-club",
-    "createdAt": "2026-11-19T08:41:27.542Z"
+    "createdAt": "2026-11-19T12:51:42.597Z"
   },
   {
     "id": "mem-fl-501",
@@ -242,5 +242,33 @@
     "id": "mem_ZE-E2E-4862",
     "gymId": "young-fitness",
     "createdAt": "2026-11-19T08:41:27.435Z"
+  },
+  {
+    "memberNumber": "ZE-E2E-4542",
+    "fullName": "Zara Ellison",
+    "phone": "9876543210",
+    "email": "zara.ellison@example.com",
+    "gender": "female",
+    "joinDate": "2026-02-01",
+    "status": "active",
+    "activePlanName": "Elite Functional Year",
+    "planExpiryDate": "2027-02-01",
+    "id": "mem_ZE-E2E-4542",
+    "gymId": "hari_fitness",
+    "createdAt": "2026-11-19T12:51:34.545Z"
+  },
+  {
+    "memberNumber": "ZE-E2E-4542",
+    "fullName": "Zack Evans",
+    "phone": "9812345678",
+    "email": "zack.evans@youngfitness.com",
+    "gender": "male",
+    "joinDate": "2026-02-15",
+    "status": "active",
+    "activePlanName": "Pro Athlete Quarterly",
+    "planExpiryDate": "2026-08-15",
+    "id": "mem_ZE-E2E-4542",
+    "gymId": "young-fitness",
+    "createdAt": "2026-11-19T12:51:42.346Z"
   }
 ]

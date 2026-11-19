@@ -151,6 +151,17 @@ export const DEMO_USERS: Record<string, UserProfile> = {
     isActive: true,
     createdAt: '2025-03-05T10:00:00Z',
   },
+  'user-hari-fitness-owner': {
+    id: 'user-hari-fitness-owner',
+    email: 'harifit@gmail.com',
+    displayName: 'Hari Fitness',
+    role: 'owner',
+    gymId: 'hari_fitness',
+    gymName: 'Hari Fitness',
+    phone: '+91 98765 00000',
+    isActive: true,
+    createdAt: '2025-01-01T09:00:00Z',
+  },
 };
 
 export const INITIAL_PLANS: MembershipPlan[] = [

@@ -10,7 +10,6 @@ import {
   TrendingDown,
   UserCog,
   BarChart3,
-  Settings,
   Building2,
   ChevronDown,
   Check,
@@ -62,7 +61,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isMobileOpen, setIsMobileOpen,
     { label: 'Expenses', to: '/expenses', icon: TrendingDown, roles: ['owner', 'manager'] },
     { label: 'Staff', to: '/staff', icon: UserCog, roles: ['owner'] },
     { label: 'Reports', to: '/reports', icon: BarChart3, roles: ['owner', 'manager'] },
-    { label: 'Subscription Settings', to: '/settings', icon: Settings, roles: ['owner'] },
   ];
 
   const allowedOperational = operationalNavItems.filter((item) => item.roles.includes(currentRole));

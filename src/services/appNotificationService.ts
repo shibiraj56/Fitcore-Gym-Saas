@@ -154,7 +154,7 @@ export const appNotificationService = {
           description,
           time: timeStr,
           unread: !readIds.has(id),
-          link: '/notifications',
+          link: '/memberships',
           category: 'renewal',
           timestamp: Date.now() + urgencyScore * 1000,
         });
@@ -199,7 +199,7 @@ export const appNotificationService = {
           description,
           time: timeStr,
           unread: !readIds.has(id),
-          link: '/notifications',
+          link: '/memberships',
           category: 'renewal',
           timestamp: Date.now() + urgencyScore * 1000,
         });
