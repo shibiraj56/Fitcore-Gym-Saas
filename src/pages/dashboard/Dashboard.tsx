@@ -36,6 +36,7 @@ import { memberService } from '../../services/memberService';
 import { attendanceService } from '../../services/attendanceService';
 import { paymentService } from '../../services/paymentService';
 import { expenseService } from '../../services/expenseService';
+import { membershipService } from '../../services/membershipService';
 import { formatCurrency, formatDate, formatTime, getDaysUntilExpiry } from '../../utils/formatters';
 import { StatCard } from '../../components/common/StatCard';
 import { Badge } from '../../components/common/Badge';
@@ -43,6 +44,7 @@ import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
 import { GymStackIcon } from '../../components/common/GymStackLogo';
 import { Member } from '../../types/member';
+import { MemberMembership } from '../../types/membership';
 import { AttendanceRecord } from '../../types/attendance';
 import { Payment, Expense } from '../../types/finance';
 import {
@@ -166,26 +168,68 @@ export const Dashboard: React.FC = () => {
       try {
         if (isTrainer) {
           // Role-based restrictions: trainers cannot query financial collections
-          const [mList, aList] = await Promise.all([
+          const [mList, aList, mbrList] = await Promise.all([
             memberService.getMembers(gymId),
             attendanceService.getAttendance(gymId),
+            membershipService.getMemberships(gymId).catch(() => []),
           ]);
+
+          const mbrMap = new Map<string, MemberMembership>();
+          for (const mbr of mbrList) {
+            if (mbr.status !== 'cancelled' && mbr.endDate) {
+              if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
+              if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
+            }
+          }
+
+          const enrichedMembers = mList.map((m) => {
+            const mbr = mbrMap.get(m.id) || (m.memberNumber ? mbrMap.get(m.memberNumber) : undefined);
+            if (!mbr) return m;
+            return {
+              ...m,
+              planExpiryDate: m.planExpiryDate || mbr.endDate,
+              activePlanName: m.activePlanName || mbr.planName,
+              activePlanId: m.activePlanId || mbr.planId,
+            };
+          });
+
           if (isSubscribed) {
-            setMembers(mList);
+            setMembers(enrichedMembers);
             setAttendance(aList);
             setPayments([]);
             setExpenses([]);
           }
         } else {
           // Owners and managers load members, attendance, recorded payments, and expenses
-          const [mList, aList, pList, eList] = await Promise.all([
+          const [mList, aList, pList, eList, mbrList] = await Promise.all([
             memberService.getMembers(gymId),
             attendanceService.getAttendance(gymId),
             paymentService.getPayments(gymId),
             expenseService.getExpenses(gymId, userProfile?.role).catch(() => []),
+            membershipService.getMemberships(gymId).catch(() => []),
           ]);
+
+          const mbrMap = new Map<string, MemberMembership>();
+          for (const mbr of mbrList) {
+            if (mbr.status !== 'cancelled' && mbr.endDate) {
+              if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
+              if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
+            }
+          }
+
+          const enrichedMembers = mList.map((m) => {
+            const mbr = mbrMap.get(m.id) || (m.memberNumber ? mbrMap.get(m.memberNumber) : undefined);
+            if (!mbr) return m;
+            return {
+              ...m,
+              planExpiryDate: m.planExpiryDate || mbr.endDate,
+              activePlanName: m.activePlanName || mbr.planName,
+              activePlanId: m.activePlanId || mbr.planId,
+            };
+          });
+
           if (isSubscribed) {
-            setMembers(mList);
+            setMembers(enrichedMembers);
             setAttendance(aList);
             setPayments(pList);
             setExpenses(eList);

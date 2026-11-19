@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Menu,
@@ -16,32 +16,26 @@ import {
   Mail,
   Phone,
   Building,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  DollarSign,
+  UserCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { GymStackIcon, GymStackLogo } from '../common/GymStackLogo';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import {
+  appNotificationService,
+  AppNotificationItem,
+  NOTIFICATION_EVENT,
+} from '../../services/appNotificationService';
 import { clsx } from 'clsx';
 
 interface TopNavProps {
   onToggleMobileMenu: () => void;
 }
-
-interface NotificationItem {
-  id: string;
-  title: string;
-  description: string;
-  time: string;
-  unread: boolean;
-  link?: string;
-}
-
-const initialNotifications: NotificationItem[] = [
-  { id: '1', title: 'New member registered', description: 'John Doe joined Young Fitness', time: '2 min ago', unread: true, link: '/members' },
-  { id: '2', title: 'Payment received', description: '₹5,000 from Jane Smith', time: '15 min ago', unread: true, link: '/payments' },
-  { id: '3', title: 'Membership expiring', description: 'Mike Johnson expires in 3 days', time: '1 hour ago', unread: false, link: '/notifications' },
-  { id: '4', title: 'Expense recorded', description: 'Rent payment - ₹25,000', time: '3 hours ago', unread: false, link: '/expenses' },
-];
 
 export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
   const { userProfile, currentGym, signOut, isDemoMode } = useAuth();
@@ -50,10 +44,38 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [helpModalOpen, setHelpModalOpen] = useState(false);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<AppNotificationItem[]>([]);
+  const [loadingNotifs, setLoadingNotifs] = useState(false);
 
   const userMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
+
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
+  const gymName = currentGym?.name || 'GymStack Facility';
+
+  const loadRealNotifications = useCallback(async () => {
+    if (!gymId) return;
+    try {
+      setLoadingNotifs(true);
+      const items = await appNotificationService.getNotifications(gymId, gymName);
+      setNotifications(items);
+    } catch (err) {
+      console.warn('[TopNav] Failed to load real notifications:', err);
+    } finally {
+      setLoadingNotifs(false);
+    }
+  }, [gymId, gymName]);
+
+  useEffect(() => {
+    loadRealNotifications();
+
+    const handleDataChange = () => {
+      loadRealNotifications();
+    };
+
+    window.addEventListener(NOTIFICATION_EVENT, handleDataChange);
+    return () => window.removeEventListener(NOTIFICATION_EVENT, handleDataChange);
+  }, [loadRealNotifications]);
 
   const handleSignOut = () => {
     signOut();
@@ -77,10 +99,12 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
   const unreadCount = notifications.filter((n) => n.unread).length;
 
   const handleMarkAllRead = () => {
+    appNotificationService.markAllRead(gymId, notifications.map((n) => n.id));
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };
 
-  const handleNotificationClick = (item: NotificationItem) => {
+  const handleNotificationClick = (item: AppNotificationItem) => {
+    appNotificationService.markAsRead(gymId, item.id);
     setNotifications((prev) =>
       prev.map((n) => (n.id === item.id ? { ...n, unread: false } : n))
     );
@@ -125,7 +149,13 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
           {/* Notifications */}
           <div className="relative" ref={notificationsRef}>
             <button
-              onClick={() => setNotificationsOpen(!notificationsOpen)}
+              onClick={() => {
+                const nextState = !notificationsOpen;
+                setNotificationsOpen(nextState);
+                if (nextState) {
+                  loadRealNotifications();
+                }
+              }}
               className={clsx(
                 'relative p-2 rounded-xl border transition-all',
                 notificationsOpen
@@ -145,7 +175,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
             </button>
 
             {notificationsOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 bg-white border border-[#E8EAF1] rounded-2xl shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-50 overflow-hidden animate-fade-in">
+              <div className="absolute right-0 top-full mt-2 w-80 sm:w-88 bg-white border border-[#E8EAF1] rounded-2xl shadow-[0_10px_25px_rgba(16,24,40,0.1)] z-50 overflow-hidden animate-fade-in">
                 <div className="px-4 py-3 border-b border-[#E8EAF1] flex items-center justify-between bg-[#FAFAFC]">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-[#171827]">Notifications</h3>
@@ -166,37 +196,78 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                   )}
                 </div>
                 <div className="max-h-96 overflow-y-auto divide-y divide-[#E8EAF1]">
-                  {notifications.map((notif) => (
-                    <button
-                      key={notif.id}
-                      onClick={() => handleNotificationClick(notif)}
-                      className={clsx(
-                        'w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors cursor-pointer block',
-                        notif.unread && 'bg-[#F3EEFF]/40'
-                      )}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div
+                  {loadingNotifs && notifications.length === 0 ? (
+                    <div className="py-8 text-center text-xs text-[#667085]">
+                      Loading notifications...
+                    </div>
+                  ) : notifications.length === 0 ? (
+                    <div className="py-8 px-4 text-center">
+                      <Bell className="w-8 h-8 text-[#98A2B3] mx-auto mb-2 opacity-40" />
+                      <p className="text-xs font-semibold text-[#171827]">No new notifications</p>
+                      <p className="text-[11px] text-[#667085] mt-0.5">
+                        All memberships, payments, and facility records are up to date.
+                      </p>
+                    </div>
+                  ) : (
+                    notifications.map((notif) => {
+                      let CategoryIcon = Bell;
+                      let iconColor = 'text-[#7C3AED] bg-[#F3EEFF] border-[#DDD6FE]';
+                      if (notif.category === 'renewal') {
+                        CategoryIcon = Clock;
+                        iconColor = 'text-amber-600 bg-amber-50 border-amber-200';
+                      } else if (notif.category === 'member') {
+                        CategoryIcon = UserCheck;
+                        iconColor = 'text-[#7C3AED] bg-[#F3EEFF] border-[#DDD6FE]';
+                      } else if (notif.category === 'payment') {
+                        CategoryIcon = CheckCircle2;
+                        iconColor = 'text-emerald-600 bg-emerald-50 border-emerald-200';
+                      } else if (notif.category === 'expense') {
+                        CategoryIcon = DollarSign;
+                        iconColor = 'text-rose-600 bg-rose-50 border-rose-200';
+                      }
+
+                      return (
+                        <button
+                          key={notif.id}
+                          onClick={() => handleNotificationClick(notif)}
                           className={clsx(
-                            'w-2 h-2 mt-2 flex-shrink-0 rounded-full',
-                            notif.unread ? 'bg-[#7C3AED]' : 'bg-transparent border border-[#D0D5DD]'
+                            'w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors cursor-pointer block',
+                            notif.unread && 'bg-[#F3EEFF]/40'
                           )}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className={clsx(
-                              'text-sm leading-tight',
-                              notif.unread ? 'text-[#171827] font-semibold' : 'text-[#475467] font-normal'
-                            )}
-                          >
-                            {notif.title}
-                          </p>
-                          <p className="text-xs text-[#667085] mt-0.5 truncate">{notif.description}</p>
-                          <p className="text-[10px] text-[#98A2B3] mt-1">{notif.time}</p>
-                        </div>
-                      </div>
-                    </button>
-                  ))}
+                        >
+                          <div className="flex items-start gap-3">
+                            <div
+                              className={clsx(
+                                'w-7 h-7 rounded-lg border flex items-center justify-center flex-shrink-0 mt-0.5',
+                                iconColor
+                              )}
+                            >
+                              <CategoryIcon className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-1">
+                                <p
+                                  className={clsx(
+                                    'text-xs leading-tight truncate',
+                                    notif.unread ? 'text-[#171827] font-bold' : 'text-[#475467] font-semibold'
+                                  )}
+                                >
+                                  {notif.title}
+                                </p>
+                                {notif.unread && (
+                                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] flex-shrink-0" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-2 leading-relaxed">
+                                {notif.description}
+                              </p>
+                              <p className="text-[10px] text-[#98A2B3] mt-1 font-medium">{notif.time}</p>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })
+                  )}
                 </div>
                 <div className="px-4 py-2.5 border-t border-[#E8EAF1] bg-[#FAFAFC]">
                   <button

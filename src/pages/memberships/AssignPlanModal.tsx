@@ -29,7 +29,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
   plans,
   onSuccess,
 }) => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const [selectedMemberId, setSelectedMemberId] = useState<string>(member?.id || members[0]?.id || '');
@@ -72,7 +72,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
 
     setLoading(true);
     try {
-      const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
+      const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || 'young-fitness';
 
       // 1. Assign membership record
       const assignedMbr = await membershipService.assignMembership(gymId, {

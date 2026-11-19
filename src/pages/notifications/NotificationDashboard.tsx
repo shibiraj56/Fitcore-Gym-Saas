@@ -76,6 +76,7 @@ export const NotificationDashboard: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
+  const [renewalsFilter, setRenewalsFilter] = useState<'all' | 'expiring' | 'expired'>('all');
 
   // Preview & Send Modal state
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -329,7 +330,12 @@ export const NotificationDashboard: React.FC = () => {
   const totalSent = notifications.filter((n) => n.status === 'sent' || n.status === 'delivered').length;
   const totalFailed = notifications.filter((n) => n.status === 'failed').length;
   const totalPendingDues = pendingPayments.reduce((sum, p) => sum + p.pendingAmount, 0);
-  const expiringCount = renewals.filter((r) => r.status === 'expiring' || r.status === 'expired').length;
+
+  const isRenewalExpiringSoon = (r: UpcomingRenewalSummary) => !r.isExpired && r.daysUntilExpiry >= 0 && r.daysUntilExpiry <= 7;
+  const isRenewalExpired = (r: UpcomingRenewalSummary) => r.isExpired || r.daysUntilExpiry < 0;
+  const expiringSoonCount = renewals.filter(isRenewalExpiringSoon).length;
+  const expiredCount = renewals.filter(isRenewalExpired).length;
+  const totalExpiringAndExpired = expiringSoonCount + expiredCount;
 
   return (
     <div className="space-y-6">
@@ -393,11 +399,11 @@ export const NotificationDashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Expiring & Expired Passes"
-          value={expiringCount}
+          value={totalExpiringAndExpired}
           icon={<Clock className="w-5 h-5 text-[#D97706]" />}
           comparison="requires renewal alert"
-          trend={expiringCount > 0 ? 'down' : 'up'}
-          trendValue={`${renewals.filter((r) => r.isExpired).length} Expired`}
+          trend={totalExpiringAndExpired > 0 ? 'down' : 'up'}
+          trendValue={`${expiredCount} Expired`}
         />
 
         <StatCard
@@ -491,78 +497,137 @@ export const NotificationDashboard: React.FC = () => {
           title="Membership Renewal Alerts"
           subtitle="Members approaching expiry or expired. Reminders automatically trigger at 7d, 3d, 1d, and on expiry."
         >
+          {/* Quick Filter Tabs for Renewals */}
+          <div className="flex flex-wrap items-center gap-1.5 mb-4 pb-3 border-b border-[#E8EAF1]">
+            <button
+              onClick={() => setRenewalsFilter('all')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                renewalsFilter === 'all'
+                  ? 'bg-[#7C3AED] text-white shadow-xs'
+                  : 'text-[#667085] hover:text-[#171827] hover:bg-[#F8F9FC]'
+              }`}
+            >
+              All Upcoming ({renewals.length})
+            </button>
+            <button
+              onClick={() => setRenewalsFilter('expiring')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                renewalsFilter === 'expiring'
+                  ? 'bg-[#D97706] text-white shadow-xs'
+                  : 'text-[#B45309] hover:bg-[#FFFBEB]'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>Expiring Soon ≤7d ({expiringSoonCount})</span>
+            </button>
+            <button
+              onClick={() => setRenewalsFilter('expired')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                renewalsFilter === 'expired'
+                  ? 'bg-[#DC2626] text-white shadow-xs'
+                  : 'text-[#B42318] hover:bg-[#FEF2F2]'
+              }`}
+            >
+              <AlertTriangle className="w-3.5 h-3.5" />
+              <span>Expired ({expiredCount})</span>
+            </button>
+          </div>
+
           {renewals.length === 0 ? (
             <div className="text-center py-8 text-[#667085] text-xs">
               No active or expiring memberships found for {gymName}.
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E8EAF1] text-[#667085] uppercase tracking-wider text-[10px] bg-[#FAFAFC]">
-                    <th className="py-2.5 px-3">Member</th>
-                    <th className="py-2.5 px-3">Plan Package</th>
-                    <th className="py-2.5 px-3">Expiry Date</th>
-                    <th className="py-2.5 px-3">Timeline Status</th>
-                    <th className="py-2.5 px-3">WhatsApp Opt-In</th>
-                    <th className="py-2.5 px-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#E8EAF1]">
-                  {renewals.map((r) => (
-                    <tr key={r.membershipId} className="hover:bg-[#F8F9FC] transition-colors">
-                      <td className="py-3 px-3">
-                        <div className="font-semibold text-[#171827]">{r.memberName}</div>
-                        <div className="text-[11px] text-[#667085] font-mono">
-                          {r.memberNumber} • {r.phone}
-                        </div>
-                      </td>
-                      <td className="py-3 px-3 font-medium text-[#475467]">{r.planName}</td>
-                      <td className="py-3 px-3">
-                        <div className="font-mono text-[#171827]">{formatDate(r.expiryDate)}</div>
-                      </td>
-                      <td className="py-3 px-3">
-                        {r.isExpired ? (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
-                            Expired {Math.abs(r.daysUntilExpiry)}d ago
-                          </span>
-                        ) : r.daysUntilExpiry === 0 ? (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
-                            Expires Today
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
-                            Expires in {r.daysUntilExpiry} days
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3">
-                        {r.whatsappOptOut ? (
-                          <span className="text-[11px] font-semibold text-[#DC2626] flex items-center gap-1">
-                            <X className="w-3.5 h-3.5" /> Opted Out
-                          </span>
-                        ) : (
-                          <span className="text-[11px] font-semibold text-[#059669] flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" /> Subscribed
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-3 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleOpenRenewalPreview(r)}
-                          leftIcon={<MessageSquare className="w-3.5 h-3.5 text-[#7C3AED]" />}
-                        >
-                          Preview & Send
-                        </Button>
-                      </td>
+          ) : (() => {
+            const filteredRenewals = renewals
+              .slice()
+              .sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry)
+              .filter((r) => {
+                if (renewalsFilter === 'expiring') return isRenewalExpiringSoon(r);
+                if (renewalsFilter === 'expired') return isRenewalExpired(r);
+                return true;
+              });
+
+            if (filteredRenewals.length === 0) {
+              return (
+                <div className="text-center py-8 text-[#667085] text-xs">
+                  No records matching the selected renewal filter.
+                </div>
+              );
+            }
+
+            return (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#E8EAF1] text-[#667085] uppercase tracking-wider text-[10px] bg-[#FAFAFC]">
+                      <th className="py-2.5 px-3">Member</th>
+                      <th className="py-2.5 px-3">Plan Package</th>
+                      <th className="py-2.5 px-3">Expiry Date</th>
+                      <th className="py-2.5 px-3">Timeline Status</th>
+                      <th className="py-2.5 px-3">WhatsApp Opt-In</th>
+                      <th className="py-2.5 px-3 text-right">Action</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody className="divide-y divide-[#E8EAF1]">
+                    {filteredRenewals.map((r) => (
+                      <tr key={r.membershipId} className="hover:bg-[#F8F9FC] transition-colors">
+                        <td className="py-3 px-3">
+                          <div className="font-semibold text-[#171827]">{r.memberName}</div>
+                          <div className="text-[11px] text-[#667085] font-mono">
+                            {r.memberNumber} • {r.phone}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 font-medium text-[#475467]">{r.planName}</td>
+                        <td className="py-3 px-3">
+                          <div className="font-mono text-[#171827]">{formatDate(r.expiryDate)}</div>
+                        </td>
+                        <td className="py-3 px-3">
+                          {r.isExpired || r.daysUntilExpiry < 0 ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA]">
+                              Expired {Math.abs(r.daysUntilExpiry)}d ago
+                            </span>
+                          ) : r.daysUntilExpiry === 0 ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#B45309] border border-[#FDE68A]">
+                              Expires Today
+                            </span>
+                          ) : r.daysUntilExpiry <= 7 ? (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFBEB] text-[#D97706] border border-[#FDE68A]">
+                              Expires in {r.daysUntilExpiry} days
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#F8F9FC] text-[#667085] border border-[#E8EAF1]">
+                              Expires in {r.daysUntilExpiry} days
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          {r.whatsappOptOut ? (
+                            <span className="text-[11px] font-semibold text-[#DC2626] flex items-center gap-1">
+                              <X className="w-3.5 h-3.5" /> Opted Out
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-[#059669] flex items-center gap-1">
+                              <Check className="w-3.5 h-3.5" /> Subscribed
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 text-right">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => handleOpenRenewalPreview(r)}
+                            leftIcon={<MessageSquare className="w-3.5 h-3.5 text-[#7C3AED]" />}
+                          >
+                            Preview & Send
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          })()}
         </Card>
       )}
 

@@ -15,7 +15,7 @@ import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/form
 import { clsx } from 'clsx';
 
 export const MembershipList: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const [memberships, setMemberships] = useState<MemberMembership[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -27,7 +27,19 @@ export const MembershipList: React.FC = () => {
   const [isAssignOpen, setIsAssignOpen] = useState(false);
 
   // Authoritative gym tenant ID priority
-  const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || 'young-fitness';
+
+  const isExpiringSoon = (m: MemberMembership) => {
+    if (m.status === 'cancelled' || !m.endDate) return false;
+    const days = getDaysUntilExpiry(m.endDate);
+    return days !== null && days >= 0 && days <= 7;
+  };
+
+  const isExpired = (m: MemberMembership) => {
+    if (m.status === 'cancelled' || !m.endDate) return false;
+    const days = getDaysUntilExpiry(m.endDate);
+    return days !== null && days < 0;
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -52,7 +64,9 @@ export const MembershipList: React.FC = () => {
   }, [gymId]);
 
   const filteredMemberships = memberships.filter((m) => {
-    if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+    if (statusFilter === 'expiring' && !isExpiringSoon(m)) return false;
+    if (statusFilter === 'expired' && !isExpired(m)) return false;
+    if (statusFilter === 'active' && (m.status === 'cancelled' || isExpired(m))) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const matchName = m.memberName.toLowerCase().includes(q);
@@ -136,11 +150,18 @@ export const MembershipList: React.FC = () => {
       header: 'Subscription Status',
       render: (m) => {
         const days = m.endDate ? getDaysUntilExpiry(m.endDate) : null;
+        const isExpiring = days !== null && days >= 0 && days <= 7;
+        const isExp = days !== null && days < 0;
+        const displayStatus = isExp ? 'expired' : isExpiring ? 'expiring' : (m.status || 'active');
+
         return (
           <div className="flex items-center gap-1.5">
-            <Badge variant={m.status}>{m.status}</Badge>
-            {m.status === 'expiring' && days !== null && days >= 0 && (
-              <span className="text-[10px] text-[var(--warning-main)] font-medium">({days}d)</span>
+            <Badge variant={displayStatus}>{displayStatus}</Badge>
+            {isExpiring && days !== null && (
+              <span className="text-[10px] text-[var(--warning-main)] font-semibold">({days}d)</span>
+            )}
+            {isExp && days !== null && (
+              <span className="text-[10px] text-[var(--error-main)] font-semibold">({Math.abs(days)}d ago)</span>
             )}
           </div>
         );
@@ -244,7 +265,7 @@ export const MembershipList: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Active Subscriptions</p>
               <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">
-                {memberships.filter(m => m.status === 'active').length}
+                {memberships.filter(m => m.status !== 'cancelled' && !isExpired(m)).length}
               </p>
             </div>
             <CreditCard className="w-8 h-8 text-[var(--success-main)]/30" />
@@ -256,7 +277,7 @@ export const MembershipList: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Expiring Soon</p>
               <p className="text-2xl font-extrabold text-[var(--warning-main)] mt-1">
-                {memberships.filter(m => m.status === 'expiring').length}
+                {memberships.filter(isExpiringSoon).length}
               </p>
             </div>
             <AlertTriangle className="w-8 h-8 text-[var(--warning-main)]/30" />
@@ -268,7 +289,7 @@ export const MembershipList: React.FC = () => {
             <div>
               <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Expired</p>
               <p className="text-2xl font-extrabold text-[var(--error-main)] mt-1">
-                {memberships.filter(m => m.status === 'expired').length}
+                {memberships.filter(isExpired).length}
               </p>
             </div>
             <AlertTriangle className="w-8 h-8 text-[var(--error-main)]/30" />
@@ -291,20 +312,31 @@ export const MembershipList: React.FC = () => {
       {/* Filter Tabs + Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[var(--bg-card)] p-3 rounded-xl border border-[var(--border-primary)] shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'active', 'expiring', 'expired'] as const).map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={clsx(
-                'px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all',
-                statusFilter === st
-                  ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-[0_0_20px_var(--brand-glow)]'
-                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
-              )}
-            >
-              {st}
-            </button>
-          ))}
+          {(['all', 'active', 'expiring', 'expired'] as const).map((st) => {
+            const count =
+              st === 'all'
+                ? memberships.length
+                : st === 'active'
+                ? memberships.filter((m) => m.status !== 'cancelled' && !isExpired(m)).length
+                : st === 'expiring'
+                ? memberships.filter(isExpiringSoon).length
+                : memberships.filter(isExpired).length;
+
+            return (
+              <button
+                key={st}
+                onClick={() => setStatusFilter(st)}
+                className={clsx(
+                  'px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-all cursor-pointer',
+                  statusFilter === st
+                    ? 'bg-[var(--brand-primary)] text-[var(--text-inverse)] shadow-[0_0_20px_var(--brand-glow)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                )}
+              >
+                {st} <span className="ml-1 opacity-75">({count})</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full sm:w-64">

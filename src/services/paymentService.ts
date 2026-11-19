@@ -7,6 +7,7 @@ import { sanitizeFirestoreData, normalizePaymentPayload } from '../utils/firesto
 import { calculateEndDate } from '../utils/formatters';
 import { memberService } from './memberService';
 import { membershipService } from './membershipService';
+import { notifyDataChanged } from './appNotificationService';
 
 export const paymentService = {
   async getPayments(gymId: string): Promise<Payment[]> {
@@ -142,7 +143,9 @@ export const paymentService = {
     }
 
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addPayment(cleanGymId, normalizedData);
+      const added = demoStore.addPayment(cleanGymId, normalizedData);
+      notifyDataChanged();
+      return added;
     }
 
     // Safe diagnostic log before Firestore write
@@ -176,6 +179,7 @@ export const paymentService = {
       const colRef = collection(db, 'gyms', cleanGymId, 'payments');
       const docRef = await addDoc(colRef, newPayment);
       console.log(`[PaymentService] Successfully created payment document ${docRef.id} with receipt ${receiptNumber}`);
+      notifyDataChanged();
       return { id: docRef.id, ...newPayment };
     } catch (err: unknown) {
       const errCode = (err as any)?.code || 'UNKNOWN';

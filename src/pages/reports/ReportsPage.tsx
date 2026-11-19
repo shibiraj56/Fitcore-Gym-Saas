@@ -29,14 +29,16 @@ import { memberService } from '../../services/memberService';
 import { paymentService } from '../../services/paymentService';
 import { expenseService } from '../../services/expenseService';
 import { attendanceService } from '../../services/attendanceService';
+import { membershipService } from '../../services/membershipService';
 import { Member } from '../../types/member';
+import { MemberMembership } from '../../types/membership';
 import { Payment, Expense } from '../../types/finance';
 import { AttendanceRecord } from '../../types/attendance';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { useToast } from '../../context/ToastContext';
-import { formatCurrency, formatDate, formatTime } from '../../utils/formatters';
+import { formatCurrency, formatDate, formatTime, getDaysUntilExpiry } from '../../utils/formatters';
 import { GymStackChartTooltip } from '../../components/common/ChartTooltip';
 
 export const ReportsPage: React.FC = () => {
@@ -67,13 +69,34 @@ export const ReportsPage: React.FC = () => {
     async function loadData() {
       setLoading(true);
       try {
-        const [mList, pList, eList, aList] = await Promise.all([
+        const [mList, mbrList, pList, eList, aList] = await Promise.all([
           memberService.getMembers(gymId),
+          membershipService.getMemberships(gymId).catch(() => []),
           paymentService.getPayments(gymId),
           expenseService.getExpenses(gymId),
           attendanceService.getAttendance(gymId),
         ]);
-        setMembers(mList);
+
+        const mbrMap = new Map<string, MemberMembership>();
+        for (const mbr of mbrList) {
+          if (mbr.status !== 'cancelled' && mbr.endDate) {
+            if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
+            if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
+          }
+        }
+
+        const enrichedMembers = mList.map((m) => {
+          const mbr = mbrMap.get(m.id) || (m.memberNumber ? mbrMap.get(m.memberNumber) : undefined);
+          if (!mbr) return m;
+          return {
+            ...m,
+            planExpiryDate: m.planExpiryDate || mbr.endDate,
+            activePlanName: m.activePlanName || mbr.planName,
+            activePlanId: m.activePlanId || mbr.planId,
+          };
+        });
+
+        setMembers(enrichedMembers);
         setPayments(pList);
         setExpenses(eList);
         setAttendance(aList);
@@ -376,19 +399,31 @@ export const ReportsPage: React.FC = () => {
             <div className="p-4 rounded-xl bg-white border border-[#E8EAF1] shadow-xs">
               <span className="text-xs text-[#059669] font-medium">Active Passes</span>
               <p className="text-2xl font-bold text-[#059669] mt-1">
-                {members.filter((m) => m.status === 'active').length}
+                {members.filter((m) => {
+                  if (m.status !== 'active') return false;
+                  const days = m.planExpiryDate ? getDaysUntilExpiry(m.planExpiryDate) : null;
+                  return days === null || days >= 0;
+                }).length}
               </p>
             </div>
             <div className="p-4 rounded-xl bg-white border border-[#E8EAF1] shadow-xs">
               <span className="text-xs text-[#D97706] font-medium">Expiring Soon (≤7d)</span>
               <p className="text-2xl font-bold text-[#D97706] mt-1">
-                {members.filter((m) => m.status === 'expiring').length}
+                {members.filter((m) => {
+                  if (!m.planExpiryDate) return false;
+                  const days = getDaysUntilExpiry(m.planExpiryDate);
+                  return days !== null && days >= 0 && days <= 7;
+                }).length}
               </p>
             </div>
             <div className="p-4 rounded-xl bg-white border border-[#E8EAF1] shadow-xs">
               <span className="text-xs text-[#DC2626] font-medium">Expired Members</span>
               <p className="text-2xl font-bold text-[#DC2626] mt-1">
-                {members.filter((m) => m.status === 'expired').length}
+                {members.filter((m) => {
+                  if (!m.planExpiryDate) return false;
+                  const days = getDaysUntilExpiry(m.planExpiryDate);
+                  return days !== null && days < 0;
+                }).length}
               </p>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc } from 'firebase/firestore';
 import { sanitizeFirestoreData } from '../utils/firestoreSanitizer';
+import { notifyDataChanged } from './appNotificationService';
 
 export const expenseService = {
   async getExpenses(gymId: string, operatorRole?: string): Promise<Expense[]> {
@@ -32,7 +33,9 @@ export const expenseService = {
       throw new Error('403 Forbidden: Trainers are not permitted to record operating expenses.');
     }
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.addExpense(gymId, data, operatorRole);
+      const added = demoStore.addExpense(gymId, data, operatorRole);
+      notifyDataChanged();
+      return added;
     }
 
     try {
@@ -43,10 +46,13 @@ export const expenseService = {
         createdAt: new Date().toISOString(),
       });
       const docRef = await addDoc(colRef, newExpense);
+      notifyDataChanged();
       return { id: docRef.id, ...newExpense } as Expense;
     } catch (err) {
       console.warn('Firestore addExpense failed, falling back to demoStore:', err);
-      return demoStore.addExpense(gymId, data, operatorRole);
+      const added = demoStore.addExpense(gymId, data, operatorRole);
+      notifyDataChanged();
+      return added;
     }
   },
 };

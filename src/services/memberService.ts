@@ -2,6 +2,7 @@ import { Member } from '../types/member';
 import { demoStore } from '../data/demoStore';
 import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
+import { notifyDataChanged } from './appNotificationService';
 import { collection, doc, getDocs, getDoc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 import { sanitizeFirestoreData, normalizeMemberPayload } from '../utils/firestoreSanitizer';
 import { getTodayDateStr } from '../utils/formatters';
@@ -117,6 +118,7 @@ export const memberService = {
     if (shouldUseDemoStore() || !db) {
       const added = demoStore.addMember(gymId, { ...normalizedData, memberNumber: rawMemberNumber });
       await syncMemberRecord(added);
+      notifyDataChanged();
       return added;
     }
 
@@ -156,6 +158,7 @@ export const memberService = {
 
     const createdMember = { id: docRef.id, ...newMemberData } as Member;
     await syncMemberRecord(createdMember);
+    notifyDataChanged();
     return createdMember;
   },
 

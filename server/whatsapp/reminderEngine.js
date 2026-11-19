@@ -409,33 +409,77 @@ export function computePendingBalances(members = [], memberships = [], payments 
  * Computes upcoming and expired renewal records for members.
  */
 export function computeRenewalSummaries(members = [], memberships = [], currentDateStr = null) {
-  const memberMap = new Map(members.map((m) => [m.id, m]));
+  const memberMap = new Map();
+  for (const m of members) {
+    if (m.id) {
+      memberMap.set(m.id, m);
+      memberMap.set(String(m.id).toLowerCase(), m);
+    }
+    if (m.memberNumber) {
+      memberMap.set(m.memberNumber, m);
+      memberMap.set(String(m.memberNumber).toLowerCase(), m);
+    }
+  }
+
   const results = [];
+  const processedMemberIds = new Set();
 
   for (const mbr of memberships) {
     if (mbr.status === 'cancelled') continue;
     if (!mbr.endDate) continue;
 
-    const member = memberMap.get(mbr.memberId);
-    if (!member) continue;
+    const member = memberMap.get(mbr.memberId) ||
+                   (mbr.memberNumber ? memberMap.get(mbr.memberNumber) : null) ||
+                   (mbr.memberId ? memberMap.get(String(mbr.memberId).toLowerCase()) : null);
 
     const daysUntilExpiry = calculateDaysDifference(mbr.endDate, currentDateStr);
     const isExpired = daysUntilExpiry < 0;
 
+    const memId = member ? member.id : (mbr.memberId || mbr.id);
+    processedMemberIds.add(memId);
+    if (member?.memberNumber) processedMemberIds.add(member.memberNumber);
+    if (mbr.memberNumber) processedMemberIds.add(mbr.memberNumber);
+
     results.push({
-      memberId: member.id,
-      memberName: member.fullName,
-      memberNumber: member.memberNumber,
-      phone: member.phone,
+      memberId: memId,
+      memberName: member ? member.fullName : (mbr.memberName || 'Member'),
+      memberNumber: member ? member.memberNumber : (mbr.memberNumber || ''),
+      phone: member ? member.phone : '',
       membershipId: mbr.id,
       planName: mbr.planName || 'Membership Plan',
       expiryDate: mbr.endDate,
       daysUntilExpiry,
       isExpired,
       status: isExpired ? 'expired' : daysUntilExpiry <= 7 ? 'expiring' : 'active',
-      whatsappOptOut: Boolean(member.whatsappOptOut),
+      whatsappOptOut: Boolean(member ? member.whatsappOptOut : false),
     });
   }
+
+  // Also include active members with planExpiryDate who don't have a separate membership row
+  for (const m of members) {
+    if (m.status === 'inactive' || !m.planExpiryDate) continue;
+    if (processedMemberIds.has(m.id) || (m.memberNumber && processedMemberIds.has(m.memberNumber))) continue;
+
+    const daysUntilExpiry = calculateDaysDifference(m.planExpiryDate, currentDateStr);
+    const isExpired = daysUntilExpiry < 0;
+
+    results.push({
+      memberId: m.id,
+      memberName: m.fullName,
+      memberNumber: m.memberNumber || '',
+      phone: m.phone || '',
+      membershipId: `mem-plan-${m.id}`,
+      planName: m.activePlanName || 'Membership Plan',
+      expiryDate: m.planExpiryDate,
+      daysUntilExpiry,
+      isExpired,
+      status: isExpired ? 'expired' : daysUntilExpiry <= 7 ? 'expiring' : 'active',
+      whatsappOptOut: Boolean(m.whatsappOptOut),
+    });
+  }
+
+  // Sort renewals: soonest expiring (and expired) first
+  results.sort((a, b) => a.daysUntilExpiry - b.daysUntilExpiry);
 
   return results;
 }

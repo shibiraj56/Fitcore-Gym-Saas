@@ -5,6 +5,7 @@ import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, addDoc, getDocs, doc, updateDoc } from 'firebase/firestore';
 import { sanitizeFirestoreData, normalizeMembershipPayload } from '../utils/firestoreSanitizer';
 import { memberService } from './memberService';
+import { notifyDataChanged } from './appNotificationService';
 
 export const membershipService = {
   async getMemberships(gymId: string): Promise<MemberMembership[]> {
@@ -66,12 +67,14 @@ export const membershipService = {
     }
 
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.assignMembership(cleanGymId, {
+      const assigned = demoStore.assignMembership(cleanGymId, {
         ...data,
         memberId: cleanMemberId,
         memberName: data.memberName || member.fullName,
         memberNumber: data.memberNumber || member.memberNumber,
       });
+      notifyDataChanged();
+      return assigned;
     }
 
     // 5. Normalize & sanitize payload to prevent "Unsupported field value: undefined"
@@ -105,6 +108,7 @@ export const membershipService = {
         console.warn(`[MembershipService Diagnostic] Could not update member document plan fields: ${syncErr}`);
       }
 
+      notifyDataChanged();
       return { id: docRef.id, ...mbrData } as MemberMembership;
     } catch (err: unknown) {
       const errCode = (err as any)?.code || 'UNKNOWN';

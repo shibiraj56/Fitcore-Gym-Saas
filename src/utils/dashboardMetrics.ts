@@ -93,12 +93,18 @@ export function computeMemberLifecycleCounts(members: Member[] = []): MemberLife
   let inactive = 0;
 
   for (const m of members) {
-    const s = m.status;
-    if (s === 'active') active++;
-    else if (s === 'expiring') expiring++;
-    else if (s === 'expired') expired++;
-    else if (s === 'inactive') inactive++;
-    else active++; // Default unclassified members to active
+    if (m.status === 'inactive') {
+      inactive++;
+      continue;
+    }
+    const days = m.planExpiryDate ? getDaysUntilExpiry(m.planExpiryDate) : null;
+    if (days !== null && days < 0) {
+      expired++;
+    } else if (days !== null && days >= 0 && days <= 7) {
+      expiring++;
+    } else {
+      active++;
+    }
   }
 
   const activeTotal = active + expiring;

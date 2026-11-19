@@ -21,7 +21,7 @@ import { attendanceService } from '../../services/attendanceService';
 import { notificationService } from '../../services/notificationService';
 import { membershipService } from '../../services/membershipService';
 import { Member, MemberStatus } from '../../types/member';
-import { MembershipPlan } from '../../types/membership';
+import { MembershipPlan, MemberMembership } from '../../types/membership';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
 import { Table, Column } from '../../components/common/Table';
@@ -35,7 +35,7 @@ import { formatDate, formatPhone, getDaysUntilExpiry, calculateEndDate, getToday
 import { clsx } from 'clsx';
 
 export const MemberList: React.FC = () => {
-  const { currentGym, userProfile } = useAuth();
+  const { currentGym, userProfile, isDemoMode } = useAuth();
   const { success, error } = useToast();
 
   const [members, setMembers] = useState<Member[]>([]);
@@ -56,16 +56,37 @@ export const MemberList: React.FC = () => {
   const [selectedMember, setSelectedMember] = useState<Member | null>(null);
   const [whatsAppMember, setWhatsAppMember] = useState<Member | null>(null);
 
-  const gymId = userProfile?.gymId || currentGym?.id || 'young-fitness';
+  const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || 'young-fitness';
 
   const fetchMembersAndPlans = async () => {
     setLoading(true);
     try {
-      const [mList, pList] = await Promise.all([
+      const [mList, pList, mbrList] = await Promise.all([
         memberService.getMembers(gymId),
         planService.getPlans(gymId),
+        membershipService.getMemberships(gymId).catch(() => []),
       ]);
-      setMembers(mList);
+
+      const mbrMap = new Map<string, MemberMembership>();
+      for (const mbr of mbrList) {
+        if (mbr.status !== 'cancelled' && mbr.endDate) {
+          if (mbr.memberId) mbrMap.set(mbr.memberId, mbr);
+          if (mbr.memberNumber) mbrMap.set(mbr.memberNumber, mbr);
+        }
+      }
+
+      const enrichedMembers = mList.map((m) => {
+        const mbr = mbrMap.get(m.id) || (m.memberNumber ? mbrMap.get(m.memberNumber) : undefined);
+        if (!mbr) return m;
+        return {
+          ...m,
+          planExpiryDate: m.planExpiryDate || mbr.endDate,
+          activePlanName: m.activePlanName || mbr.planName,
+          activePlanId: m.activePlanId || mbr.planId,
+        };
+      });
+
+      setMembers(enrichedMembers);
       setPlans(pList);
     } catch (err) {
       console.error(err);
@@ -184,9 +205,23 @@ export const MemberList: React.FC = () => {
     setIsDrawerOpen(true);
   };
 
+  const getEffectiveStatus = (m: Member): string => {
+    if (m.status === 'inactive') return 'inactive';
+    const days = m.planExpiryDate ? getDaysUntilExpiry(m.planExpiryDate) : null;
+    if (days !== null && days < 0) return 'expired';
+    if (days !== null && days >= 0 && days <= 7) return 'expiring';
+    return m.status || 'active';
+  };
+
   // Filtered members list
   const filteredMembers = members.filter((m) => {
-    if (statusFilter !== 'all' && m.status !== statusFilter) return false;
+    const effStatus = getEffectiveStatus(m);
+    if (statusFilter !== 'all') {
+      if (statusFilter === 'expiring' && effStatus !== 'expiring') return false;
+      if (statusFilter === 'expired' && effStatus !== 'expired') return false;
+      if (statusFilter === 'active' && (m.status === 'inactive' || effStatus === 'expired')) return false;
+      if (statusFilter === 'inactive' && effStatus !== 'inactive') return false;
+    }
     if (selectedPlanFilter !== 'all' && m.activePlanId !== selectedPlanFilter) return false;
     return true;
   });
@@ -240,12 +275,19 @@ export const MemberList: React.FC = () => {
       key: 'status',
       header: 'Status',
       render: (m) => {
-        const days = getDaysUntilExpiry(m.planExpiryDate);
+        const days = m.planExpiryDate ? getDaysUntilExpiry(m.planExpiryDate) : null;
+        const effStatus = getEffectiveStatus(m);
+        const isExpiring = effStatus === 'expiring';
+        const isExp = effStatus === 'expired';
+
         return (
           <div className="flex items-center gap-1.5">
-            <Badge variant={m.status}>{m.status}</Badge>
-            {m.status === 'expiring' && days !== null && (
-              <span className="text-[10px] text-[var(--warning-main)] font-medium">({days}d)</span>
+            <Badge variant={effStatus as any}>{effStatus}</Badge>
+            {isExpiring && days !== null && (
+              <span className="text-[10px] text-[var(--warning-main)] font-semibold">({days}d)</span>
+            )}
+            {isExp && days !== null && (
+              <span className="text-[10px] text-[var(--error-main)] font-semibold">({Math.abs(days)}d ago)</span>
             )}
           </div>
         );
@@ -347,7 +389,11 @@ export const MemberList: React.FC = () => {
               {st}
               {st !== 'all' && (
                 <span className="ml-1.5 opacity-70">
-                  ({members.filter((m) => m.status === st).length})
+                  ({
+                    st === 'active'
+                      ? members.filter((m) => m.status !== 'inactive' && getEffectiveStatus(m) !== 'expired').length
+                      : members.filter((m) => getEffectiveStatus(m) === st).length
+                  })
                 </span>
               )}
             </button>
