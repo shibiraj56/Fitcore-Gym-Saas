@@ -265,6 +265,11 @@ export const MemberList: React.FC = () => {
           {m.planExpiryDate && (
             <p className="text-[10px] text-[var(--text-muted)]">Exp: {formatDate(m.planExpiryDate)}</p>
           )}
+          {m.assignedTrainerName && (
+            <p className="text-[10px] text-[var(--brand-primary)] font-medium mt-0.5">
+              Trainer: {m.assignedTrainerName}
+            </p>
+          )}
         </div>
       ),
     },
@@ -422,11 +427,15 @@ export const MemberList: React.FC = () => {
         keyExtractor={(m) => m.id}
         isLoading={loading}
         searchable={true}
-        searchPlaceholder="Search by name, ID (e.g. YF-1001), or phone..."
+        searchPlaceholder="Search by name, ID (e.g. YF-1001), phone, or trainer..."
         searchFilter={(m, query) =>
-          m.fullName.toLowerCase().includes(query) ||
-          m.memberNumber.toLowerCase().includes(query) ||
-          m.phone.includes(query)
+          Boolean(
+            m.fullName.toLowerCase().includes(query) ||
+            m.memberNumber.toLowerCase().includes(query) ||
+            m.phone.includes(query) ||
+            (m.assignedTrainerName && m.assignedTrainerName.toLowerCase().includes(query)) ||
+            (m.admittedBy && m.admittedBy.toLowerCase().includes(query))
+          )
         }
         emptyTitle="No members match criteria"
         emptyDescription="Try clearing filters or search queries to see all members."

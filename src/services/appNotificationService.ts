@@ -98,6 +98,27 @@ function saveReadIds(gymId: string, ids: Set<string>) {
   } catch {}
 }
 
+function getClearedIds(gymId: string): Set<string> {
+  if (typeof window === 'undefined') return new Set();
+  try {
+    const raw = localStorage.getItem(`gymstack_cleared_notifs_${gymId}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed);
+    }
+  } catch {}
+  return new Set();
+}
+
+function saveClearedIds(gymId: string, ids: Set<string>) {
+  if (typeof window === 'undefined') return;
+  try {
+    // Keep max 500 IDs to avoid storage bloat
+    const list = Array.from(ids).slice(-500);
+    localStorage.setItem(`gymstack_cleared_notifs_${gymId}`, JSON.stringify(list));
+  } catch {}
+}
+
 export const appNotificationService = {
   /**
    * Fetches real in-app notifications aggregated from real gym data records.
@@ -106,6 +127,7 @@ export const appNotificationService = {
     if (!gymId) return [];
 
     const readIds = getReadIds(gymId);
+    const clearedIds = getClearedIds(gymId);
     const notifications: AppNotificationItem[] = [];
 
     // Parallel fetch of real data records
@@ -282,11 +304,14 @@ export const appNotificationService = {
       });
     }
 
-    // Sort: highest timestamp first (expirations with high urgency score on top, followed by newest events)
-    notifications.sort((a, b) => b.timestamp - a.timestamp);
+    // Filter out cleared/dismissed notifications
+    const activeNotifications = notifications.filter((n) => !clearedIds.has(n.id));
 
-    // Return the top 15 most relevant real notifications
-    return notifications.slice(0, 15);
+    // Sort: highest timestamp first (expirations with high urgency score on top, followed by newest events)
+    activeNotifications.sort((a, b) => b.timestamp - a.timestamp);
+
+    // Return the top 20 most relevant real notifications
+    return activeNotifications.slice(0, 20);
   },
 
   /**
@@ -309,5 +334,56 @@ export const appNotificationService = {
     const readIds = getReadIds(gymId);
     readIds.add(notificationId);
     saveReadIds(gymId, readIds);
+  },
+
+  /**
+   * Clears/dismisses an individual notification so it no longer appears in the list.
+   */
+  clearNotification(gymId: string, notificationId: string) {
+    if (!gymId || !notificationId) return;
+    const clearedIds = getClearedIds(gymId);
+    clearedIds.add(notificationId);
+    saveClearedIds(gymId, clearedIds);
+    notifyDataChanged();
+  },
+
+  /**
+   * Clears/dismisses all provided notifications so they no longer appear in the list.
+   */
+  clearAllNotifications(gymId: string, notificationIds?: string[]) {
+    if (!gymId) return;
+    const clearedIds = getClearedIds(gymId);
+    if (notificationIds && notificationIds.length > 0) {
+      for (const id of notificationIds) {
+        clearedIds.add(id);
+      }
+    }
+    saveClearedIds(gymId, clearedIds);
+    notifyDataChanged();
+  },
+
+  /**
+   * Clears all notifications that have already been marked as read.
+   */
+  clearReadNotifications(gymId: string) {
+    if (!gymId) return;
+    const readIds = getReadIds(gymId);
+    const clearedIds = getClearedIds(gymId);
+    for (const id of readIds) {
+      clearedIds.add(id);
+    }
+    saveClearedIds(gymId, clearedIds);
+    notifyDataChanged();
+  },
+
+  /**
+   * Clears localStorage tracking for testing or restore.
+   */
+  resetCleared(gymId: string) {
+    if (typeof window === 'undefined' || !gymId) return;
+    try {
+      localStorage.removeItem(`gymstack_cleared_notifs_${gymId}`);
+      notifyDataChanged();
+    } catch {}
   },
 };

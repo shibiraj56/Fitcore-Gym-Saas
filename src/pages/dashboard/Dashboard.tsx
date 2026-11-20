@@ -848,36 +848,6 @@ export const Dashboard: React.FC = () => {
           </Card>
         )}
       </div>
-
-      {/* Target Achievement Card - Premium highlight */}
-      {!isTrainer && financials.currentMonthRevenue > 0 && (
-        <Card variant="premium" title="Monthly Target Tracker" subtitle="Progress toward your facility's revenue goal">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="text-center">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Target</p>
-              <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">{formatCurrency(financials.monthlyTarget || 500000)}</p>
-            </div>
-            <div className="text-center">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Achieved</p>
-              <p className="text-2xl font-extrabold text-[var(--success-main)] mt-1">{formatCurrency(financials.currentMonthRevenue)}</p>
-            </div>
-            <div className="text-center">
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Completion</p>
-              <p className="text-2xl font-extrabold text-[var(--brand-primary)] mt-1">
-                {financials.monthlyTarget ? Math.round((financials.currentMonthRevenue / financials.monthlyTarget) * 100) : 0}%
-              </p>
-            </div>
-          </div>
-          <div className="mt-4 h-3 bg-[var(--bg-elevated)] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[var(--brand-primary)] rounded-full transition-all duration-500 ease-out"
-              style={{
-                width: `${financials.monthlyTarget ? Math.min(100, (financials.currentMonthRevenue / financials.monthlyTarget) * 100) : 0}%`,
-              }}
-            />
-          </div>
-        </Card>
-      )}
     </div>
   );
 };

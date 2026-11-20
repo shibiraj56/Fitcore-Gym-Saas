@@ -5,6 +5,8 @@ import { Select } from '../../components/common/Select';
 import { Button } from '../../components/common/Button';
 import { Member, MemberStatus } from '../../types/member';
 import { MembershipPlan } from '../../types/membership';
+import { StaffMember } from '../../types/staff';
+import { staffService } from '../../services/staffService';
 import { calculateEndDate, getTodayDateStr } from '../../utils/formatters';
 import { useAuth } from '../../context/AuthContext';
 
@@ -40,9 +42,25 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const [status, setStatus] = useState<MemberStatus>('active');
   const [activePlanId, setActivePlanId] = useState('');
   const [notes, setNotes] = useState('');
+  const [selectedTrainerOption, setSelectedTrainerOption] = useState('');
+  const [customTrainerName, setCustomTrainerName] = useState('');
+  const [selectedAdmittedByOption, setSelectedAdmittedByOption] = useState('');
+  const [customAdmittedBy, setCustomAdmittedBy] = useState('');
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const { currentGym } = useAuth();
+  const { currentGym, userProfile } = useAuth();
+
+  useEffect(() => {
+    if (isOpen && currentGym?.id) {
+      staffService
+        .getStaff(currentGym.id, userProfile?.role)
+        .then((list) => {
+          setStaffList(list.filter((s) => s.isActive !== false));
+        })
+        .catch(() => {});
+    }
+  }, [isOpen, currentGym?.id, userProfile?.role]);
 
   const handleAutoSuggestId = () => {
     const prefix = currentGym?.memberPrefix ? currentGym.memberPrefix.trim() : 'MEM';
@@ -80,6 +98,31 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       setStatus(member.status);
       setActivePlanId(member.activePlanId || '');
       setNotes(member.notes || '');
+
+      // Assign Trainer & Admission By
+      if (member.admittedBy) {
+        setSelectedAdmittedByOption(member.admittedBy);
+        setCustomAdmittedBy('');
+      } else {
+        const defaultOwner = userProfile?.displayName
+          ? `${userProfile.displayName} (Owner)`
+          : currentGym?.name
+          ? `${currentGym.name} (Owner)`
+          : 'Owner';
+        setSelectedAdmittedByOption(defaultOwner);
+        setCustomAdmittedBy('');
+      }
+
+      if (member.assignedTrainerId) {
+        setSelectedTrainerOption(member.assignedTrainerId);
+        setCustomTrainerName('');
+      } else if (member.assignedTrainerName) {
+        setSelectedTrainerOption('__custom__');
+        setCustomTrainerName(member.assignedTrainerName);
+      } else {
+        setSelectedTrainerOption('');
+        setCustomTrainerName('');
+      }
     } else {
       setMemberNumber('');
       setJoinDate(todayStr);
@@ -96,9 +139,20 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
       setStatus('active');
       setActivePlanId(plans[0]?.id || '');
       setNotes('');
+
+      // New member default: prefill admittedBy dropdown with Owner name
+      const defaultOwner = userProfile?.displayName
+        ? `${userProfile.displayName} (Owner)`
+        : currentGym?.name
+        ? `${currentGym.name} (Owner)`
+        : 'Owner';
+      setSelectedAdmittedByOption(defaultOwner);
+      setCustomAdmittedBy('');
+      setSelectedTrainerOption('');
+      setCustomTrainerName('');
     }
     setErrors({});
-  }, [member, plans, isOpen]);
+  }, [member, plans, isOpen, userProfile, currentGym]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,6 +248,39 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
         };
       }
 
+      let finalTrainerName = '';
+      let finalTrainerId = '';
+      if (selectedTrainerOption === '__custom__') {
+        finalTrainerName = customTrainerName.trim();
+      } else if (selectedTrainerOption) {
+        const matchedStaff = staffList.find((s) => s.id === selectedTrainerOption);
+        finalTrainerName = matchedStaff ? matchedStaff.fullName : selectedTrainerOption;
+        finalTrainerId = matchedStaff ? matchedStaff.id : '';
+      }
+
+      if (finalTrainerName) {
+        memberPayload.assignedTrainerName = finalTrainerName;
+        if (finalTrainerId) {
+          memberPayload.assignedTrainerId = finalTrainerId;
+        }
+      } else {
+        memberPayload.assignedTrainerName = '';
+        memberPayload.assignedTrainerId = '';
+      }
+
+      let finalAdmittedBy = '';
+      if (selectedAdmittedByOption === '__custom__') {
+        finalAdmittedBy = customAdmittedBy.trim();
+      } else if (selectedAdmittedByOption) {
+        finalAdmittedBy = selectedAdmittedByOption.trim();
+      }
+
+      if (finalAdmittedBy) {
+        memberPayload.admittedBy = finalAdmittedBy;
+      } else {
+        memberPayload.admittedBy = '';
+      }
+
       await onSave(memberPayload);
       onClose();
     } catch (err: any) {
@@ -213,6 +300,55 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
   const planOptions = [
     { label: 'None / Trial', value: '' },
     ...plans.map((p) => ({ label: `${p.name} (${p.durationDays} days - ₹${p.price})`, value: p.id })),
+  ];
+
+  const trainers = staffList.filter(
+    (s) =>
+      s.role === 'trainer' ||
+      s.designation?.toLowerCase().includes('trainer') ||
+      s.designation?.toLowerCase().includes('coach')
+  );
+  const otherStaff = staffList.filter((s) => !trainers.some((t) => t.id === s.id));
+
+  const trainerOptions = [
+    { label: 'None (General Floor Trainer)', value: '' },
+    ...trainers.map((t) => ({
+      label: `${t.fullName} (${t.designation || 'Fitness Trainer'})`,
+      value: t.id,
+    })),
+    ...otherStaff.map((s) => ({
+      label: `${s.fullName} (${s.designation || s.role})`,
+      value: s.id,
+    })),
+    { label: '+ Enter Custom Trainer Name...', value: '__custom__' },
+  ];
+
+  const ownerOptionLabel = userProfile?.displayName
+    ? `${userProfile.displayName} (Owner)`
+    : currentGym?.name
+    ? `${currentGym.name} (Owner)`
+    : 'Facility Owner';
+
+  const admittedByOptions = [
+    { label: ownerOptionLabel, value: ownerOptionLabel },
+    ...trainers.map((t) => ({
+      label: `${t.fullName} (Trainer)`,
+      value: `${t.fullName} (Trainer)`,
+    })),
+    ...otherStaff.map((s) => ({
+      label: `${s.fullName} (${s.designation || s.role || 'Staff'})`,
+      value: `${s.fullName} (${s.designation || s.role || 'Staff'})`,
+    })),
+    { label: 'Front Desk / Reception', value: 'Front Desk / Reception' },
+    ...(member?.admittedBy &&
+    member.admittedBy !== ownerOptionLabel &&
+    member.admittedBy !== 'Front Desk / Reception' &&
+    !trainers.some((t) => `${t.fullName} (Trainer)` === member.admittedBy) &&
+    !otherStaff.some((s) => `${s.fullName} (${s.designation || s.role || 'Staff'})` === member.admittedBy) &&
+    member.admittedBy !== '__custom__'
+      ? [{ label: member.admittedBy, value: member.admittedBy }]
+      : []),
+    { label: '+ Enter Custom Staff / Desk Name...', value: '__custom__' },
   ];
 
   return (
@@ -372,10 +508,10 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
           />
         </div>
 
-        {/* Membership Details */}
+        {/* Membership & Staff Assignment */}
         <div className="pt-2 border-t border-[var(--border-primary)]">
           <h4 className="text-xs font-bold text-[var(--brand-primary)] uppercase tracking-wide mb-3">
-            Membership Assignment
+            Membership & Staff Assignment
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select
@@ -396,6 +532,54 @@ export const AddEditMemberModal: React.FC<AddEditMemberModalProps> = ({
                 { label: 'Inactive / Suspended', value: 'inactive' },
               ]}
             />
+
+            <div>
+              <Select
+                label="Assign Trainer"
+                value={selectedTrainerOption}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedTrainerOption(val);
+                }}
+                options={trainerOptions}
+                hint="Assign a dedicated trainer or leave as General Floor Trainer."
+              />
+              {selectedTrainerOption === '__custom__' && (
+                <div className="mt-2">
+                  <Input
+                    label="Custom Trainer Name"
+                    value={customTrainerName}
+                    onChange={(e) => setCustomTrainerName(e.target.value)}
+                    placeholder="e.g. Ramesh Kumar (Coach)"
+                    required
+                  />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <Select
+                label="Admission Done By"
+                value={selectedAdmittedByOption}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedAdmittedByOption(val);
+                }}
+                options={admittedByOptions}
+                hint="Select the owner or trainer/staff who processed this admission."
+              />
+              {selectedAdmittedByOption === '__custom__' && (
+                <div className="mt-2">
+                  <Input
+                    label="Custom Staff / Desk Name"
+                    value={customAdmittedBy}
+                    onChange={(e) => setCustomAdmittedBy(e.target.value)}
+                    placeholder="e.g. Front Desk Manager"
+                    required
+                  />
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

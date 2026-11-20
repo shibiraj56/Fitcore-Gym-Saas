@@ -160,6 +160,23 @@ runTest('MEMBERS', 'MEMBERS-01', 'Member details opens cleanly in MemberDetailMo
   assert(!memberListSrc.includes('<Drawer'), 'MemberList must not render blank Drawer over the MemberDetailModal');
 });
 
+runTest('MEMBERS', 'MEMBERS-02', 'Member registration and details support Assign Trainer and Admission Done By', () => {
+  const modalSrc = fs.readFileSync(path.join(rootDir, 'src/pages/members/AddEditMemberModal.tsx'), 'utf8');
+  const detailSrc = fs.readFileSync(path.join(rootDir, 'src/pages/members/MemberDetailModal.tsx'), 'utf8');
+  const typeSrc = fs.readFileSync(path.join(rootDir, 'src/types/member.ts'), 'utf8');
+
+  assert(modalSrc.includes('Assign Trainer'), 'AddEditMemberModal must render Assign Trainer select');
+  assert(modalSrc.includes('Admission Done By'), 'AddEditMemberModal must render Admission Done By field');
+  assert(modalSrc.includes('assignedTrainerName'), 'AddEditMemberModal must handle assignedTrainerName');
+  assert(modalSrc.includes('admittedBy'), 'AddEditMemberModal must handle admittedBy');
+
+  assert(detailSrc.includes('Assigned Trainer:'), 'MemberDetailModal must display Assigned Trainer');
+  assert(detailSrc.includes('Admitted By:'), 'MemberDetailModal must display Admitted By');
+
+  assert(typeSrc.includes('assignedTrainerName?: string'), 'Member type must declare assignedTrainerName');
+  assert(typeSrc.includes('admittedBy?: string'), 'Member type must declare admittedBy');
+});
+
 // =============================================================================
 // SUITE 4: OPERATING EXPENSES (/expenses)
 // =============================================================================
@@ -292,6 +309,39 @@ runTest('STAFF', 'STAFF-01', 'Staff management is restricted to Owner role and s
   assert(staffSrc.includes('AddEditStaffModal'), 'StaffList must include AddEditStaffModal');
   assert(serviceSrc.includes('addStaff'), 'staffService must implement addStaff');
   assert(serviceSrc.includes('gymId'), 'staffService must enforce gymId partitioning');
+});
+
+// =============================================================================
+// SUITE 11: NOTIFICATION CENTER & DISMISS / CLEAR CONTROLS
+// =============================================================================
+console.log('\n--- SUITE 11: NOTIFICATION CENTER & DISMISS / CLEAR CONTROLS ---');
+
+runTest('NOTIF', 'NOTIF-01', 'appNotificationService supports clearing individual and all notifications', () => {
+  const serviceSrc = fs.readFileSync(path.join(rootDir, 'src/services/appNotificationService.ts'), 'utf8');
+  assert(serviceSrc.includes('clearNotification('), 'appNotificationService must implement clearNotification');
+  assert(serviceSrc.includes('clearAllNotifications('), 'appNotificationService must implement clearAllNotifications');
+  assert(serviceSrc.includes('clearReadNotifications('), 'appNotificationService must implement clearReadNotifications');
+  assert(serviceSrc.includes('clearedIds.has(n.id)'), 'appNotificationService must filter out cleared notifications');
+});
+
+runTest('NOTIF', 'NOTIF-02', 'TopNav renders Clear all button and individual dismiss actions', () => {
+  const topNavSrc = fs.readFileSync(path.join(rootDir, 'src/components/layout/TopNav.tsx'), 'utf8');
+  assert(topNavSrc.includes('handleClearAll'), 'TopNav must handle handleClearAll');
+  assert(topNavSrc.includes('handleClearNotification'), 'TopNav must handle handleClearNotification');
+  assert(topNavSrc.includes('Clear all'), 'TopNav must render Clear all button');
+  assert(topNavSrc.includes('Dismiss notification') || topNavSrc.includes('Clear notification'), 'TopNav must render individual clear action');
+});
+
+// =============================================================================
+// SUITE 12: PAYMENT BILLS & RECEIPT LOGO BRANDING (/payments)
+// =============================================================================
+console.log('\n--- SUITE 12: PAYMENT BILLS & RECEIPT LOGO BRANDING (/payments) ---');
+
+runTest('BILL-LOGO', 'BILL-LOGO-01', 'ReceiptInvoice renders official logo image with graceful fallback and white-label support', () => {
+  const invoiceSrc = fs.readFileSync(path.join(rootDir, 'src/pages/payments/ReceiptInvoice.tsx'), 'utf8');
+  assert(invoiceSrc.includes("src={gym?.logoUrl || '/gymstack-logo.png'}"), 'ReceiptInvoice must render gym logo or fallback logo');
+  assert(invoiceSrc.includes("{gym?.name?.trim() || 'Gym Facility'}"), 'ReceiptInvoice must display gym name');
+  assert(invoiceSrc.includes('onError'), 'ReceiptInvoice must provide graceful logo error fallback');
 });
 
 // =============================================================================

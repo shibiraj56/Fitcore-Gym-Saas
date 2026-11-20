@@ -205,6 +205,18 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
                 <span className="text-[var(--text-muted)]">Joined On:</span>
                 <span className="font-medium text-[var(--text-primary)]">{formatDate(member.joinDate)}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Assigned Trainer:</span>
+                <span className="font-semibold text-[var(--brand-primary)]">
+                  {member.assignedTrainerName || 'General Gym Trainer'}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[var(--text-muted)]">Admitted By:</span>
+                <span className="font-medium text-[var(--text-primary)]">
+                  {member.admittedBy || 'Front Desk / Admin'}
+                </span>
+              </div>
             </div>
 
             {member.emergencyContact && (

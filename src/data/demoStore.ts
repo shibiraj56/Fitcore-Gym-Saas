@@ -69,11 +69,15 @@ class DemoDataStore {
 
   // GYMS
   getGym(gymId: string): Gym | undefined {
+    this.gyms = getStoredItem<Gym[]>('gyms', this.gyms);
     const normalized = gymId.replace(/_/g, '-');
-    return this.gyms.find((g) => g.id === gymId || g.id === normalized);
+    return this.gyms.find(
+      (g) => g.id === gymId || g.id === normalized || (g.name && g.name.toLowerCase() === gymId.toLowerCase())
+    );
   }
 
   getAllGyms(): Gym[] {
+    this.gyms = getStoredItem<Gym[]>('gyms', this.gyms);
     return [...this.gyms];
   }
 
@@ -81,11 +85,45 @@ class DemoDataStore {
     if (operatorRole === 'trainer') {
       throw new Error('403 Forbidden: Trainers are not permitted to update gym settings.');
     }
-    this.gyms = this.gyms.map((g) => (g.id === gymId ? { ...g, ...updates, updatedAt: new Date().toISOString() } : g));
+    this.gyms = getStoredItem<Gym[]>('gyms', this.gyms);
+    const normalized = gymId.replace(/_/g, '-');
+    const existingIndex = this.gyms.findIndex(
+      (g) => g.id === gymId || g.id === normalized || (g.name && g.name.toLowerCase() === gymId.toLowerCase())
+    );
+
+    if (existingIndex >= 0) {
+      this.gyms[existingIndex] = {
+        ...this.gyms[existingIndex],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+    } else {
+      // Upsert new gym record so any gym ID (custom tenant like 'SR Fitness') is never lost or causes a crash
+      const newGym: Gym = {
+        id: gymId,
+        name: updates.name || gymId,
+        code: (updates.code || gymId.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4) || 'GYM').toUpperCase(),
+        address: updates.address || '',
+        city: updates.city || '',
+        state: updates.state || '',
+        pincode: updates.pincode || '',
+        phone: updates.phone || '',
+        email: updates.email || '',
+        currency: updates.currency || 'INR',
+        currencySymbol: updates.currencySymbol || '₹',
+        receiptPrefix: updates.receiptPrefix || 'REC',
+        memberPrefix: updates.memberPrefix || 'MEM',
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        ...updates,
+      };
+      this.gyms.push(newGym);
+    }
+
     setStoredItem('gyms', this.gyms);
     const updated = this.getGym(gymId);
-    if (!updated) throw new Error('Gym not found');
-    return updated;
+    return updated || ({ id: gymId, name: updates.name || gymId, ...updates } as Gym);
   }
 
   // MEMBERS

@@ -110,6 +110,9 @@ export function normalizeMemberPayload<T extends Record<string, any>>(
     'activePlanId',
     'activePlanName',
     'planExpiryDate',
+    'assignedTrainerId',
+    'assignedTrainerName',
+    'admittedBy',
     'whatsappOptOutDate',
   ];
 

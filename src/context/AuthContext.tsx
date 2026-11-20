@@ -42,6 +42,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Activates in-memory/local demo mode with sample records
   const loadDemoUserAndGym = (gymId: string = 'young-fitness', targetProfile?: UserProfile) => {
     const gym = demoStore.getGym(gymId) || DEMO_GYMS[0];
+    try {
+      const storedGymKey = `gymstack_gym_${gym.id}`;
+      const stored = localStorage.getItem(storedGymKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        Object.assign(gym, parsed);
+      }
+    } catch {}
     let profileOverrides: { displayName?: string; phone?: string } = {};
     try {
       const stored = localStorage.getItem(`gymstack_user_profile_demo_${gym.id}`);
@@ -164,6 +172,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           } else {
             const gymData = gymDocSnap.data() as Gym;
             gymData.id = profileData.gymId;
+
+            // Merge local gym overrides (logoUrl, address, name)
+            try {
+              const storedGymKey = `gymstack_gym_${profileData.gymId}`;
+              const stored = localStorage.getItem(storedGymKey);
+              if (stored) {
+                const parsed = JSON.parse(stored);
+                Object.assign(gymData, parsed);
+              }
+            } catch {}
+
             setCurrentGym(gymData);
           }
         } catch (err: unknown) {
@@ -377,13 +396,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
         if (currentGym) {
-          const gymRef = doc(db, 'gyms', currentGym.id);
-          const snap = await getDoc(gymRef);
-          if (snap.exists()) {
-            const gymData = snap.data() as Gym;
-            gymData.id = currentGym.id;
-            setCurrentGym(gymData);
-          }
+          let gymData: Gym = currentGym;
+          try {
+            const gymRef = doc(db, 'gyms', currentGym.id);
+            const snap = await getDoc(gymRef);
+            if (snap.exists()) {
+              gymData = { ...snap.data(), id: currentGym.id } as Gym;
+            }
+          } catch {}
+
+          try {
+            const storedGymKey = `gymstack_gym_${currentGym.id}`;
+            const stored = localStorage.getItem(storedGymKey);
+            if (stored) {
+              const parsed = JSON.parse(stored);
+              gymData = { ...gymData, ...parsed };
+            }
+          } catch {}
+          setCurrentGym({ ...gymData });
         }
       } catch (err) {
         console.error('Failed to reload user profile or gym settings:', err);

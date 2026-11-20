@@ -23,6 +23,9 @@ export interface Member {
   activePlanId?: string;
   activePlanName?: string;
   planExpiryDate?: string; // YYYY-MM-DD
+  assignedTrainerId?: string;
+  assignedTrainerName?: string;
+  admittedBy?: string;
   notes?: string;
   whatsappOptOut?: boolean;
   whatsappOptOutDate?: string;

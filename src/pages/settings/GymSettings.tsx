@@ -25,7 +25,8 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { demoStore } from '../../data/demoStore';
 import { db, isFirebaseConfigured } from '../../config/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc, setDoc } from 'firebase/firestore';
+import { sanitizeFirestoreData } from '../../utils/firestoreSanitizer';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
 import { Card } from '../../components/common/Card';
@@ -77,15 +78,15 @@ export const GymSettings: React.FC = () => {
 
   useEffect(() => {
     if (currentGym) {
-      setName(currentGym.name);
+      setName(currentGym.name || '');
       setTagline(currentGym.tagline || '');
       setLogoUrl(currentGym.logoUrl || '');
-      setAddress(currentGym.address);
-      setCity(currentGym.city);
-      setState(currentGym.state);
-      setPincode(currentGym.pincode);
-      setPhone(currentGym.phone);
-      setEmail(currentGym.email);
+      setAddress(currentGym.address || '');
+      setCity(currentGym.city || '');
+      setState(currentGym.state || '');
+      setPincode(currentGym.pincode || '');
+      setPhone(currentGym.phone || '');
+      setEmail(currentGym.email || '');
       setTaxNumber(currentGym.taxNumber || '');
       setReceiptPrefix(currentGym.receiptPrefix || 'REC');
       setMemberPrefix(currentGym.memberPrefix || 'MEM');
@@ -177,37 +178,57 @@ export const GymSettings: React.FC = () => {
 
     setLoading(true);
     try {
-      const payload = {
-        name,
-        tagline,
-        logoUrl: logoUrl.trim(),
-        address,
-        city,
-        state,
-        pincode,
-        phone,
-        email,
-        taxNumber,
-        receiptPrefix,
-        memberPrefix,
+      const payload: Record<string, any> = {
+        name: (name || '').trim(),
+        tagline: (tagline || '').trim(),
+        logoUrl: (logoUrl || '').trim(),
+        address: (address || '').trim(),
+        city: (city || '').trim(),
+        state: (state || '').trim(),
+        pincode: (pincode || '').trim(),
+        phone: (phone || '').trim(),
+        email: (email || '').trim(),
+        taxNumber: (taxNumber || '').trim(),
+        receiptPrefix: (receiptPrefix || 'REC').trim(),
+        memberPrefix: (memberPrefix || 'MEM').trim(),
       };
 
-      if (!isDemoMode && isFirebaseConfigured && db) {
-        const gymRef = doc(db, 'gyms', currentGym.id);
-        await updateDoc(gymRef, { ...payload, updatedAt: new Date().toISOString() });
-      } else {
+      // 1. Update in local demoStore and localStorage for immediate persistence
+      try {
         demoStore.updateGym(currentGym.id, payload);
+      } catch (demoErr) {
+        console.warn('[GymSettings] demoStore.updateGym warning:', demoErr);
+      }
+      try {
+        const storedGymKey = `gymstack_gym_${currentGym.id}`;
+        localStorage.setItem(storedGymKey, JSON.stringify(payload));
+      } catch {}
+
+      // 2. Persist to Firestore if live connection
+      if (isFirebaseConfigured && db) {
+        try {
+          const gymRef = doc(db, 'gyms', currentGym.id);
+          const sanitized = sanitizeFirestoreData({
+            ...payload,
+            updatedAt: new Date().toISOString(),
+          });
+          await setDoc(gymRef, sanitized, { merge: true });
+        } catch (firestoreErr) {
+          console.warn('[GymSettings] Firestore setDoc failed, kept in local storage:', firestoreErr);
+        }
       }
 
       if (waConfig) {
-        await notificationService.saveConfig(currentGym.id, {
-          ...waConfig,
-          testPhoneNumber: testPhoneNumber.trim(),
-        });
+        try {
+          await notificationService.saveConfig(currentGym.id, {
+            ...waConfig,
+            testPhoneNumber: testPhoneNumber.trim(),
+          });
+        } catch {}
       }
 
       await reloadProfile();
-      success('Settings Saved', `${name} business profile, white-label branding, and WhatsApp alerts updated.`);
+      success('Settings Saved', `${name || 'Facility'} business profile, white-label branding, and WhatsApp alerts updated.`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Failed to update gym settings.';
       error('Error', msg);

@@ -22,6 +22,7 @@ import {
   DollarSign,
   UserCheck,
   MessageSquare,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { GymStackIcon, GymStackLogo } from '../common/GymStackLogo';
@@ -106,6 +107,19 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
     setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
   };
 
+  const handleClearAll = (e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const ids = notifications.map((n) => n.id);
+    appNotificationService.clearAllNotifications(gymId, ids);
+    setNotifications([]);
+  };
+
+  const handleClearNotification = (e: React.MouseEvent, notificationId: string) => {
+    e.stopPropagation();
+    appNotificationService.clearNotification(gymId, notificationId);
+    setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+  };
+
   const handleNotificationClick = (item: AppNotificationItem) => {
     appNotificationService.markAsRead(gymId, item.id);
     setNotifications((prev) =>
@@ -182,21 +196,38 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                 <div className="px-4 py-3 border-b border-[#E8EAF1] flex items-center justify-between bg-[#FAFAFC]">
                   <div className="flex items-center gap-2">
                     <h3 className="text-sm font-semibold text-[#171827]">Notifications</h3>
-                    {unreadCount > 0 && (
+                    {unreadCount > 0 ? (
                       <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#F3EEFF] text-[#7C3AED]">
                         {unreadCount} new
                       </span>
+                    ) : notifications.length > 0 ? (
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-medium bg-[#F1F3F9] text-[#667085]">
+                        {notifications.length}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2.5">
+                    {unreadCount > 0 && (
+                      <button
+                        onClick={handleMarkAllRead}
+                        className="text-xs font-medium text-[#7C3AED] hover:underline flex items-center gap-1 cursor-pointer"
+                        title="Mark all as read"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        <span>Mark read</span>
+                      </button>
+                    )}
+                    {notifications.length > 0 && (
+                      <button
+                        onClick={handleClearAll}
+                        className="text-xs font-medium text-[#667085] hover:text-[#EF4444] hover:underline flex items-center gap-1 cursor-pointer transition-colors"
+                        title="Clear all notifications"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Clear all</span>
+                      </button>
                     )}
                   </div>
-                  {unreadCount > 0 && (
-                    <button
-                      onClick={handleMarkAllRead}
-                      className="text-xs font-medium text-[#7C3AED] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <CheckCheck className="w-3.5 h-3.5" />
-                      Mark all read
-                    </button>
-                  )}
                 </div>
                 <div className="max-h-96 overflow-y-auto divide-y divide-[#E8EAF1]">
                   {loadingNotifs && notifications.length === 0 ? (
@@ -230,11 +261,19 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                       }
 
                       return (
-                        <button
+                        <div
                           key={notif.id}
+                          role="button"
+                          tabIndex={0}
                           onClick={() => handleNotificationClick(notif)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleNotificationClick(notif);
+                            }
+                          }}
                           className={clsx(
-                            'w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors cursor-pointer block',
+                            'group relative w-full px-4 py-3 text-left hover:bg-[#F8F9FC] transition-colors cursor-pointer block',
                             notif.unread && 'bg-[#F3EEFF]/40'
                           )}
                         >
@@ -257,9 +296,20 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                                 >
                                   {notif.title}
                                 </p>
-                                {notif.unread && (
-                                  <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED] flex-shrink-0" />
-                                )}
+                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                  {notif.unread && (
+                                    <span className="w-1.5 h-1.5 rounded-full bg-[#7C3AED]" />
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={(e) => handleClearNotification(e, notif.id)}
+                                    className="p-1 rounded text-[#98A2B3] hover:text-[#EF4444] hover:bg-[#FEE2E2]/60 transition-all cursor-pointer opacity-70 group-hover:opacity-100"
+                                    title="Dismiss notification"
+                                    aria-label="Dismiss notification"
+                                  >
+                                    <X className="w-3 h-3" />
+                                  </button>
+                                </div>
                               </div>
                               <p className="text-[11px] text-[#667085] mt-0.5 line-clamp-2 leading-relaxed">
                                 {notif.description}
@@ -267,7 +317,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                               <p className="text-[10px] text-[#98A2B3] mt-1 font-medium">{notif.time}</p>
                             </div>
                           </div>
-                        </button>
+                        </div>
                       );
                     })
                   )}
@@ -475,7 +525,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                 <Mail className="w-4 h-4 text-[#7C3AED]" />
                 <span className="font-medium">Email Support</span>
               </div>
-              <span className="text-[#667085] font-mono">support@gymstack.com</span>
+              <span className="text-[#667085] font-mono">info@srcodelab.space</span>
             </a>
 
             <div className="flex items-center justify-between p-2.5 rounded-lg border border-[#E8EAF1] bg-white text-[#171827]">
@@ -483,7 +533,7 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                 <Phone className="w-4 h-4 text-[#059669]" />
                 <span className="font-medium">Direct Line</span>
               </div>
-              <span className="text-[#667085] font-mono">+91 (800) 496-7822</span>
+              <span className="text-[#667085] font-mono">+91 9787092977</span>
             </div>
           </div>
         </div>
@@ -554,15 +604,28 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
               ))}
             </div>
 
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllRead}
-                className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] flex items-center gap-1 cursor-pointer"
-              >
-                <CheckCheck className="w-3.5 h-3.5" />
-                <span>Mark all read</span>
-              </button>
-            )}
+            <div className="flex items-center gap-3">
+              {unreadCount > 0 && (
+                <button
+                  onClick={handleMarkAllRead}
+                  className="text-xs font-semibold text-[#7C3AED] hover:text-[#6D28D9] flex items-center gap-1 cursor-pointer"
+                  title="Mark all as read"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  <span>Mark all read</span>
+                </button>
+              )}
+              {notifications.length > 0 && (
+                <button
+                  onClick={handleClearAll}
+                  className="text-xs font-semibold text-[#667085] hover:text-[#EF4444] flex items-center gap-1 cursor-pointer transition-colors"
+                  title="Clear all notifications"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Clear all</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Notifications List */}
@@ -703,6 +766,15 @@ export const TopNav: React.FC<TopNavProps> = ({ onToggleMobileMenu }) => {
                             View Expense
                           </Button>
                         )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleClearNotification(e, notif.id)}
+                          className="p-1.5 text-[#98A2B3] hover:text-[#EF4444] hover:bg-[#FEE2E2]/60 rounded-lg transition-colors cursor-pointer"
+                          title="Clear this notification"
+                          aria-label="Clear notification"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
                       </div>
                     </div>
                   );
