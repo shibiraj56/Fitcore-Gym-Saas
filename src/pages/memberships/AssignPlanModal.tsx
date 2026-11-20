@@ -117,7 +117,7 @@ export const AssignPlanModal: React.FC<AssignPlanModalProps> = ({
           paymentMethod,
           status: 'paid',
           transactionReference: `${paymentMethod.toUpperCase()}-TXN-${Date.now().toString().slice(-6)}`,
-          date: startDate,
+          date: getTodayDateStr(),
           recordedBy: userProfile?.displayName || 'Reception',
           notes: `Membership renewal for ${selectedPlan.name}`,
         });

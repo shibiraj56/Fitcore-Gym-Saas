@@ -4,19 +4,35 @@ import { db, isFirebaseConfigured } from '../config/firebase';
 import { isDemoSessionActive } from '../utils/demoMode';
 import { collection, getDocs, addDoc, doc, getDoc } from 'firebase/firestore';
 import { sanitizeFirestoreData, normalizePaymentPayload } from '../utils/firestoreSanitizer';
-import { calculateEndDate } from '../utils/formatters';
+import { calculateEndDate, getTodayDateStr } from '../utils/formatters';
 import { memberService } from './memberService';
 import { membershipService } from './membershipService';
 import { notifyDataChanged } from './appNotificationService';
 
 export const paymentService = {
   async getPayments(gymId: string): Promise<Payment[]> {
+    const todayStr = getTodayDateStr();
+    let rawList: Payment[] = [];
+
     if (!isFirebaseConfigured || !db || isDemoSessionActive()) {
-      return demoStore.getPayments(gymId);
+      rawList = demoStore.getPayments(gymId);
+    } else {
+      const colRef = collection(db, 'gyms', gymId, 'payments');
+      const snap = await getDocs(colRef);
+      rawList = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment));
     }
-    const colRef = collection(db, 'gyms', gymId, 'payments');
-    const snap = await getDocs(colRef);
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Payment));
+
+    // Automatically correct payments whose date was mistakenly set in the future during plan renewals
+    return rawList.map((p) => {
+      if (p.date && p.date > todayStr) {
+        const validDate = p.createdAt ? p.createdAt.split('T')[0] : todayStr;
+        return {
+          ...p,
+          date: validDate <= todayStr ? validDate : todayStr,
+        };
+      }
+      return p;
+    });
   },
 
   async recordPayment(

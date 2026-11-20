@@ -485,7 +485,33 @@ class DemoDataStore {
 
   // PAYMENTS
   getPayments(gymId: string): Payment[] {
-    return this.payments.filter((p) => p.gymId === gymId);
+    this.payments = getStoredItem('payments', this.payments);
+    const todayStr = getTodayDateStr();
+    let hasCorrections = false;
+
+    // Sanitize any existing payment records where date was incorrectly set in the future
+    const normalizedList = this.payments.map((p) => {
+      if (p.date && p.date > todayStr) {
+        hasCorrections = true;
+        const validDate = p.createdAt ? p.createdAt.split('T')[0] : todayStr;
+        return {
+          ...p,
+          date: validDate <= todayStr ? validDate : todayStr,
+        };
+      }
+      return p;
+    });
+
+    if (hasCorrections) {
+      this.payments = normalizedList;
+      setStoredItem('payments', this.payments);
+    }
+
+    const norm = gymId.replace(/_/g, '-');
+    return this.payments.filter((p) => {
+      const pNorm = (p.gymId || '').replace(/_/g, '-');
+      return p.gymId === gymId || pNorm === norm;
+    });
   }
 
   addPayment(gymId: string, data: Omit<Payment, 'id' | 'gymId' | 'receiptNumber' | 'createdAt'>): Payment {

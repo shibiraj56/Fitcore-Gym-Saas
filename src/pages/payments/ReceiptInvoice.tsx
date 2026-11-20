@@ -60,12 +60,12 @@ export const ReceiptInvoice: React.FC<ReceiptInvoiceProps> = ({
       <div className="fitcore-print-section pb-6 border-b border-slate-200 flex flex-col sm:flex-row items-start justify-between gap-6">
         {/* Gym / Facility Identity */}
         <div className="min-w-0 flex-1">
-          {/* Gym / Brand Logo */}
-          <div className="mb-3">
+          {/* Gym Brand Lockup: Logo and Gym Name side by side */}
+          <div className="flex items-center gap-4 sm:gap-5 mb-3">
             <img
               src={gym?.logoUrl || '/gymstack-logo.png'}
               alt={gym?.name || 'Facility Logo'}
-              className="h-14 max-h-14 w-auto max-w-[200px] object-contain rounded-lg"
+              className="h-20 sm:h-24 max-h-24 w-auto max-w-[240px] sm:max-w-[280px] object-contain rounded-xl flex-shrink-0"
               onError={(e) => {
                 const target = e.currentTarget as HTMLImageElement;
                 if (!target.src.endsWith('/gymstack-logo.png')) {
@@ -73,17 +73,17 @@ export const ReceiptInvoice: React.FC<ReceiptInvoiceProps> = ({
                 }
               }}
             />
+            <div className="min-w-0">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+                {gym?.name?.trim() || 'Gym Facility'}
+              </h2>
+              {gym?.tagline?.trim() && (
+                <p className="text-xs sm:text-sm text-slate-500 font-medium italic mt-0.5">
+                  {gym.tagline.trim()}
+                </p>
+              )}
+            </div>
           </div>
-
-          <h2 className="text-2xl font-black text-slate-900 tracking-tight">
-            {gym?.name?.trim() || 'Gym Facility'}
-          </h2>
-
-          {gym?.tagline?.trim() && (
-            <p className="text-xs text-slate-500 font-medium italic mt-0.5">
-              {gym.tagline.trim()}
-            </p>
-          )}
 
           {fullAddress && (
             <p className="text-xs text-slate-600 mt-2 flex items-center gap-1.5">

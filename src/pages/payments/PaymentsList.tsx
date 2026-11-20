@@ -3,9 +3,12 @@ import { Receipt, Plus, Search, Printer, CreditCard, Filter, MessageSquare, Doll
 import { useAuth } from '../../context/AuthContext';
 import { paymentService } from '../../services/paymentService';
 import { memberService } from '../../services/memberService';
+import { membershipService } from '../../services/membershipService';
 import { notificationService } from '../../services/notificationService';
+import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
 import { Payment } from '../../types/finance';
 import { Member } from '../../types/member';
+import { MemberMembership } from '../../types/membership';
 import { Table, Column } from '../../components/common/Table';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -22,6 +25,7 @@ export const PaymentsList: React.FC = () => {
 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
+  const [memberships, setMemberships] = useState<MemberMembership[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -36,12 +40,14 @@ export const PaymentsList: React.FC = () => {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [pList, mList] = await Promise.all([
+      const [pList, mList, mbrList] = await Promise.all([
         paymentService.getPayments(gymId),
         memberService.getMembers(gymId),
+        membershipService.getMemberships(gymId),
       ]);
       setPayments(pList);
       setMembers(mList);
+      setMemberships(mbrList);
     } catch (err) {
       console.error(err);
     } finally {
@@ -51,6 +57,15 @@ export const PaymentsList: React.FC = () => {
 
   useEffect(() => {
     fetchData();
+
+    // Listen to data mutations so payments, check-ins, and collections refresh dynamically
+    const handleDataChanged = () => {
+      fetchData();
+    };
+    window.addEventListener(NOTIFICATION_EVENT, handleDataChanged);
+    return () => {
+      window.removeEventListener(NOTIFICATION_EVENT, handleDataChanged);
+    };
   }, [gymId]);
 
   const handleRecordPayment = async (data: any) => {
@@ -157,13 +172,27 @@ export const PaymentsList: React.FC = () => {
 
   const totalCollected = payments.reduce((sum, p) => (p.status === 'paid' ? sum + p.amount : sum), 0);
   const thisMonthCollected = payments
-    .filter(p => {
+    .filter((p) => {
+      if (p.status !== 'paid') return false;
       const payDate = new Date(p.date);
       const now = new Date();
       return payDate.getMonth() === now.getMonth() && payDate.getFullYear() === now.getFullYear();
     })
     .reduce((sum, p) => sum + p.amount, 0);
-  const pendingCount = payments.filter(p => p.status !== 'paid').length;
+
+  // Compute pending dues from unpaid/partial memberships and pending transactions
+  const pendingMembershipDues = memberships
+    .filter((m) => m.paymentStatus !== 'paid' && m.status !== 'cancelled')
+    .reduce((sum, m) => sum + Math.max(0, m.price - (m.paidAmount || 0)), 0);
+
+  const pendingPaymentDues = payments
+    .filter((p) => p.status === 'pending')
+    .reduce((sum, p) => sum + p.amount, 0);
+
+  const totalPendingDues = pendingMembershipDues + pendingPaymentDues;
+  const pendingCount =
+    memberships.filter((m) => m.paymentStatus !== 'paid' && m.status !== 'cancelled').length +
+    payments.filter((p) => p.status === 'pending').length;
 
   const filteredPayments = payments.filter((p) => {
     if (statusFilter !== 'all' && p.status !== statusFilter) return false;
@@ -297,8 +326,17 @@ export const PaymentsList: React.FC = () => {
         <Card className="p-4" variant="default">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Pending</p>
-              <p className="text-2xl font-extrabold text-[var(--warning-main)] mt-1">{pendingCount}</p>
+              <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Pending Dues</p>
+              <p className="text-2xl font-extrabold text-[var(--warning-main)] mt-1">{formatCurrency(totalPendingDues)}</p>
+              {pendingCount > 0 ? (
+                <p className="text-[10px] text-[var(--warning-main)] mt-0.5 font-medium">
+                  {pendingCount} unpaid {pendingCount === 1 ? 'subscription' : 'subscriptions'}
+                </p>
+              ) : (
+                <p className="text-[10px] text-[var(--success-main)] mt-0.5 font-medium">
+                  All accounts settled
+                </p>
+              )}
             </div>
             <AlertTriangle className="w-8 h-8 text-[var(--warning-main)]/30" />
           </div>
