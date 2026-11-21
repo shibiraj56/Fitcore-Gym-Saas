@@ -81,6 +81,33 @@ export function getDaysUntilExpiry(expiryDateString?: string): number | null {
 }
 
 /**
+ * Maps an internal membership or subscription status to its user-facing UI label.
+ * Specifically presents 'superseded' as 'Replaced' while maintaining 'Active', 'Renewed', 'Expired', 'Pending', etc.
+ */
+export function formatSubscriptionStatus(status?: string): string {
+  if (!status) return '—';
+  const clean = status.trim().toLowerCase();
+  switch (clean) {
+    case 'superseded':
+      return 'Replaced';
+    case 'active':
+      return 'Active';
+    case 'renewed':
+      return 'Renewed';
+    case 'expired':
+      return 'Expired';
+    case 'expiring':
+      return 'Expiring';
+    case 'pending':
+      return 'Pending';
+    case 'cancelled':
+      return 'Cancelled';
+    default:
+      return status.charAt(0).toUpperCase() + status.slice(1);
+  }
+}
+
+/**
  * Normalizes a phone number for WhatsApp universal links (wa.me) and E.164 formats without '+'.
  * Automatically handles Indian 10-digit mobile numbers by prepending country code 91.
  */

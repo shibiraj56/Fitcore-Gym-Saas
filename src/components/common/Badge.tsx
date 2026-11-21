@@ -16,7 +16,8 @@ export type BadgeVariant =
   | 'cancelled'
   | 'refunded'
   | 'renewed'
-  | 'superseded';
+  | 'superseded'
+  | 'replaced';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
@@ -40,6 +41,7 @@ const variantStyles: Record<BadgeVariant, string> = {
   refunded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
   renewed: 'bg-[#F3EEFF] text-[#6D28D9] border-[#DDD6FE]',
   superseded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
+  replaced: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
 };
 
 const sizeStyles = {
@@ -63,6 +65,7 @@ const dotColors: Record<BadgeVariant, string> = {
   refunded: 'bg-[#98A2B3]',
   renewed: 'bg-[#7C3AED]',
   superseded: 'bg-[#98A2B3]',
+  replaced: 'bg-[#98A2B3]',
 };
 
 export const Badge: React.FC<BadgeProps> = ({
@@ -73,11 +76,17 @@ export const Badge: React.FC<BadgeProps> = ({
   className = '',
   ...props
 }) => {
+  // Present superseded status as 'Replaced' in UI per design specifications
+  const displayChildren =
+    typeof children === 'string' && children.trim().toLowerCase() === 'superseded'
+      ? 'Replaced'
+      : children;
+
   return (
     <span
       className={clsx(
         'inline-flex items-center font-semibold border rounded-full transition-colors',
-        variantStyles[variant],
+        variantStyles[variant] || variantStyles.neutral,
         sizeStyles[size],
         className
       )}
@@ -85,18 +94,27 @@ export const Badge: React.FC<BadgeProps> = ({
     >
       {dot && (
         <span
-          className={clsx('w-1.5 h-1.5 rounded-full flex-shrink-0', dotColors[variant])}
+          className={clsx('w-1.5 h-1.5 rounded-full flex-shrink-0', dotColors[variant] || dotColors.neutral)}
           aria-hidden="true"
         />
       )}
-      {children}
+      {displayChildren}
     </span>
   );
 };
 
 // Status Pill - larger badge for table status columns
 export interface StatusPillProps extends React.HTMLAttributes<HTMLSpanElement> {
-  status: 'active' | 'inactive' | 'paid' | 'pending' | 'expired' | 'expiring' | 'expired';
+  status:
+    | 'active'
+    | 'inactive'
+    | 'paid'
+    | 'pending'
+    | 'expired'
+    | 'expiring'
+    | 'renewed'
+    | 'superseded'
+    | 'replaced';
   size?: 'sm' | 'md';
 }
 
@@ -107,9 +125,13 @@ export const StatusPill: React.FC<StatusPillProps> = ({
   children,
   ...props
 }) => {
-  const label = children || status.charAt(0).toUpperCase() + status.slice(1);
+  const label =
+    children ||
+    (status === 'superseded'
+      ? 'Replaced'
+      : status.charAt(0).toUpperCase() + status.slice(1));
   return (
-    <Badge variant={status} size={size} className={className} {...props}>
+    <Badge variant={status as any} size={size} className={className} {...props}>
       {label}
     </Badge>
   );

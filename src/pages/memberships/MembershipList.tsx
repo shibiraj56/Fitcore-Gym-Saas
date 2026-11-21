@@ -13,7 +13,7 @@ import { Card } from '../../components/common/Card';
 import { AssignPlanModal } from './AssignPlanModal';
 import { CollectPaymentModal } from './CollectPaymentModal';
 import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
-import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/formatters';
+import { formatCurrency, formatDate, getDaysUntilExpiry, formatSubscriptionStatus } from '../../utils/formatters';
 import { clsx } from 'clsx';
 
 export const MembershipList: React.FC = () => {
@@ -85,7 +85,9 @@ export const MembershipList: React.FC = () => {
       const matchName = m.memberName.toLowerCase().includes(q);
       const matchNumber = m.memberNumber.toLowerCase().includes(q);
       const matchPlan = m.planName.toLowerCase().includes(q);
-      if (!matchName && !matchNumber && !matchPlan) return false;
+      const matchStatus = (m.status || '').toLowerCase().includes(q);
+      const matchDisplay = formatSubscriptionStatus(m.status).toLowerCase().includes(q);
+      if (!matchName && !matchNumber && !matchPlan && !matchStatus && !matchDisplay) return false;
     }
     return true;
   });
@@ -176,9 +178,11 @@ export const MembershipList: React.FC = () => {
             ? 'expiring'
             : (m.status || 'active');
 
+        const statusLabel = formatSubscriptionStatus(displayStatus);
+
         return (
           <div className="flex items-center gap-1.5">
-            <Badge variant={displayStatus}>{displayStatus}</Badge>
+            <Badge variant={displayStatus}>{statusLabel}</Badge>
             {isExpiring && days !== null && m.status !== 'renewed' && m.status !== 'superseded' && (
               <span className="text-[10px] text-[var(--warning-main)] font-semibold">({days}d)</span>
             )}

@@ -448,8 +448,12 @@ export const Dashboard: React.FC = () => {
           title="Active Memberships"
           value={memberCounts.activeTotal}
           icon={<CreditCard className="w-5 h-5 text-[#10B981]" />}
-          badge={`${memberCounts.activePercentage}% Active`}
-          comparison="valid passes in system"
+          badge={
+            memberCounts.activePercentage === 100 && memberCounts.total > 0
+              ? 'All Active'
+              : `${memberCounts.activePercentage}% Active`
+          }
+          comparison="Memberships currently in effect"
           animate
         />
 
