@@ -148,14 +148,14 @@ export const Login: React.FC = () => {
       {/* =========================================================================
           LEFT SECTION (DESKTOP) / TOP HERO SECTION (MOBILE & TABLET): BRANDING & HERO
           Desktop: 55% width (col-span-7) viewport-fitted gym athlete hero
-          Mobile & Tablet: Vertical stacked hero banner with smooth purple gradient
+          Mobile & Tablet: Vertical stacked hero banner with 30-35% viewport height
       ========================================================================= */}
-      <div className="relative w-full lg:col-span-7 bg-[#090611] flex flex-col justify-between overflow-hidden min-h-[260px] sm:min-h-[300px] lg:h-full p-6 sm:p-8 lg:p-10 xl:p-12">
+      <div className="relative w-full lg:col-span-7 bg-[#090611] flex flex-col justify-between overflow-hidden h-[32vh] min-h-[220px] max-h-[280px] sm:h-[35vh] sm:min-h-[260px] lg:h-full lg:min-h-0 lg:max-h-none p-4 sm:p-6 lg:p-10 xl:p-12">
         {/* Background Fitness Athlete Photograph */}
         <img
           src="/gym-hero.jpg"
           alt="GymStack Male and Female Fitness Athletes Workout"
-          className="absolute inset-0 w-full h-full object-cover object-[75%_center] lg:object-[70%_center] filter contrast-105 brightness-95 transform scale-100 lg:scale-[1.01] transition-transform duration-700"
+          className="absolute inset-0 w-full h-full object-cover object-[72%_25%] sm:object-[72%_center] lg:object-[70%_center] filter contrast-105 brightness-95 transform scale-100 lg:scale-[1.01] transition-transform duration-700"
           loading="eager"
         />
 
@@ -168,13 +168,20 @@ export const Login: React.FC = () => {
 
         {/* Top-Left Branding Header */}
         <div className="relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <GymStackLogo
+              variant="full"
+              size="sm"
+              layout="horizontal"
+              inverted={true}
+              className="items-start drop-shadow-[0_4px_16px_rgba(124,58,237,0.35)] lg:hidden"
+            />
             <GymStackLogo
               variant="full"
               size="md"
               layout="horizontal"
               inverted={true}
-              className="items-start drop-shadow-[0_4px_16px_rgba(124,58,237,0.35)]"
+              className="items-start drop-shadow-[0_4px_16px_rgba(124,58,237,0.35)] hidden lg:inline-flex"
             />
           </div>
           {/* Subtle live indicator for desktop */}
@@ -185,8 +192,17 @@ export const Login: React.FC = () => {
         </div>
 
         {/* Center / Bottom Hero Messaging - Compact Spacing */}
-        <div className="relative z-10 my-auto py-4 sm:py-6 lg:py-2 max-w-xl">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-[44px] font-extrabold text-white tracking-tight leading-[1.08]">
+        <div className="relative z-10 my-auto py-1 sm:py-3 lg:py-2 max-w-xl">
+          {/* Mobile & Tablet Hero Headline (<1024px) */}
+          <h1 className="lg:hidden text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-[1.12]">
+            Your Gym.{' '}
+            <span className="bg-gradient-to-r from-[#C084FC] via-[#A855F7] to-[#DDD6FE] bg-clip-text text-transparent filter drop-shadow-[0_2px_12px_rgba(168,85,247,0.3)]">
+              Your Business.
+            </span>
+          </h1>
+
+          {/* Desktop Hero Headline (≥1024px) */}
+          <h1 className="hidden lg:block text-4xl xl:text-[44px] font-extrabold text-white tracking-tight leading-[1.08]">
             Your Gym.<br />
             Your Business.<br />
             <span className="bg-gradient-to-r from-[#C084FC] via-[#A855F7] to-[#DDD6FE] bg-clip-text text-transparent filter drop-shadow-[0_2px_12px_rgba(168,85,247,0.3)]">
@@ -194,31 +210,44 @@ export const Login: React.FC = () => {
             </span>
           </h1>
 
-          <p className="mt-2.5 sm:mt-3 text-xs sm:text-sm text-[#E2E8F0] leading-relaxed max-w-lg font-normal drop-shadow-xs">
-            Manage memberships, track attendance, streamline payments and grow your fitness business — all in one place.
+          {/* Responsive Hero Description */}
+          <p className="mt-1 sm:mt-2.5 text-[11px] sm:text-xs lg:text-sm text-[#E2E8F0] leading-snug sm:leading-relaxed max-w-lg font-normal drop-shadow-xs">
+            <span className="lg:hidden">Manage members. Track attendance. Grow your gym.</span>
+            <span className="hidden lg:inline">
+              Manage memberships, track attendance, streamline payments and grow your fitness business — all in one place.
+            </span>
           </p>
 
           {/* Feature Highlights with Lucide Icons with Purple Accents */}
-          <div className="mt-4 sm:mt-5 flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-xs font-semibold shadow-xs">
-              <div className="w-5 h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
-                <Users className="w-3 h-3" />
+          <div className="mt-2 sm:mt-3 lg:mt-5 flex flex-wrap items-center gap-1.5 sm:gap-2 lg:gap-2.5">
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-2.5 sm:py-1 lg:px-3 lg:py-1.5 rounded-lg sm:rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-[10px] sm:text-xs font-semibold shadow-xs">
+              <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
+                <Users className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               </div>
-              <span>Manage Members</span>
+              <span>
+                <span className="lg:hidden">Members</span>
+                <span className="hidden lg:inline">Manage Members</span>
+              </span>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-xs font-semibold shadow-xs">
-              <div className="w-5 h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
-                <CalendarCheck className="w-3 h-3" />
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-2.5 sm:py-1 lg:px-3 lg:py-1.5 rounded-lg sm:rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-[10px] sm:text-xs font-semibold shadow-xs">
+              <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
+                <CalendarCheck className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               </div>
-              <span>Track Attendance</span>
+              <span>
+                <span className="lg:hidden">Attendance</span>
+                <span className="hidden lg:inline">Track Attendance</span>
+              </span>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-xs font-semibold shadow-xs">
-              <div className="w-5 h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
-                <TrendingUp className="w-3 h-3" />
+            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-2 py-0.5 sm:px-2.5 sm:py-1 lg:px-3 lg:py-1.5 rounded-lg sm:rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-white text-[10px] sm:text-xs font-semibold shadow-xs">
+              <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-md bg-[#7C3AED]/50 flex items-center justify-center text-[#E9D5FF]">
+                <TrendingUp className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
               </div>
-              <span>Grow Your Business</span>
+              <span>
+                <span className="lg:hidden">Growth</span>
+                <span className="hidden lg:inline">Grow Your Business</span>
+              </span>
             </div>
           </div>
         </div>
@@ -235,21 +264,29 @@ export const Login: React.FC = () => {
           Desktop: 45% width (col-span-5) with centered compact card (fits in 100vh)
           Mobile: Elevated card sliding over hero with rounded-t-3xl
       ========================================================================= */}
-      <div className="relative w-full lg:col-span-5 flex-1 lg:h-full flex flex-col justify-between items-center p-4 sm:p-6 lg:p-6 xl:p-8 bg-[#F8F7FC] -mt-6 sm:-mt-8 lg:mt-0 rounded-t-3xl lg:rounded-none z-20 shadow-[0_-12px_30px_rgba(0,0,0,0.12)] lg:shadow-none min-h-0 overflow-y-auto">
+      <div className="relative w-full lg:col-span-5 flex-1 lg:h-full flex flex-col justify-between items-center px-3.5 py-4 sm:p-6 lg:p-6 xl:p-8 bg-[#F8F7FC] -mt-6 sm:-mt-8 lg:mt-0 rounded-t-3xl lg:rounded-none z-20 shadow-[0_-12px_30px_rgba(0,0,0,0.12)] lg:shadow-none min-h-0 overflow-y-auto">
         {/* Subtle Ambient Background Lighting for Auth Area */}
         <div className="absolute top-1/4 right-1/4 w-[300px] h-[300px] bg-[#7C3AED]/5 blur-[90px] rounded-full pointer-events-none" />
         <div className="absolute bottom-10 left-10 w-[200px] h-[200px] bg-[#A855F7]/5 blur-[70px] rounded-full pointer-events-none" />
 
-        <div className="w-full max-w-[440px] sm:max-w-[460px] my-auto py-2 sm:py-4">
+        <div className="w-full max-w-[420px] sm:max-w-[460px] my-auto py-1 sm:py-3">
           {/* Top Brand Logo with Tagline (Right section header) */}
-          <div className="text-center mb-3 sm:mb-4">
+          <div className="text-center mb-2.5 sm:mb-4">
+            <GymStackLogo
+              variant="full"
+              size="sm"
+              layout="vertical"
+              inverted={false}
+              showTagline={true}
+              className="drop-shadow-xs mx-auto lg:hidden"
+            />
             <GymStackLogo
               variant="full"
               size="md"
               layout="vertical"
               inverted={false}
               showTagline={true}
-              className="drop-shadow-xs mx-auto"
+              className="drop-shadow-xs mx-auto hidden lg:inline-flex"
             />
             {/* Hidden metadata for test and SEO accessibility */}
             <h1 className="sr-only">GymStack — Gym Management Platform</h1>
@@ -265,13 +302,19 @@ export const Login: React.FC = () => {
           {/* Authentication Card - Compact Padding & Proportions */}
           <Card
             variant="elevated"
-            className="p-5 sm:p-6 lg:p-7 bg-white border border-[#E8EAF1] shadow-[0_10px_30px_rgba(16,24,40,0.06)] rounded-2xl"
+            className="p-4 sm:p-6 lg:p-7 bg-white border border-[#E8EAF1] shadow-[0_10px_30px_rgba(16,24,40,0.06)] rounded-2xl"
           >
             {/* Header Title & Description */}
-            <div className="mb-4 text-center">
-              <h2 className="text-lg sm:text-xl font-bold text-[#171827]">Sign in to your account</h2>
-              <p className="text-[11px] sm:text-xs text-[#667085] mt-1 leading-relaxed">
-                Sign in with your email and password to access your gym workspace.
+            <div className="mb-3 sm:mb-4 text-center">
+              <h2 className="text-base sm:text-xl font-bold text-[#171827]">
+                <span className="lg:hidden">Sign in</span>
+                <span className="hidden lg:inline">Sign in to your account</span>
+              </h2>
+              <p className="text-[11px] sm:text-xs text-[#667085] mt-0.5 sm:mt-1 leading-relaxed">
+                <span className="lg:hidden">Access your gym workspace.</span>
+                <span className="hidden lg:inline">
+                  Sign in with your email and password to access your gym workspace.
+                </span>
               </p>
             </div>
 
@@ -349,13 +392,13 @@ export const Login: React.FC = () => {
           </Card>
 
           {/* Footer: Multi-Tenant Architecture, Company Attribution & Version */}
-          <div className="mt-3 sm:mt-4 text-center space-y-1.5 pb-safe">
-            <div className="text-[11px] text-[#667085] flex items-center justify-center gap-1 flex-wrap">
+          <div className="mt-2.5 sm:mt-3 text-center space-y-1 pb-safe">
+            <div className="text-[10px] sm:text-[11px] text-[#667085] flex items-center justify-center gap-1 flex-wrap">
               <ShieldCheck className="w-3.5 h-3.5 text-[#7C3AED] flex-shrink-0" />
               <span>Enterprise Multi-Tenant Security • Strict Tenant Data Partitioning</span>
             </div>
 
-            <p className="text-[10px] text-[#667085]">
+            <p className="text-[9px] sm:text-[10px] text-[#667085]">
               Powered by <strong className="font-semibold text-[#171827]">SR CODE LABS</strong> • Commercial Gym Management Platform
             </p>
 

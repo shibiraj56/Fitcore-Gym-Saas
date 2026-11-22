@@ -158,6 +158,26 @@ runTest('11. Login Page Branding: Desktop Left, Desktop Right, and Mobile Hero a
   assert.ok(loginSrc.includes('showTagline={true}'), 'Right branding must include tagline below wordmark');
 });
 
+// Test 12: Mobile-Only Content Optimization (<1024px)
+runTest('12. Mobile-Only Content Optimization: Streamlined concise copy on mobile, full copy on desktop', () => {
+  // Mobile content (<1024px)
+  assert.ok(loginSrc.includes('Manage members. Track attendance. Grow your gym.'), 'Must include concise mobile hero description');
+  assert.ok(loginSrc.includes('>Members</span>'), 'Must include concise "Members" feature label on mobile');
+  assert.ok(loginSrc.includes('>Attendance</span>'), 'Must include concise "Attendance" feature label on mobile');
+  assert.ok(loginSrc.includes('>Growth</span>'), 'Must include concise "Growth" feature label on mobile');
+  assert.ok(loginSrc.includes('>Sign in</span>'), 'Must include concise "Sign in" login heading on mobile');
+  assert.ok(loginSrc.includes('Access your gym workspace.'), 'Must include concise "Access your gym workspace." description on mobile');
+
+  // Desktop content (≥1024px) strictly preserved
+  assert.ok(loginSrc.includes('One Powerful Platform.'), 'Desktop must retain "One Powerful Platform."');
+  assert.ok(loginSrc.includes('Manage memberships, track attendance, streamline payments'), 'Desktop must retain full description');
+  assert.ok(loginSrc.includes('Manage Members'), 'Desktop must retain "Manage Members"');
+  assert.ok(loginSrc.includes('Track Attendance'), 'Desktop must retain "Track Attendance"');
+  assert.ok(loginSrc.includes('Grow Your Business'), 'Desktop must retain "Grow Your Business"');
+  assert.ok(loginSrc.includes('Sign in to your account'), 'Desktop must retain "Sign in to your account"');
+  assert.ok(loginSrc.includes('Sign in with your email and password to access your gym workspace.'), 'Desktop must retain full login description');
+});
+
 console.log('\n----------------------------------------------------------------');
 console.log(`RESULTS: ${passed} Passed, ${failed} Failed`);
 console.log('----------------------------------------------------------------\n');
