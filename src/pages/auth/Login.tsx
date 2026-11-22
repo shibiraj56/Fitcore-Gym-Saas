@@ -5,10 +5,8 @@ import {
   Mail,
   ArrowRight,
   ShieldCheck,
-  Sparkles,
   Eye,
   EyeOff,
-  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { isFirebaseConfigured, auth } from '../../config/firebase';
@@ -28,7 +26,7 @@ const REMEMBER_ME_KEY = 'gymstack_remember_session';
 const SAVED_EMAIL_KEY = 'gymstack_saved_email';
 
 export const Login: React.FC = () => {
-  const { signIn, enterDemoMode, userProfile, currentGym } = useAuth();
+  const { signIn, userProfile, currentGym } = useAuth();
   const { success, error, info } = useToast();
   const navigate = useNavigate();
 
@@ -137,18 +135,9 @@ export const Login: React.FC = () => {
     } else {
       info(
         'Password Reset',
-        'Interactive Demo / Sandbox mode: Live password resets require connected production Firebase Authentication.'
+        'Password reset email dispatch requires connected production Firebase Authentication. Contact your administrator.'
       );
     }
-  };
-
-  const handleExploreDemo = () => {
-    enterDemoMode();
-    success(
-      'Interactive Demo Activated',
-      'Welcome to the GymStack Sandbox! Explore Young Fitness and Young Zone with sample records.'
-    );
-    navigate('/');
   };
 
   return (
@@ -158,7 +147,7 @@ export const Login: React.FC = () => {
       <div className="absolute bottom-0 right-0 w-[400px] h-[300px] bg-[#7C3AED]/5 blur-[100px] rounded-full pointer-events-none translate-x-1/3 translate-y-1/3" />
 
       {/* Brand Header */}
-      <div className="relative sm:mx-auto sm:w-full sm:max-w-md text-center z-10 mb-8">
+      <div className="relative sm:mx-auto sm:w-full sm:max-w-md text-center z-10 mb-6">
         <div className="flex flex-col items-center justify-center">
           <GymStackLogo
             variant="full"
@@ -181,9 +170,9 @@ export const Login: React.FC = () => {
       <div className="relative mt-2 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0 z-10">
         <Card variant="elevated" className="p-8 sm:p-10 bg-white border border-[#E8EAF1] shadow-[0_10px_30px_rgba(16,24,40,0.06)] rounded-2xl">
           {/* Header Title */}
-          <div className="mb-8 text-center">
+          <div className="mb-6 text-center">
             <h2 className="text-xl sm:text-2xl font-bold text-[#171827]">Sign in to your account</h2>
-            <p className="text-xs text-[#667085] mt-2">
+            <p className="text-xs text-[#667085] mt-1.5">
               Sign in with your email and password to access your gym workspace.
             </p>
           </div>
@@ -249,7 +238,7 @@ export const Login: React.FC = () => {
 
             <Button
               type="submit"
-              className="w-full"
+              className="w-full mt-2"
               size="lg"
               isLoading={isLoading}
               rightIcon={<ArrowRight className="w-4 h-4" />}
@@ -257,47 +246,6 @@ export const Login: React.FC = () => {
               Sign In to Workspace
             </Button>
           </form>
-
-          {/* Divider */}
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-[#E8EAF1]" />
-            </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-white px-3 text-[#667085] font-semibold tracking-wider text-[10px]">
-                Or Explore Sandbox
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive Demo Single Premium CTA */}
-          <button
-            type="button"
-            onClick={handleExploreDemo}
-            className="w-full group text-left p-4 rounded-xl border border-[#E8EAF1] hover:border-[#7C3AED]/50 bg-white hover:bg-[#F8F9FC] transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20 shadow-xs"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200 bg-[#F3EEFF] border border-[#7C3AED]/20 text-[#7C3AED] group-hover:bg-[#7C3AED] group-hover:text-white shadow-xs">
-                  <Sparkles className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="block text-sm font-bold text-[#171827] group-hover:text-[#7C3AED] transition-colors">
-                      Interactive Demo (Sample Data)
-                    </span>
-                    <span className="text-[9px] font-mono font-bold bg-[#F3EEFF] text-[#7C3AED] border border-[#7C3AED]/20 px-1.5 py-0.5 rounded">
-                      SANDBOX
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#667085] mt-1 leading-relaxed">
-                    Explore GymStack with pre-loaded mock gyms and simulated records. No live credentials required.
-                  </p>
-                </div>
-              </div>
-              <ArrowRight className="w-4 h-4 text-[#667085] group-hover:text-[#7C3AED] group-hover:translate-x-0.5 transition-all flex-shrink-0 mt-1" />
-            </div>
-          </button>
         </Card>
 
         {/* Security & Multi-tenant Architecture Notice */}

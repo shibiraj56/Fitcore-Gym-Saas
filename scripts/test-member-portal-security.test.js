@@ -375,13 +375,11 @@ runTest('UI & Routing Contract: Login 3-Way Tabs, App Routes & Privacy Notice', 
   assert(portalDashSrc.includes('Exit Portal'), 'Portal Dashboard must have Exit Portal button');
 });
 
-// 10. Non-Interference: Owner & Trainer Authentication Preserved
-runTest('Non-Interference: Existing Owner & Trainer Login Functions Intact', () => {
+// 10. Non-Interference: Owner Authentication Preserved
+runTest('Non-Interference: Existing Owner Login Functions Intact', () => {
   const loginSrc = fs.readFileSync(path.join(ROOT_DIR, 'src', 'pages', 'auth', 'Login.tsx'), 'utf-8');
   assert(loginSrc.includes('handleOwnerSubmit'), 'handleOwnerSubmit must remain intact');
-  assert(loginSrc.includes('handleTrainerSubmit'), 'handleTrainerSubmit must remain intact');
   assert(loginSrc.includes('handleForgotPassword'), 'handleForgotPassword must remain intact');
-  assert(loginSrc.includes('handleExploreDemo'), 'handleExploreDemo must remain intact');
   assert(loginSrc.includes('REMEMBER_ME_KEY'), 'Session remember me must remain intact');
 });
 

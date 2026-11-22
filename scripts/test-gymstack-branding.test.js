@@ -119,9 +119,9 @@ runTest('4. Login Page: Rebranded header, password visibility toggle, and sessio
   // Forgot password
   assert.ok(loginSrc.includes('sendPasswordResetEmail'), 'Must handle password reset via Firebase Auth');
 
-  // Sandbox CTA
-  assert.ok(loginSrc.includes('Interactive Demo (Sample Data)'), 'Must clearly label interactive demo');
-  assert.ok(loginSrc.includes('SANDBOX'), 'Must feature sandbox badge');
+  // Sandbox CTA removed per specification
+  assert.ok(!loginSrc.includes('Interactive Demo'), 'Must remove interactive demo from login');
+  assert.ok(!loginSrc.includes('Or Explore Sandbox'), 'Must remove sandbox divider and heading');
 
   // Company Attribution
   assert.ok(loginSrc.includes('Powered by') && loginSrc.includes('SR CODE LABS'), 'Must include subtle attribution');

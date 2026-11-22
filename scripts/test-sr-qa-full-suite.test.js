@@ -87,6 +87,15 @@ runTest('AUTH', 'AUTH-04', 'RoleRoute protects owner-only modules (Staff, Settin
   assert(appSrc.includes('path="settings"'), 'Settings route must be defined');
 });
 
+runTest('AUTH', 'AUTH-05', 'Sandbox & Interactive Demo entry points completely removed from Login.tsx', () => {
+  const loginSrc = fs.readFileSync(path.join(rootDir, 'src/pages/auth/Login.tsx'), 'utf8');
+  assert(!loginSrc.includes('Or Explore Sandbox'), 'Login must not contain sandbox divider');
+  assert(!loginSrc.includes('Interactive Demo'), 'Login must not contain interactive demo card');
+  assert(!loginSrc.includes('SANDBOX'), 'Login must not contain sandbox badge');
+  assert(!loginSrc.includes('handleExploreDemo'), 'Login must not contain handleExploreDemo');
+  assert(!loginSrc.includes('enterDemoMode'), 'Login must not call enterDemoMode');
+});
+
 // =============================================================================
 // SUITE 2: GLOBAL NAVIGATION & SIDEBAR
 // =============================================================================

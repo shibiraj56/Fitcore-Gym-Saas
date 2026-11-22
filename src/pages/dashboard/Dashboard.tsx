@@ -555,9 +555,14 @@ export const Dashboard: React.FC = () => {
                     tickFormatter={isTrainer ? (val) => `${val}` : (val) => (val >= 1000 ? `₹${Math.round(val / 1000)}k` : `₹${val}`)}
                   />
                   <Tooltip
-                    formatter={(val: number) => [
+                    itemSorter={(item) => (item.dataKey === 'revenue' || item.name === 'Collections' ? -1 : 1)}
+                    formatter={(val: number, name: string) => [
                       isTrainer ? `${val} check-ins` : formatCurrency(val),
-                      isTrainer ? 'Floor Attendance' : 'Collections',
+                      name === 'expenses' || name === 'Expenses'
+                        ? 'Expenses'
+                        : isTrainer
+                        ? 'Floor Attendance'
+                        : 'Collections',
                     ]}
                     contentStyle={{
                       backgroundColor: '#FFFFFF',
@@ -567,13 +572,14 @@ export const Dashboard: React.FC = () => {
                       fontSize: '12px',
                       boxShadow: '0 10px 25px rgba(16, 24, 40, 0.08)',
                     }}
-                    itemStyle={{ color: '#7C3AED', fontWeight: 600 }}
+                    itemStyle={{ fontWeight: 600 }}
                     labelStyle={{ color: '#171827', fontWeight: 700 }}
                   />
                   {!isTrainer && (
                     <Area
                       type="monotone"
                       dataKey="expenses"
+                      name="Expenses"
                       stroke="#EF4444"
                       strokeWidth={2}
                       fillOpacity={1}
@@ -583,6 +589,7 @@ export const Dashboard: React.FC = () => {
                   <Area
                     type="monotone"
                     dataKey={isTrainer ? "attendance" : "revenue"}
+                    name={isTrainer ? "Floor Attendance" : "Collections"}
                     stroke="#7C3AED"
                     strokeWidth={2.5}
                     fillOpacity={1}
