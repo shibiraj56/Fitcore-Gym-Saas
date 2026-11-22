@@ -108,6 +108,7 @@ export interface GymStackLogoProps {
   showSubtitle?: boolean;
   showAttribution?: boolean;
   alt?: string;
+  layout?: 'horizontal' | 'vertical';
 }
 
 const logoHeightMap: Record<string, string> = {
@@ -117,6 +118,15 @@ const logoHeightMap: Record<string, string> = {
   lg: 'h-14 sm:h-16',
   xl: 'h-20 sm:h-24',
   '2xl': 'h-28 sm:h-36',
+};
+
+const fullIconSizeMap: Record<string, { icon: string; text: string; iconProp: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' }> = {
+  xs: { icon: 'h-5 w-5', text: 'text-sm sm:text-base', iconProp: 'xs' },
+  sm: { icon: 'h-7 w-7', text: 'text-base sm:text-lg', iconProp: 'sm' },
+  md: { icon: 'h-8 sm:h-9 w-8 sm:w-9', text: 'text-xl sm:text-2xl', iconProp: 'md' },
+  lg: { icon: 'h-10 sm:h-12 w-10 sm:w-12', text: 'text-2xl sm:text-3xl', iconProp: 'lg' },
+  xl: { icon: 'h-12 sm:h-14 w-12 sm:w-14', text: 'text-3xl sm:text-4xl', iconProp: 'xl' },
+  '2xl': { icon: 'h-16 sm:h-20 w-16 sm:w-20', text: 'text-4xl sm:text-5xl', iconProp: '2xl' },
 };
 
 const wordmarkHeightMap: Record<string, string> = {
@@ -144,6 +154,7 @@ export const GymStackLogo: React.FC<GymStackLogoProps> = ({
   showSubtitle = true,
   showAttribution = false,
   alt = 'GymStack — Gym Management',
+  layout,
 }) => {
   const [fullImgError, setFullImgError] = useState(false);
   const [wordmarkImgError, setWordmarkImgError] = useState(false);
@@ -154,31 +165,97 @@ export const GymStackLogo: React.FC<GymStackLogoProps> = ({
     return <GymStackIcon size={iconSize} className={className} alt={alt} />;
   }
 
-  // 2. Full Neon 3D Logo Variant (e.g. Login page, hero banners, splash screens)
-  if (variant === 'full' && !fullImgError) {
-    const heightClass = logoHeightMap[size] || logoHeightMap.md;
+  // 2. Full Neon 3D Logo Variant with official 3D icon AND complete GymStack wordmark
+  if (variant === 'full') {
+    const resolvedLayout = layout || (showTagline || className.includes('text-center') || className.includes('mx-auto') ? 'vertical' : 'horizontal');
+    const sizeConfig = fullIconSizeMap[size] || fullIconSizeMap.md;
 
+    // Render image or graceful SVG fallback icon
+    const renderIcon = () => (
+      <div className="flex-shrink-0 select-none">
+        {!fullImgError ? (
+          <img
+            src="/gymstack-logo.png"
+            alt={alt}
+            className={`${sizeConfig.icon} object-contain filter drop-shadow-[0_4px_16px_rgba(139,92,246,0.35)] transition-transform duration-200`}
+            onError={() => setFullImgError(true)}
+            loading="eager"
+          />
+        ) : (
+          <GymStackIcon
+            size={sizeConfig.iconProp}
+            variant={inverted ? 'violet' : 'violet'}
+            className="filter drop-shadow-[0_4px_16px_rgba(139,92,246,0.35)]"
+            alt={alt}
+          />
+        )}
+      </div>
+    );
+
+    // Complete GymStack Wordmark with crisp white/charcoal and purple accent
+    const renderWordmark = () => (
+      <span className={`font-black tracking-tight font-sans leading-none ${sizeConfig.text} ${inverted ? 'text-white' : 'text-[#171827]'}`}>
+        Gym<span className={inverted ? 'text-[#A855F7]' : 'text-[#7C3AED]'}>Stack</span>
+      </span>
+    );
+
+    if (resolvedLayout === 'vertical') {
+      return (
+        <div className={`inline-flex flex-col items-center justify-center select-none ${className}`}>
+          {/* Centered Lockup: Official 3D Icon & Complete GymStack Wordmark */}
+          <div className="inline-flex items-center justify-center gap-2.5">
+            {renderIcon()}
+            {renderWordmark()}
+          </div>
+
+          {showSubtitle && !showTagline && (
+            <span className={`font-bold tracking-wider uppercase font-sans text-[9px] sm:text-[10px] leading-tight mt-1 text-center ${inverted ? 'text-white/70' : 'text-[#667085]'}`}>
+              Gym Management
+            </span>
+          )}
+
+          {showTagline && (
+            <p className={`text-xs font-medium italic mt-1.5 tracking-wide text-center ${inverted ? 'text-[#DDD6FE]' : 'text-[#667085]'}`}>
+              Your Gym. Everything Connected.
+            </p>
+          )}
+
+          {showAttribution && (
+            <p className={`text-[10px] mt-1 tracking-tight text-center ${inverted ? 'text-white/50' : 'text-[#667085]'}`}>
+              Powered by <strong className={`font-semibold ${inverted ? 'text-white/80' : 'text-[#7C3AED]'}`}>SR CODE LABS</strong>
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    // Default Horizontal Layout: Icon + (GymStack Wordmark + Subtitle / Tagline)
     return (
-      <div className={`inline-flex flex-col items-center justify-center select-none ${className}`}>
-        <img
-          src="/gymstack-logo.png"
-          alt={alt}
-          className={`${heightClass} w-auto max-w-full object-contain filter drop-shadow-[0_4px_24px_rgba(139,92,246,0.3)] transition-transform duration-200`}
-          onError={() => setFullImgError(true)}
-          loading="eager"
-        />
+      <div className={`inline-flex items-center gap-2.5 sm:gap-3 select-none ${className}`}>
+        {renderIcon()}
+        <div className="flex flex-col text-left min-w-0">
+          <div className="flex items-center">
+            {renderWordmark()}
+          </div>
 
-        {showTagline && (
-          <p className="text-xs text-brand-400 font-medium italic mt-2 tracking-wide text-center">
-            Your Gym. Everything Connected.
-          </p>
-        )}
+          {showSubtitle && (
+            <span className={`font-bold tracking-wider uppercase font-sans text-[9px] sm:text-[10px] leading-tight mt-1 ${inverted ? 'text-white/70' : 'text-[#667085]'}`}>
+              Gym Management
+            </span>
+          )}
 
-        {showAttribution && (
-          <p className="text-[10px] text-navy-400 mt-1 tracking-tight text-center">
-            Powered by <strong className="font-semibold text-brand-300">SR CODE LABS</strong>
-          </p>
-        )}
+          {showTagline && (
+            <span className={`text-xs mt-0.5 font-medium italic ${inverted ? 'text-[#DDD6FE]' : 'text-[#7C3AED]'}`}>
+              Your Gym. Everything Connected.
+            </span>
+          )}
+
+          {showAttribution && (
+            <span className={`text-[9px] mt-0.5 tracking-tight ${inverted ? 'text-white/50' : 'text-[#667085]'}`}>
+              Powered by <strong className={`font-semibold ${inverted ? 'text-white/80' : 'text-[#7C3AED]'}`}>SR CODE LABS</strong>
+            </span>
+          )}
+        </div>
       </div>
     );
   }
