@@ -17,6 +17,7 @@ export interface Gym {
   taxNumber?: string; // GSTIN
   receiptPrefix: string; // e.g. 'REC-YF'
   memberPrefix: string; // e.g. 'YF'
+  timezone?: string; // IANA timezone e.g. 'Asia/Kolkata'
   isActive: boolean;
   createdAt: string;
   updatedAt?: string;

@@ -17,7 +17,9 @@ export type BadgeVariant =
   | 'refunded'
   | 'renewed'
   | 'superseded'
-  | 'replaced';
+  | 'replaced'
+  | 'checked_in'
+  | 'checked_out';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   variant?: BadgeVariant;
@@ -42,6 +44,8 @@ const variantStyles: Record<BadgeVariant, string> = {
   renewed: 'bg-[#F3EEFF] text-[#6D28D9] border-[#DDD6FE]',
   superseded: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
   replaced: 'bg-[#F8F9FC] text-[#667085] border-[#E8EAF1]',
+  checked_in: 'bg-[#ECFDF5] text-[#027A48] border-[#A7F3D0]',
+  checked_out: 'bg-[#F3EEFF] text-[#6D28D9] border-[#DDD6FE]',
 };
 
 const sizeStyles = {
@@ -66,6 +70,8 @@ const dotColors: Record<BadgeVariant, string> = {
   renewed: 'bg-[#7C3AED]',
   superseded: 'bg-[#98A2B3]',
   replaced: 'bg-[#98A2B3]',
+  checked_in: 'bg-[#12B76A]',
+  checked_out: 'bg-[#7C3AED]',
 };
 
 export const Badge: React.FC<BadgeProps> = ({

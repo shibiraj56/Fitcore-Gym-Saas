@@ -149,9 +149,9 @@ export const ReportsPage: React.FC = () => {
       });
     } else if (datasetType === 'attendance') {
       filename = `${currentGym?.code || 'GYM'}_Attendance_Report_${new Date().toISOString().split('T')[0]}.csv`;
-      csvContent = 'Date,Time,MemberName,MemberNumber,Status,CheckedInBy\n';
+      csvContent = 'Date,CheckInTime,CheckOutTime,DurationMinutes,AttendanceStatus,MemberName,MemberNumber,MembershipStatus,CheckedInBy,CheckedOutBy\n';
       attendance.forEach((a) => {
-        csvContent += `${sanitizeCSV(a.date)},${sanitizeCSV(a.checkInTime)},${sanitizeCSV(a.memberName)},${sanitizeCSV(a.memberNumber)},${sanitizeCSV(a.membershipStatus)},${sanitizeCSV(a.checkedInBy || '')}\n`;
+        csvContent += `${sanitizeCSV(a.date)},${sanitizeCSV(a.checkInTime)},${sanitizeCSV(a.checkOutTime || '')},${a.durationMinutes ?? ''},${sanitizeCSV(a.status || 'checked_in')},${sanitizeCSV(a.memberName)},${sanitizeCSV(a.memberNumber)},${sanitizeCSV(a.membershipStatus)},${sanitizeCSV(a.checkedInBy || '')},${sanitizeCSV(a.checkedOutBy || '')}\n`;
       });
     } else {
       filename = `${currentGym?.code || 'GYM'}_Expenses_Report_${new Date().toISOString().split('T')[0]}.csv`;

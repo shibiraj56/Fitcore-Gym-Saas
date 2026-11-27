@@ -164,15 +164,24 @@ service cloud.firestore {
         allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 
-      // 4. Attendance (Append-only check-in logs)
+      // 4. Attendance (Check-in & Check-out session logs)
       match /attendance/{attendanceId} {
         allow read: if isAssignedGym(gymId);
         allow create: if isGymStaff(gymId) &&
           request.resource.data.gymId == gymId &&
           request.resource.data.memberId is string &&
           request.resource.data.date is string &&
-          request.resource.data.checkInTime is string;
-        allow update: if false; // Attendance entry timestamps are immutable
+          request.resource.data.checkInTime is string &&
+          (!('status' in request.resource.data) || request.resource.data.status == 'checked_in');
+        allow update: if isGymStaff(gymId) &&
+          request.resource.data.gymId == resource.data.gymId &&
+          request.resource.data.memberId == resource.data.memberId &&
+          request.resource.data.date == resource.data.date &&
+          request.resource.data.checkInTime == resource.data.checkInTime &&
+          request.resource.data.status == 'checked_out' &&
+          request.resource.data.checkOutTime is string &&
+          !('checkOutTime' in resource.data && resource.data.checkOutTime is string) &&
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['id', 'gymId', 'memberId', 'date', 'checkInTime', 'checkedInBy', 'createdAt']);
         allow delete: if isGymOwner(gymId) || isGymTrainer(gymId);
       }
 

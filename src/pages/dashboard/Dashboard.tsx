@@ -38,7 +38,14 @@ import { paymentService } from '../../services/paymentService';
 import { expenseService } from '../../services/expenseService';
 import { membershipService } from '../../services/membershipService';
 import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
-import { formatCurrency, formatDate, formatTime, getDaysUntilExpiry } from '../../utils/formatters';
+import { formatCurrency, formatDate, getDaysUntilExpiry } from '../../utils/formatters';
+import {
+  computeAttendanceDashboardMetrics,
+  formatDuration,
+  formatTimeInTimezone,
+  getDateStringInTimezone,
+  getEffectiveAttendanceStatus,
+} from '../../utils/attendanceUtils';
 import { StatCard } from '../../components/common/StatCard';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
@@ -281,8 +288,9 @@ export const Dashboard: React.FC = () => {
   const memberCounts = computeMemberLifecycleCounts(members);
   const financials = computeFinancialSummaries(payments, expenses);
 
-  const today = new Date().toISOString().split('T')[0];
-  const todayAttendanceCount = attendance.filter((a) => (a.date || '').split('T')[0] === today).length;
+  const today = getDateStringInTimezone(new Date(), currentGym?.timezone);
+  const attendanceMetrics = computeAttendanceDashboardMetrics(attendance, today, currentGym?.timezone);
+  const todayAttendanceCount = attendanceMetrics.totalVisitsToday;
 
   // Expiring soon members (in next 14 days)
   const expiringMembers = getExpiringMembersList(members, 14, 5);
@@ -460,9 +468,10 @@ export const Dashboard: React.FC = () => {
         <StatCard
           ref={(el) => (statCardRefs.current[2] = el)}
           title="Today's Check-ins"
-          value={todayAttendanceCount}
+          value={attendanceMetrics.totalVisitsToday}
           icon={<UserCheck className="w-5 h-5 text-[#7C3AED]" />}
-          comparison="front desk check-ins"
+          badge={`${attendanceMetrics.currentlyInsideCount} Inside`}
+          comparison={`${attendanceMetrics.completedSessionsToday} completed • ${attendanceMetrics.uniqueMembersToday} unique`}
           animate
         />
 
@@ -734,7 +743,7 @@ export const Dashboard: React.FC = () => {
         {/* Live Attendance Activity */}
         <Card variant="elevated"
           title="Today's Front Desk Activity"
-          subtitle="Recent check-in timestamps"
+          subtitle="Live occupancy, visits & check-out sessions"
           action={
             <Button
               variant="ghost"
@@ -746,6 +755,26 @@ export const Dashboard: React.FC = () => {
             </Button>
           }
         >
+          {/* 4-Metric Attendance Summary Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 pb-3 border-b border-[var(--border-primary)]">
+            <div className="px-2.5 py-1.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1]">
+              <p className="text-[10px] font-semibold text-[#667085] uppercase">Visits</p>
+              <p className="text-sm font-bold text-[#171827]">{attendanceMetrics.totalVisitsToday}</p>
+            </div>
+            <div className="px-2.5 py-1.5 rounded-lg bg-[#ECFDF5] border border-[#A7F3D0]">
+              <p className="text-[10px] font-semibold text-[#027A48] uppercase">Inside Gym</p>
+              <p className="text-sm font-bold text-[#027A48]">{attendanceMetrics.currentlyInsideCount}</p>
+            </div>
+            <div className="px-2.5 py-1.5 rounded-lg bg-[#F3EEFF] border border-[#DDD6FE]">
+              <p className="text-[10px] font-semibold text-[#6D28D9] uppercase">Completed</p>
+              <p className="text-sm font-bold text-[#6D28D9]">{attendanceMetrics.completedSessionsToday}</p>
+            </div>
+            <div className="px-2.5 py-1.5 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE]">
+              <p className="text-[10px] font-semibold text-[#175CD3] uppercase">Unique</p>
+              <p className="text-sm font-bold text-[#175CD3]">{attendanceMetrics.uniqueMembersToday}</p>
+            </div>
+          </div>
+
           {recentAttendance.length === 0 ? (
             <div className="py-8 text-center text-xs text-[var(--text-muted)]">
               <Clock className="w-8 h-8 text-[var(--text-muted)] mx-auto mb-2 opacity-60" />
@@ -754,23 +783,42 @@ export const Dashboard: React.FC = () => {
             </div>
           ) : (
             <div className="divide-y divide-[var(--border-primary)] -my-2">
-              {recentAttendance.map((rec) => (
-                <div key={rec.id} className="py-3 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-7 h-7 rounded-lg bg-[var(--success-bg)] border border-[var(--success-border)] text-[var(--success-main)] flex items-center justify-center font-bold text-[10px]">
-                      IN
+              {recentAttendance.map((rec) => {
+                const effStatus = getEffectiveAttendanceStatus(rec, today);
+                const isInside = effStatus === 'checked_in';
+                return (
+                  <div key={rec.id} className="py-3 flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`w-7 h-7 rounded-lg border flex items-center justify-center font-bold text-[10px] ${
+                          isInside
+                            ? 'bg-[var(--success-bg)] border-[var(--success-border)] text-[var(--success-main)]'
+                            : 'bg-[#F3EEFF] border-[#DDD6FE] text-[#6D28D9]'
+                        }`}
+                      >
+                        {isInside ? 'IN' : 'OUT'}
+                      </div>
+                      <div>
+                        <p className="font-semibold text-[var(--text-primary)]">{rec.memberName}</p>
+                        <p className="text-[11px] text-[var(--text-muted)] font-mono">{rec.memberNumber}</p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="font-semibold text-[var(--text-primary)]">{rec.memberName}</p>
-                      <p className="text-[11px] text-[var(--text-muted)] font-mono">{rec.memberNumber}</p>
+                    <div className="text-right">
+                      <span className="text-xs font-semibold text-[var(--text-primary)]">
+                        {formatTimeInTimezone(rec.checkInTime, currentGym?.timezone)}
+                        {rec.checkOutTime
+                          ? ` – ${formatTimeInTimezone(rec.checkOutTime, currentGym?.timezone)}`
+                          : ''}
+                      </span>
+                      <p className="text-[10px] text-[var(--text-muted)]">
+                        {rec.checkOutTime
+                          ? `Duration: ${formatDuration(rec.durationMinutes)}`
+                          : `Inside • ${rec.checkedInBy || 'Reception'}`}
+                      </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-xs font-semibold text-[var(--text-primary)]">{formatTime(rec.checkInTime)}</span>
-                    <p className="text-[10px] text-[var(--text-muted)]">{rec.checkedInBy || 'Reception'}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>

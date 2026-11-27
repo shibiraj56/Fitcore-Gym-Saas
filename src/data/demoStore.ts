@@ -7,6 +7,12 @@ import { Gym } from '../types/gym';
 import { WhatsAppNotificationConfig, WhatsAppNotificationRecord } from '../types/notification';
 import { getTodayDateStr, calculateEndDate, getNextDayDateStr } from '../utils/formatters';
 import {
+  calculateDurationMinutes,
+  formatTimeInTimezone,
+  getDateStringInTimezone,
+  getEffectiveAttendanceStatus,
+} from '../utils/attendanceUtils';
+import {
   DEMO_GYMS,
   INITIAL_MEMBERS,
   INITIAL_PLANS,
@@ -446,6 +452,7 @@ class DemoDataStore {
 
   // ATTENDANCE
   getAttendance(gymId: string, date?: string): AttendanceRecord[] {
+    this.attendance = getStoredItem('attendance', this.attendance);
     return this.attendance.filter((a) => {
       const matchGym = a.gymId === gymId;
       if (!date) return matchGym;
@@ -453,34 +460,93 @@ class DemoDataStore {
     });
   }
 
-  checkIn(gymId: string, memberId: string, checkedInBy: string): AttendanceRecord {
+  getActiveAttendanceSession(gymId: string, memberId: string, timeZone?: string): AttendanceRecord | null {
+    this.attendance = getStoredItem('attendance', this.attendance);
+    const today = getDateStringInTimezone(new Date(), timeZone);
+    return (
+      this.attendance.find(
+        (a) =>
+          a.gymId === gymId &&
+          a.memberId === memberId &&
+          getEffectiveAttendanceStatus(a, today) === 'checked_in'
+      ) || null
+    );
+  }
+
+  checkIn(gymId: string, memberId: string, checkedInBy: string, timeZone?: string): AttendanceRecord {
     const member = this.getMember(gymId, memberId);
     if (!member) throw new Error('Member not found');
 
-    const today = new Date().toISOString().split('T')[0];
-    // Check if already checked in today
-    const alreadyCheckedIn = this.attendance.find(
-      (a) => a.gymId === gymId && a.memberId === memberId && a.date === today
+    this.attendance = getStoredItem('attendance', this.attendance);
+    const nowIso = new Date().toISOString();
+    const today = getDateStringInTimezone(nowIso, timeZone);
+
+    // Enforce one active session per member per gym
+    const activeSession = this.attendance.find(
+      (a) =>
+        a.gymId === gymId &&
+        a.memberId === memberId &&
+        getEffectiveAttendanceStatus(a, today) === 'checked_in'
     );
-    if (alreadyCheckedIn) {
-      throw new Error(`${member.fullName} has already checked in today at ${alreadyCheckedIn.checkInTime.split('T')[1]?.slice(0, 5) || 'earlier'}.`);
+    if (activeSession) {
+      throw new Error(
+        `${member.fullName} is already checked in (since ${formatTimeInTimezone(activeSession.checkInTime, timeZone)}). Please check out first.`
+      );
     }
 
     const newRecord: AttendanceRecord = {
-      id: `att-${Date.now()}`,
+      id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       gymId,
       memberId,
       memberName: member.fullName,
       memberNumber: member.memberNumber,
-      checkInTime: new Date().toISOString(),
+      checkInTime: nowIso,
+      status: 'checked_in',
       date: today,
       membershipStatus: member.status,
       checkedInBy,
+      updatedAt: nowIso,
     };
 
     this.attendance = [newRecord, ...this.attendance];
     setStoredItem('attendance', this.attendance);
     return newRecord;
+  }
+
+  checkOut(gymId: string, memberId: string, checkedOutBy: string, attendanceId?: string, timeZone?: string): AttendanceRecord {
+    this.attendance = getStoredItem('attendance', this.attendance);
+    const today = getDateStringInTimezone(new Date(), timeZone);
+
+    const idx = this.attendance.findIndex((a) => {
+      if (a.gymId !== gymId || a.memberId !== memberId) return false;
+      if (attendanceId) return a.id === attendanceId;
+      return getEffectiveAttendanceStatus(a, today) === 'checked_in';
+    });
+
+    if (idx === -1) {
+      throw new Error('No active check-in session found for this member.');
+    }
+
+    const existing = this.attendance[idx];
+    if (getEffectiveAttendanceStatus(existing, today) === 'checked_out') {
+      throw new Error('Member has already checked out of this session.');
+    }
+
+    const checkOutTime = new Date().toISOString();
+    const durationMinutes = calculateDurationMinutes(existing.checkInTime, checkOutTime);
+
+    const updated: AttendanceRecord = {
+      ...existing,
+      checkOutTime,
+      durationMinutes,
+      status: 'checked_out',
+      checkedOutBy,
+      updatedAt: checkOutTime,
+    };
+
+    this.attendance[idx] = updated;
+    setStoredItem('attendance', this.attendance);
+    return updated;
   }
 
   // PAYMENTS

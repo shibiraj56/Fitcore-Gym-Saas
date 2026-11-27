@@ -3,20 +3,20 @@ import {
   UserCheck,
   Search,
   CheckCircle2,
-  AlertTriangle,
   Clock,
   Calendar,
   XCircle,
-  Filter,
-  Check,
   ArrowRight,
+  LogOut,
   Users,
-  TrendingUp,
+  Activity,
+  CheckCheck,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { attendanceService } from '../../services/attendanceService';
 import { memberService } from '../../services/memberService';
-import { AttendanceRecord } from '../../types/attendance';
+import { NOTIFICATION_EVENT } from '../../services/appNotificationService';
+import { AttendanceRecord, AttendanceStatus } from '../../types/attendance';
 import { Member } from '../../types/member';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -24,7 +24,15 @@ import { Card } from '../../components/common/Card';
 import { Table, Column } from '../../components/common/Table';
 import { Input } from '../../components/common/Input';
 import { useToast } from '../../context/ToastContext';
-import { formatDate, formatTime, formatPhone } from '../../utils/formatters';
+import { formatDate, formatPhone } from '../../utils/formatters';
+import {
+  computeAttendanceDashboardMetrics,
+  formatAttendanceStatusLabel,
+  formatDuration,
+  formatTimeInTimezone,
+  getDateStringInTimezone,
+  getEffectiveAttendanceStatus,
+} from '../../utils/attendanceUtils';
 import { clsx } from 'clsx';
 
 export const AttendancePage: React.FC = () => {
@@ -34,15 +42,30 @@ export const AttendancePage: React.FC = () => {
   const [members, setMembers] = useState<Member[]>([]);
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([]);
   const [searchMemberQuery, setSearchMemberQuery] = useState('');
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const gymTimezone = currentGym?.timezone;
+  const today = getDateStringInTimezone(new Date(), gymTimezone);
+
+  const [selectedDate, setSelectedDate] = useState<string>(today);
+  const [statusFilter, setStatusFilter] = useState<'all' | AttendanceStatus>('all');
   const [loading, setLoading] = useState(true);
-  const [checkInSuccess, setCheckInSuccess] = useState<{ member: Member; time: string } | null>(null);
+  const [processingMemberId, setProcessingMemberId] = useState<string | null>(null);
+  const [actionOverlay, setActionOverlay] = useState<{
+    type: 'check_in' | 'check_out';
+    memberName: string;
+    memberNumber: string;
+    time: string;
+    duration?: string;
+  } | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Strict tenant resolution: never fall back to hardcoded default gym in live mode
   const gymId = (isDemoMode ? currentGym?.id : userProfile?.gymId || currentGym?.id) || '';
 
   const fetchData = async () => {
+    if (!gymId) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const [mList, aList] = await Promise.all([
@@ -60,25 +83,29 @@ export const AttendancePage: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-    // Focus search input on mount
     searchInputRef.current?.focus();
   }, [gymId]);
 
-  // Auto-focus search input when component updates
   useEffect(() => {
     searchInputRef.current?.focus();
   }, []);
 
-  // Clear success animation after 3 seconds
+  // Clear success animation after 2.5 seconds
   useEffect(() => {
-    if (checkInSuccess) {
-      const timer = setTimeout(() => setCheckInSuccess(null), 3000);
+    if (actionOverlay) {
+      const timer = setTimeout(() => setActionOverlay(null), 2500);
       return () => clearTimeout(timer);
     }
-  }, [checkInSuccess]);
+  }, [actionOverlay]);
 
-  const today = new Date().toISOString().split('T')[0];
-  const todayRecords = attendance.filter((a) => a.date === today);
+  const metrics = computeAttendanceDashboardMetrics(attendance, today, gymTimezone);
+
+  // Find active session for a member (only one active session allowed per member per gym)
+  const getActiveSessionForMember = (memberId: string): AttendanceRecord | undefined => {
+    return attendance.find(
+      (a) => a.memberId === memberId && getEffectiveAttendanceStatus(a, today) === 'checked_in'
+    );
+  };
 
   // Filtered members for the search dropdown
   const searchedMembers = searchMemberQuery.trim()
@@ -90,8 +117,12 @@ export const AttendancePage: React.FC = () => {
       )
     : [];
 
+  const staffName = userProfile?.displayName || 'Reception Desk';
+
   const handleCheckIn = async (member: Member) => {
-    // 1. Check if member's plan is expired
+    if (processingMemberId === member.id) return;
+
+    // 1. Check if member's plan is expired or inactive
     if (member.status === 'expired') {
       warning(
         'Expired Membership',
@@ -103,31 +134,87 @@ export const AttendancePage: React.FC = () => {
       return;
     }
 
-    // 2. Perform check-in
+    // 2. Perform atomic check-in
+    setProcessingMemberId(member.id);
     try {
-      await attendanceService.checkIn(
-        gymId,
-        member.id,
-        userProfile?.displayName || 'Reception Desk'
-      );
-      const checkInTime = formatTime(new Date().toISOString());
+      const created = await attendanceService.checkIn(gymId, member.id, staffName, gymTimezone);
+      const checkInTimeDisplay = formatTimeInTimezone(created.checkInTime, gymTimezone);
+
+      // Immediately update state
+      setAttendance((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
       success(
         'Check-In Successful',
-        `${member.fullName} (${member.memberNumber}) checked in at ${checkInTime}.`
+        `${member.fullName} (${member.memberNumber}) checked in at ${checkInTimeDisplay}.`
       );
-
-      // Show success animation
-      setCheckInSuccess({ member, time: checkInTime });
+      setActionOverlay({
+        type: 'check_in',
+        memberName: member.fullName,
+        memberNumber: member.memberNumber,
+        time: checkInTimeDisplay,
+      });
       setSearchMemberQuery('');
+      window.dispatchEvent(new CustomEvent(NOTIFICATION_EVENT));
       fetchData();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Could not complete check-in.';
       error('Check-in Warning', msg);
+    } finally {
+      setProcessingMemberId(null);
     }
   };
 
-  // Filter attendance by selected date
-  const filteredAttendanceByDate = attendance.filter((a) => a.date === selectedDate);
+  const handleCheckOut = async (
+    memberInfo: { id: string; fullName: string; memberNumber: string },
+    activeSession?: AttendanceRecord
+  ) => {
+    if (processingMemberId === memberInfo.id) return;
+
+    setProcessingMemberId(memberInfo.id);
+    try {
+      const updated = await attendanceService.checkOut(
+        gymId,
+        memberInfo.id,
+        staffName,
+        activeSession?.id,
+        gymTimezone
+      );
+      const checkOutTimeDisplay = formatTimeInTimezone(updated.checkOutTime, gymTimezone);
+      const durationDisplay = formatDuration(updated.durationMinutes);
+
+      // Immediately update state
+      setAttendance((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      success(
+        'Check-Out Successful',
+        `${memberInfo.fullName} checked out at ${checkOutTimeDisplay} (${durationDisplay}).`
+      );
+      setActionOverlay({
+        type: 'check_out',
+        memberName: memberInfo.fullName,
+        memberNumber: memberInfo.memberNumber,
+        time: checkOutTimeDisplay,
+        duration: durationDisplay,
+      });
+      setSearchMemberQuery('');
+      window.dispatchEvent(new CustomEvent(NOTIFICATION_EVENT));
+      fetchData();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Could not complete check-out.';
+      error('Check-out Error', msg);
+    } finally {
+      setProcessingMemberId(null);
+    }
+  };
+
+  // Filter attendance log by date and status, sorted newest first
+  const filteredAttendance = attendance
+    .filter((a) => {
+      if (selectedDate && a.date !== selectedDate) return false;
+      if (statusFilter !== 'all' && getEffectiveAttendanceStatus(a, today) !== statusFilter) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => (b.checkInTime || '').localeCompare(a.checkInTime || ''));
 
   const columns: Column<AttendanceRecord>[] = [
     {
@@ -135,49 +222,130 @@ export const AttendancePage: React.FC = () => {
       header: 'Member Name',
       render: (a) => (
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-full bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 text-[var(--brand-primary)] flex items-center justify-center font-bold text-xs shadow-[0_0_20px_var(--brand-glow)]">
+          <div className="w-8 h-8 rounded-full bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 text-[var(--brand-primary)] flex items-center justify-center font-bold text-xs flex-shrink-0">
             {a.memberName.charAt(0)}
           </div>
-          <div>
-            <p className="font-semibold text-[var(--text-primary)] leading-tight">{a.memberName}</p>
-            <p className="text-[11px] text-[var(--text-muted)] font-mono mt-0.5">{a.memberNumber}</p>
-          </div>
+          <span className="font-semibold text-[var(--text-primary)] leading-tight">
+            {a.memberName}
+          </span>
         </div>
       ),
-      minWidth: '200px',
+      minWidth: '170px',
+    },
+    {
+      key: 'memberNumber',
+      header: 'Member Number',
+      render: (a) => (
+        <span className="text-xs font-mono font-medium text-[var(--text-secondary)]">
+          {a.memberNumber}
+        </span>
+      ),
     },
     {
       key: 'checkInTime',
-      header: 'Entry Time',
+      header: 'Check-In Time',
       render: (a) => (
         <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
-          <Clock className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-          <span>{formatTime(a.checkInTime)}</span>
+          <Clock className="w-3.5 h-3.5 text-[#10B981]" />
+          <span>{formatTimeInTimezone(a.checkInTime, gymTimezone)}</span>
         </div>
       ),
     },
     {
-      key: 'membershipStatus',
-      header: 'Pass Status At Entry',
+      key: 'checkOutTime',
+      header: 'Check-Out Time',
       render: (a) => (
-        <Badge variant={a.membershipStatus as any}>{a.membershipStatus}</Badge>
+        <div className="text-xs font-semibold text-[var(--text-primary)]">
+          {a.checkOutTime ? (
+            <span className="flex items-center gap-1.5">
+              <LogOut className="w-3.5 h-3.5 text-[#7C3AED]" />
+              {formatTimeInTimezone(a.checkOutTime, gymTimezone)}
+            </span>
+          ) : (
+            <span className="text-[var(--text-muted)] font-normal">—</span>
+          )}
+        </div>
       ),
+    },
+    {
+      key: 'durationMinutes',
+      header: 'Total Duration',
+      render: (a) => {
+        const effStatus = getEffectiveAttendanceStatus(a, today);
+        return effStatus === 'checked_out' ? (
+          <span className="text-xs font-semibold text-[#171827] bg-[#F8F9FC] px-2 py-0.5 rounded-md border border-[#E8EAF1]">
+            {formatDuration(a.durationMinutes)}
+          </span>
+        ) : (
+          <span className="text-[11px] font-medium text-[#027A48] italic">In progress</span>
+        );
+      },
+    },
+    {
+      key: 'status',
+      header: 'Attendance Status',
+      render: (a) => {
+        const effStatus = getEffectiveAttendanceStatus(a, today);
+        return (
+          <Badge variant={effStatus} dot>
+            {formatAttendanceStatusLabel(effStatus)}
+          </Badge>
+        );
+      },
     },
     {
       key: 'checkedInBy',
       header: 'Desk Staff',
       render: (a) => (
-        <span className="text-xs text-[var(--text-muted)]">{a.checkedInBy || 'Front Desk'}</span>
+        <div className="text-xs text-[var(--text-muted)]">
+          <span>{a.checkedInBy || 'Front Desk'}</span>
+          {a.checkedOutBy && a.checkedOutBy !== a.checkedInBy && (
+            <span className="block text-[10px] text-[#98A2B3]">Out: {a.checkedOutBy}</span>
+          )}
+        </div>
       ),
       hideOnMobile: true,
+    },
+    {
+      key: 'actions',
+      header: 'Action',
+      render: (a) => {
+        const effStatus = getEffectiveAttendanceStatus(a, today);
+        if (effStatus !== 'checked_in') {
+          return <span className="text-[11px] text-[#98A2B3]">Completed</span>;
+        }
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCheckOut(
+                { id: a.memberId, fullName: a.memberName, memberNumber: a.memberNumber },
+                a
+              );
+            }}
+            disabled={processingMemberId === a.memberId}
+            leftIcon={<LogOut className="w-3.5 h-3.5 text-[#D97706]" />}
+            className="text-xs border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] hover:bg-[#FEF3C7]"
+          >
+            Check Out
+          </Button>
+        );
+      },
     },
   ];
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && searchMemberQuery.trim()) {
       const match = searchedMembers[0];
-      if (match && !todayRecords.some((a) => a.memberId === match.id)) {
-        handleCheckIn(match);
+      if (match) {
+        const activeSession = getActiveSessionForMember(match.id);
+        if (activeSession) {
+          handleCheckOut(match, activeSession);
+        } else {
+          handleCheckIn(match);
+        }
       }
     }
     if (e.key === 'Escape') {
@@ -190,14 +358,16 @@ export const AttendancePage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">Front Desk Attendance</h2>
+          <h2 className="text-xl font-bold text-[var(--text-primary)] tracking-tight">
+            Front Desk Attendance
+          </h2>
           <p className="text-xs text-[var(--text-muted)] mt-0.5">
-            Rapid reception check-in and access control for {currentGym?.name}
+            Rapid reception check-in, check-out &amp; live floor occupancy for {currentGym?.name}
           </p>
         </div>
 
-        {/* Date Filter + Today's Count */}
-        <div className="flex items-center gap-3">
+        {/* Date Filter + Live Occupancy Pill */}
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 bg-[var(--bg-card)] px-3 py-1.5 rounded-xl border border-[var(--border-primary)] shadow-sm text-xs">
             <Calendar className="w-4 h-4 text-[var(--text-muted)]" />
             <span className="text-[var(--text-secondary)] font-medium">Date:</span>
@@ -206,28 +376,125 @@ export const AttendancePage: React.FC = () => {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               className="text-[var(--text-primary)] bg-transparent font-semibold focus:outline-none"
+              aria-label="Filter attendance by date"
             />
+            {selectedDate && (
+              <button
+                type="button"
+                onClick={() => setSelectedDate('')}
+                className="text-[11px] text-[#7C3AED] hover:underline font-medium ml-1 cursor-pointer"
+              >
+                All
+              </button>
+            )}
           </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--brand-subtle)] border border-[var(--brand-primary)]/30 text-[var(--brand-primary)] text-xs font-medium shadow-[0_0_15px_rgba(139,92,246,0.15)]">
-            <Users className="w-3.5 h-3.5" />
-            <span>Today: <strong>{todayRecords.length}</strong> check-ins</span>
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#027A48] text-xs font-medium">
+            <Activity className="w-3.5 h-3.5" />
+            <span>
+              Inside Now: <strong>{metrics.currentlyInsideCount}</strong>
+            </span>
           </div>
         </div>
       </div>
 
-      {/* Reception Fast Check-in Terminal */}
+      {/* Real-time Front Desk KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                Today&apos;s Total Visits
+              </p>
+              <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">
+                {metrics.totalVisitsToday}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-[#F3EEFF] flex items-center justify-center text-[#7C3AED]">
+              <UserCheck className="w-4 h-4" />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                Currently Inside Gym
+              </p>
+              <p className="text-2xl font-extrabold text-[#027A48] mt-1">
+                {metrics.currentlyInsideCount}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-[#ECFDF5] flex items-center justify-center text-[#059669]">
+              <Activity className="w-4 h-4" />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                Completed Sessions
+              </p>
+              <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">
+                {metrics.completedSessionsToday}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-[#F3EEFF] flex items-center justify-center text-[#7C3AED]">
+              <CheckCheck className="w-4 h-4" />
+            </div>
+          </div>
+        </Card>
+
+        <Card className="p-4" variant="default">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[11px] font-semibold text-[var(--text-muted)] uppercase tracking-wider">
+                Unique Members Today
+              </p>
+              <p className="text-2xl font-extrabold text-[var(--text-primary)] mt-1">
+                {metrics.uniqueMembersToday}
+              </p>
+            </div>
+            <div className="w-9 h-9 rounded-xl bg-[#EFF6FF] flex items-center justify-center text-[#175CD3]">
+              <Users className="w-4 h-4" />
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      {/* Reception Fast Check-in / Check-out Terminal */}
       <Card variant="elevated" noPadding overflowHidden={false} className="relative">
         {/* Success Animation Overlay */}
-        {checkInSuccess && (
+        {actionOverlay && (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-white/90 backdrop-blur-sm animate-fade-in rounded-2xl">
             <div className="text-center p-6 animate-scale-in">
-              <div className="w-16 h-16 mx-auto mb-3 rounded-full bg-[#ECFDF5] border border-[#A7F3D0] flex items-center justify-center animate-bounce">
-                <CheckCircle2 className="w-8 h-8 text-[#059669]" />
+              <div
+                className={clsx(
+                  'w-16 h-16 mx-auto mb-3 rounded-full flex items-center justify-center animate-bounce border',
+                  actionOverlay.type === 'check_in'
+                    ? 'bg-[#ECFDF5] border-[#A7F3D0]'
+                    : 'bg-[#F3EEFF] border-[#DDD6FE]'
+                )}
+              >
+                {actionOverlay.type === 'check_in' ? (
+                  <CheckCircle2 className="w-8 h-8 text-[#059669]" />
+                ) : (
+                  <LogOut className="w-8 h-8 text-[#7C3AED]" />
+                )}
               </div>
-              <h3 className="text-lg font-bold text-[#171827] mb-1">Checked In Successfully</h3>
-              <p className="text-sm text-[#475467] mb-0.5">{checkInSuccess.member.fullName}</p>
-              <p className="text-xs text-[#667085] font-mono">{checkInSuccess.member.memberNumber}</p>
-              <p className="text-xs text-[#98A2B3] mt-1">{checkInSuccess.time}</p>
+              <h3 className="text-lg font-bold text-[#171827] mb-1">
+                {actionOverlay.type === 'check_in'
+                  ? 'Checked In Successfully'
+                  : 'Checked Out Successfully'}
+              </h3>
+              <p className="text-sm text-[#475467] mb-0.5">{actionOverlay.memberName}</p>
+              <p className="text-xs text-[#667085] font-mono">{actionOverlay.memberNumber}</p>
+              <p className="text-xs text-[#98A2B3] mt-1">
+                {actionOverlay.time}
+                {actionOverlay.duration ? ` • Duration: ${actionOverlay.duration}` : ''}
+              </p>
             </div>
           </div>
         )}
@@ -235,10 +502,10 @@ export const AttendancePage: React.FC = () => {
         <div className="px-5 py-3 border-b border-[#E8EAF1] bg-[#FAFAFC] flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7C3AED]">
             <UserCheck className="w-4 h-4 text-[#7C3AED]" />
-            <span>Fast Check-in Terminal</span>
+            <span>Fast Check-in Terminal • Check-In &amp; Check-Out</span>
           </div>
           <span className="text-xs text-[#667085]">
-            Today's Check-ins: <strong className="text-[#7C3AED] font-bold">{todayRecords.length}</strong>
+            Today&apos;s Visits: <strong className="text-[#7C3AED] font-bold">{metrics.totalVisitsToday}</strong>
           </span>
         </div>
 
@@ -277,46 +544,66 @@ export const AttendancePage: React.FC = () => {
                   </div>
                 ) : (
                   searchedMembers.map((member) => {
-                    const alreadyCheckedIn = todayRecords.some((a) => a.memberId === member.id);
+                    const activeSession = getActiveSessionForMember(member.id);
+                    const isCheckedIn = Boolean(activeSession);
+                    const isProcessing = processingMemberId === member.id;
+
                     return (
-                      <button
+                      <div
                         key={member.id}
-                        onClick={() => handleCheckIn(member)}
-                        disabled={alreadyCheckedIn}
-                        className={clsx(
-                          'w-full p-3 hover:bg-[#F8F9FC] flex items-center justify-between transition-colors text-xs text-left cursor-pointer',
-                          alreadyCheckedIn && 'opacity-60 cursor-not-allowed'
-                        )}
+                        className="w-full p-3 hover:bg-[#F8F9FC] flex items-center justify-between transition-colors text-xs gap-3"
                       >
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <div className="w-9 h-9 rounded-full bg-[#F3EEFF] border border-[#7C3AED]/20 text-[#7C3AED] flex items-center justify-center font-bold text-xs flex-shrink-0">
                             {member.fullName.charAt(0)}
                           </div>
                           <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-bold text-[#171827] text-sm truncate">{member.fullName}</span>
-                              <Badge variant={member.status} size="sm">{member.status}</Badge>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-bold text-[#171827] text-sm truncate">
+                                {member.fullName}
+                              </span>
+                              <Badge variant={member.status} size="sm">
+                                {member.status}
+                              </Badge>
+                              {isCheckedIn && activeSession && (
+                                <Badge variant="checked_in" size="sm" dot>
+                                  Checked In • {formatTimeInTimezone(activeSession.checkInTime, gymTimezone)}
+                                </Badge>
+                              )}
                             </div>
                             <p className="text-[#667085] font-mono mt-0.5 truncate">
-                              {member.memberNumber} • {formatPhone(member.phone)} • {member.activePlanName || 'No Plan'}
+                              {member.memberNumber} • {formatPhone(member.phone)} •{' '}
+                              {member.activePlanName || 'No Plan'}
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 ml-3">
-                          {alreadyCheckedIn ? (
-                            <span className="text-xs text-[#027A48] font-medium px-2.5 py-1 bg-[#ECFDF5] rounded-lg border border-[#D1FADF] flex items-center gap-1 font-semibold">
-                              <Check className="w-3 h-3" />
-                              Already In Today
-                            </span>
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {isCheckedIn && activeSession ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isProcessing}
+                              onClick={() => handleCheckOut(member, activeSession)}
+                              leftIcon={<LogOut className="w-3.5 h-3.5 text-[#D97706]" />}
+                              className="border-[#FDE68A] bg-[#FFFBEB] text-[#B45309] hover:bg-[#FEF3C7] font-semibold"
+                            >
+                              {isProcessing ? 'Checking Out...' : 'Check Out'}
+                            </Button>
                           ) : (
-                            <span className="text-xs font-semibold text-[#7C3AED] flex items-center gap-1 bg-[#F3EEFF] px-2.5 py-1 rounded-lg border border-[#7C3AED]/20">
-                              <ArrowRight className="w-3.5 h-3.5" />
-                              Check In
-                            </span>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isProcessing}
+                              onClick={() => handleCheckIn(member)}
+                              leftIcon={<ArrowRight className="w-3.5 h-3.5 text-[#7C3AED]" />}
+                              className="border-[#7C3AED]/25 bg-[#F3EEFF] text-[#7C3AED] hover:bg-[#EDE9FE] font-semibold"
+                            >
+                              {isProcessing ? 'Checking In...' : 'Check In'}
+                            </Button>
                           )}
                         </div>
-                      </button>
+                      </div>
                     );
                   })
                 )}
@@ -327,16 +614,16 @@ export const AttendancePage: React.FC = () => {
             <div className="p-2.5 rounded-lg bg-[#F8F9FC] border border-[#E8EAF1] text-[11px] text-[#667085]">
               <div className="flex flex-wrap items-center justify-center gap-4">
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Enter</kbd>
-                  <span>Quick check-in first match</span>
+                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">
+                    Enter
+                  </kbd>
+                  <span>Quick check-in / check-out first match</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Esc</kbd>
+                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">
+                    Esc
+                  </kbd>
                   <span>Clear search</span>
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <kbd className="px-1.5 py-0.5 bg-white border border-[#E8EAF1] rounded text-[10px] font-mono text-[#171827] shadow-xs">Tab</kbd>
-                  <span>Navigate results</span>
                 </span>
               </div>
             </div>
@@ -344,86 +631,56 @@ export const AttendancePage: React.FC = () => {
         </div>
       </Card>
 
-      {/* Attendance History Table */}
-      <Card variant="elevated"
-        title={selectedDate === today ? "Today's Attendance Log" : `Attendance Log for ${formatDate(selectedDate)}`}
-        subtitle={`${filteredAttendanceByDate.length} record${filteredAttendanceByDate.length !== 1 ? 's' : ''}`}
+      {/* Attendance History Table with Date, Member, and Status Filters */}
+      <Card
+        variant="elevated"
+        title={
+          !selectedDate
+            ? 'All Attendance Sessions'
+            : selectedDate === today
+            ? "Today's Attendance Log"
+            : `Attendance Log for ${formatDate(selectedDate)}`
+        }
+        subtitle={`${filteredAttendance.length} session${filteredAttendance.length !== 1 ? 's' : ''}`}
+        action={
+          <div className="flex items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | AttendanceStatus)}
+              aria-label="Filter by attendance status"
+              className="text-xs font-medium text-[#171827] bg-white border border-[#E8EAF1] rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#7C3AED]/20"
+            >
+              <option value="all">All Statuses</option>
+              <option value="checked_in">Checked In</option>
+              <option value="checked_out">Checked Out</option>
+            </select>
+          </div>
+        }
       >
         <Table
-          data={filteredAttendanceByDate}
+          data={filteredAttendance}
           columns={columns}
           keyExtractor={(a) => a.id}
           isLoading={loading}
           searchable={true}
-          searchPlaceholder="Filter list by member name or ID..."
+          searchPlaceholder="Filter list by member name or number..."
           searchFilter={(a, q) =>
             a.memberName.toLowerCase().includes(q) ||
             a.memberNumber.toLowerCase().includes(q)
           }
-          emptyTitle={selectedDate === today ? "No check-ins recorded today yet" : `No attendance recorded for ${formatDate(selectedDate)}`}
-          emptyDescription="Members checking in at the front desk will appear here automatically."
+          emptyTitle={
+            !selectedDate
+              ? 'No attendance sessions recorded yet'
+              : selectedDate === today
+              ? 'No check-ins recorded today yet'
+              : `No attendance recorded for ${formatDate(selectedDate)}`
+          }
+          emptyDescription="Members checking in and out at the front desk will appear here automatically."
           stickyHeader
           hoverable
           showRowNumbers
         />
       </Card>
-
-      {/* Today's Stats Summary */}
-      {selectedDate === today && todayRecords.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <Card className="p-4" variant="default">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Peak Hour</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-1">
-                  {(() => {
-                    const hours = todayRecords.map(r => new Date(r.checkInTime).getHours());
-                    const counts: Record<number, number> = {};
-                    hours.forEach(h => counts[h] = (counts[h] || 0) + 1);
-                    const peak = Object.entries(counts).sort((a, b) => b[1] - a[1])[0];
-                    return peak ? `${peak[0]}:00 - ${peak[0]+1}:00 (${peak[1]} check-ins)` : '—';
-                  })()}
-                </p>
-              </div>
-              <Clock className="w-8 h-8 text-[var(--brand-primary)]/30" />
-            </div>
-          </Card>
-
-          <Card className="p-4" variant="default">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Unique Members</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-1">
-                  {new Set(todayRecords.map(r => r.memberId)).size}
-                </p>
-              </div>
-              <Users className="w-8 h-8 text-[var(--success-main)]/30" />
-            </div>
-          </Card>
-
-          <Card className="p-4" variant="default">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">Avg. Check-in Time</p>
-                <p className="text-lg font-bold text-[var(--text-primary)] mt-1">
-                  {(() => {
-                    if (todayRecords.length === 0) return '—';
-                    const times = todayRecords.map(r => {
-                      const d = new Date(r.checkInTime);
-                      return d.getHours() * 60 + d.getMinutes();
-                    });
-                    const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
-                    const h = Math.floor(avg / 60);
-                    const m = avg % 60;
-                    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`;
-                  })()}
-                </p>
-              </div>
-              <TrendingUp className="w-8 h-8 text-[var(--brand-primary)]/30" />
-            </div>
-          </Card>
-        </div>
-      )}
     </div>
   );
 };
