@@ -14,35 +14,35 @@
   .theme-premium {
     color-scheme: light;
 
-    /* Background - Charcoal & Royal Gold */
-    --bg-app: #F7F6F2;
+    /* Background - Light SaaS palette */
+    --bg-app: #F8F9FC;
     --bg-sidebar: #FFFFFF;
     --bg-card: #FFFFFF;
     --bg-elevated: #FFFFFF;
-    --bg-hover: #F0EFEA;
-    --bg-overlay: rgba(32, 36, 44, 0.50);
+    --bg-hover: #F4F5F9;
+    --bg-overlay: rgba(15, 23, 42, 0.45);
 
     /* Border */
-    --border-primary: #E7E3DA;
-    --border-secondary: #F0EDE6;
-    --border-focus: #252A34;
+    --border-primary: #E8EAF1;
+    --border-secondary: #F1F3F8;
+    --border-focus: #7C3AED;
     --border-error: #EF4444;
     --border-success: #10B981;
 
-    /* Text */
-    --text-primary: #20242C;
-    --text-secondary: #626873;
-    --text-muted: #858A93;
+    /* Text - WCAG AA compliant */
+    --text-primary: #171827;
+    --text-secondary: #667085;
+    --text-muted: #98A2B3;
     --text-inverse: #FFFFFF;
-    --text-link: #252A34;
+    --text-link: #7C3AED;
 
-    /* Brand - Charcoal */
-    --brand-primary: #252A34;
-    --brand-primary-hover: #171B23;
-    --brand-primary-active: #101319;
-    --brand-secondary: #475569;
-    --brand-subtle: #EEEFF2;
-    --brand-glow: rgba(37, 42, 52, 0.12);
+    /* Brand - Violet */
+    --brand-primary: #7C3AED;
+    --brand-primary-hover: #6D28D9;
+    --brand-primary-active: #5B21B6;
+    --brand-secondary: #2563EB;
+    --brand-subtle: #F3EEFF;
+    --brand-glow: rgba(124, 58, 237, 0.12);
 
     /* Success - Emerald */
     --success-light: #ECFDF5;
@@ -76,14 +76,14 @@
     --info-border: #BFDBFE;
     --info-text: #1D4ED8;
 
-    /* Premium - Royal Gold */
-    --premium-gold: #D4A84B;
-    --premium-gold-light: #E8C979;
-    --premium-gold-dark: #A77D28;
-    --premium-gold-bg: #F5EEDC;
-    --premium-gold-border: #E8D6A8;
-    --premium-gold-text: #765719;
-    --premium-shimmer: linear-gradient(135deg, #A77D28 0%, #E8C979 50%, #A77D28 100%);
+    /* Premium */
+    --premium-gold: #7C3AED;
+    --premium-gold-light: #A78BFA;
+    --premium-gold-dark: #6D28D9;
+    --premium-gold-bg: #F3EEFF;
+    --premium-gold-border: #DDD6FE;
+    --premium-gold-text: #6D28D9;
+    --premium-shimmer: linear-gradient(135deg, #7C3AED 0%, #A78BFA 50%, #7C3AED 100%);
   }
 
   /* ==========================================================================
@@ -460,27 +460,4 @@
   .bg-info { background-color: var(--info-bg); }
   .text-info { color: var(--info-text); }
   .border-info { border-color: var(--info-border); }
-}
-
-/* Animate UI Motion Tokens */
-@layer base {
-  :root {
-    --animate-ui-ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
-    --animate-ui-ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
-    --animate-ui-duration-fast: 150ms;
-    --animate-ui-duration-normal: 250ms;
-    --animate-ui-duration-slow: 350ms;
-    --animate-ui-duration-calc: 0.8s;
-    --animate-ui-stagger-delay: 50ms;
-    --animate-ui-reduced-duration: 0.01ms;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    :root {
-      --animate-ui-duration-fast: var(--animate-ui-reduced-duration);
-      --animate-ui-duration-normal: var(--animate-ui-reduced-duration);
-      --animate-ui-duration-slow: var(--animate-ui-reduced-duration);
-      --animate-ui-duration-calc: var(--animate-ui-reduced-duration);
-    }
-  }
 }
